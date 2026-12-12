@@ -6,20 +6,28 @@ import java.nio.ByteBuffer;
 import java.util.PriorityQueue;
 import java.util.Random;
 
-/** ロス, 順序の入れ替え, 重複を起こす経路でつないだ両端. */
+/** ロス, 順序の入れ替え, 重複を起こし, 大きいpayloadを捨てる経路でつないだ両端. */
 final class LossyLink {
     private static final long MILLIS = 1_000_000;
 
     private final Random random;
     private final double loss;
+    private final int pathPayloadLimit;
     private final PriorityQueue<Delivery> inFlight = new PriorityQueue<>();
     final End a;
     final End b;
     long now;
 
-    LossyLink(long seed, double loss, StreamConfig config, int firstSeqnum, long startNanos) {
+    LossyLink(
+            long seed,
+            double loss,
+            int pathPayloadLimit,
+            StreamConfig config,
+            int firstSeqnum,
+            long startNanos) {
         random = new Random(seed);
         this.loss = loss;
+        this.pathPayloadLimit = pathPayloadLimit;
         a = new End(config, firstSeqnum);
         b = new End(config, firstSeqnum);
         now = startNanos;
@@ -62,7 +70,8 @@ final class LossyLink {
     final class End {
         final ReliableStream stream;
         final ByteArrayOutputStream received = new ByteArrayOutputStream();
-        int packetsSent;
+        int largestData;
+        int probesSent;
 
         End(StreamConfig config, int firstSeqnum) {
             stream = new ReliableStream(config, firstSeqnum);
@@ -75,14 +84,26 @@ final class LossyLink {
 
         private void sendAll(Packet first, End peer) {
             for (Packet p = first; p != null; p = stream.pollPacket().orElse(null)) {
-                packetsSent++;
+                count(p);
                 for (int copies = random.nextInt(10) == 0 ? 2 : 1; copies > 0; copies--) {
-                    if (random.nextDouble() >= loss) {
+                    if (random.nextDouble() >= loss && payloadSize(p) <= pathPayloadLimit) {
                         long delay = (20 + random.nextInt(20)) * MILLIS;
                         inFlight.add(new Delivery(now + delay, peer, p));
                     }
                 }
             }
+        }
+
+        private void count(Packet packet) {
+            if (packet instanceof Packet.Data data && data.probe()) {
+                probesSent++;
+            } else {
+                largestData = Math.max(largestData, payloadSize(packet));
+            }
+        }
+
+        private static int payloadSize(Packet packet) {
+            return packet instanceof Packet.Data data ? data.payload().remaining() : 0;
         }
 
         private void collectAll(ByteBuffer first) {

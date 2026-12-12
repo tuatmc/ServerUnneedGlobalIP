@@ -9,11 +9,8 @@ import java.util.OptionalLong;
 
 /** 送信側. データをDATAの大きさに分け, ACKされるまで保持して再送する. */
 final class SendBuffer {
-    /** 経路によらず届くとみなすpayloadの大きさ. */
-    private static final int INITIAL_PAYLOAD_SIZE = 1200;
-
-    /** payloadの最大バイト数. */
-    private final int maxPayloadSize;
+    /** payloadの大きさ. */
+    private final PathMtuProber prober;
 
     /** 再送タイムアウト. */
     private final long retransmitNanos;
@@ -33,32 +30,53 @@ final class SendBuffer {
     /** 次に書き込む位置. */
     private long next;
 
-    /** 最後に早い再送をした位置. */
-    private OptionalLong lastFastRetransmit = OptionalLong.empty();
+    /** 早い再送をした最後の位置. */
+    private long lastFastRetransmit;
 
     /** 最初の位置を指定して作る. */
     SendBuffer(StreamConfig config, long start) {
-        maxPayloadSize = config.maxPayloadSize();
+        prober = new PathMtuProber(config.maxPayloadSize());
         retransmitNanos = config.retransmitTimeout().toNanos();
         acked = start;
         next = start;
+        lastFastRetransmit = start - 1;
     }
 
     /** データを分割して送信待ちにする. */
     void write(ByteBuffer data, long nowNanos) {
         while (data.hasRemaining()) {
-            int size = Math.min(data.remaining(), payloadSize());
-            Segment segment = new Segment(next, data.slice(data.position(), size));
-            data.position(data.position() + size);
-            next += size;
-            unacked.add(segment);
-            send(segment, nowNanos);
+            if (prober.canProbe(data.remaining())) {
+                writeProbe(take(data, prober.probeSize()), nowNanos);
+            } else {
+                send(append(data), nowNanos);
+            }
         }
     }
 
-    /** 次のDATAに載せる最大バイト数. */
-    private int payloadSize() {
-        return Math.min(INITIAL_PAYLOAD_SIZE, maxPayloadSize);
+    /** DATAANDPROBEを送信待ちにする. ACK待ちには, 落ちたときに再送する大きさに分けて加える. */
+    private void writeProbe(ByteBuffer payload, long nowNanos) {
+        Segment probe = new Segment(next, payload.duplicate(), true);
+        while (payload.hasRemaining()) {
+            startTimeout(append(payload), nowNanos);
+        }
+        outgoing.add(probe);
+        prober.sent(probe);
+    }
+
+    /** データの先頭から1つのDATAの分を取り, ACK待ちに加える. */
+    private Segment append(ByteBuffer data) {
+        int size = Math.min(data.remaining(), prober.confirmedSize());
+        Segment segment = new Segment(next, take(data, size), false);
+        next += size;
+        unacked.add(segment);
+        return segment;
+    }
+
+    /** データの先頭から指定したバイト数を取る. */
+    private static ByteBuffer take(ByteBuffer data, int size) {
+        ByteBuffer taken = data.slice(data.position(), size);
+        data.position(data.position() + size);
+        return taken;
     }
 
     /**
@@ -72,6 +90,7 @@ final class SendBuffer {
             return false;
         }
         boolean progressed = position > acked;
+        prober.acknowledge(position);
         releaseBefore(position);
         if (gap) {
             fastRetransmit(nowNanos);
@@ -92,30 +111,42 @@ final class SendBuffer {
         }
     }
 
-    /** 欠落した先頭の範囲を, 同じ位置につき1回だけ待たずに再送する. */
+    /** 欠落した先頭の範囲を, 同じ位置につき1回だけ待たずに再送する. プローブなら中身をすべて再送する. */
     private void fastRetransmit(long nowNanos) {
-        OptionalLong position = OptionalLong.of(acked);
-        if (unacked.isEmpty() || lastFastRetransmit.equals(position)) {
+        if (unacked.isEmpty() || acked <= lastFastRetransmit) {
             return;
         }
-        lastFastRetransmit = position;
-        send(unacked.peek(), nowNanos);
+        long end = prober.loseAt(acked).orElse(unacked.peek()).end();
+        for (Segment segment : unacked) {
+            if (segment.start() >= end) {
+                return;
+            }
+            send(segment, nowNanos);
+            lastFastRetransmit = segment.start();
+        }
     }
 
     /** 再送タイムアウトを過ぎた範囲を再送する. */
     void retransmitExpired(long nowNanos) {
         while (!bySentTime.isEmpty()
                 && nowNanos - bySentTime.getFirst().sentAtNanos() >= retransmitNanos) {
-            send(bySentTime.getFirst(), nowNanos);
+            Segment expired = bySentTime.getFirst();
+            prober.loseAt(expired.start());
+            send(expired, nowNanos);
         }
     }
 
     /** 送信待ちにして, 再送の起点を更新する. */
     private void send(Segment segment, long nowNanos) {
+        startTimeout(segment, nowNanos);
+        outgoing.add(segment);
+    }
+
+    /** 再送の起点を更新する. */
+    private void startTimeout(Segment segment, long nowNanos) {
         segment.markSent(nowNanos);
         bySentTime.remove(segment);
         bySentTime.add(segment);
-        outgoing.add(segment);
     }
 
     /** 送信待ちの範囲を1つ取り出す. */
