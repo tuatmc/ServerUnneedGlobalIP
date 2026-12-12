@@ -11,11 +11,13 @@ mise run setup
 mise run client <runtime:version>
 mise run server <runtime:version>
 mise run format
-mise run build
+mise run build [runtime:version]
 mise run test
 ```
 
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
+- `mise run build`は,指定がなければすべてをビルドする
+  - 指定するとそのバージョンだけをビルドし,共有するソースの整形と検査はしない
 
 ## ディレクトリ
 
@@ -30,6 +32,20 @@ mise run test
 ├── Forge
 └── NeoForge
 ```
+
+- ソースは共有し,各バージョンのモジュールが自分のMinecraftでコンパイルする
+
+| ディレクトリ | 置くもの |
+| --- | --- |
+| `core/src/main` | Minecraftに触れないコード |
+| `core/src/minecraft`, `core/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
+| `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース |
+| `<ランタイム>/<バージョン>/src` | バージョンで違うコード.どのバージョンにも同じクラス名で置く |
+
+- 共有するコードはJava 21の構文で書く
+- 共有するコードのテストは,重複して実行しないように`Fabric/26.3`だけに置く
+- 整形と検査は,ファイルがある`core`,ランタイム,バージョンのモジュールで1回だけ行う
+- Minecraft,Fabric API,Fabric Loaderの版は`gradle/libs.versions.toml`にバージョンごとに書く
 
 ## 対応バージョン
 
