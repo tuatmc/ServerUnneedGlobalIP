@@ -24,6 +24,9 @@ final class HelloHandshake {
     /** 確立までに送る残りの回数. */
     private int remainingCount;
 
+    /** 届いたHELLOに返す残りの回数. サーバ同士や自分自身とつながったときに, 返し合いを終わらせる. */
+    private long remainingReplies;
+
     /** HELLOが送信待ちか. */
     private boolean helloPending;
 
@@ -37,6 +40,12 @@ final class HelloHandshake {
         expiresAtNanos = nowNanos + timeout.toNanos();
         nextSendAtNanos = nowNanos;
         remainingCount = count;
+        remainingReplies = maxHellosFromClient(count);
+    }
+
+    /** クライアントが送る最大の回数. 確立までの回数と, 確立したときの1回. */
+    private static long maxHellosFromClient(int count) {
+        return count + 1L;
     }
 
     /** 相手からのパケットを処理する. 確立前はどの種類でもHELLOとみなす. */
@@ -46,7 +55,12 @@ final class HelloHandshake {
         }
         boolean justEstablished = isWaiting();
         state = State.ESTABLISHED;
-        helloPending |= role == Role.SERVER ? packet instanceof Packet.Hello : justEstablished;
+        helloPending |= role == Role.SERVER ? acceptsReplyTo(packet) : justEstablished;
+    }
+
+    /** サーバが返すべきHELLOか. 返せる回数を1つ減らす. */
+    private boolean acceptsReplyTo(Packet packet) {
+        return packet instanceof Packet.Hello && remainingReplies-- > 0;
     }
 
     /** 時刻が来たHELLOを送信待ちにし, 制限時間を過ぎたら諦める. */

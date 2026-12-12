@@ -1,0 +1,164 @@
+package dev.sugawa.serverunneedglobalip.core.server;
+
+import dev.sugawa.serverunneedglobalip.core.SugException;
+import dev.sugawa.serverunneedglobalip.core.config.CommonConfig;
+import dev.sugawa.serverunneedglobalip.core.config.ConfigManager;
+import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
+import dev.sugawa.serverunneedglobalip.core.config.ServerConfig;
+import dev.sugawa.serverunneedglobalip.core.relay.PlayerAddresses;
+import dev.sugawa.serverunneedglobalip.core.session.SessionConfig;
+import dev.sugawa.serverunneedglobalip.core.session.SessionManager;
+import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerSignaling;
+import dev.sugawa.serverunneedglobalip.core.signaling.ntfy.NtfyServerSignaling;
+import dev.sugawa.serverunneedglobalip.core.stun.NatChecker;
+import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
+
+/** Minecraftサーバを, グローバルIPアドレス無しで公開する. 1つにつき1回だけ起動できる. */
+public final class SugServer implements Closeable {
+    /** 標準のNtfy. */
+    private static final URI NTFY_URI = URI.create("https://ntfy.sh");
+
+    /** プレイヤーが入力するアドレスの末尾. */
+    private static final String ADDRESS_SUFFIX = ".sug";
+
+    /** 設定. */
+    private final ConfigManager config;
+
+    /** Minecraftが待ち受けているTCPのポート. */
+    private final int minecraftPort;
+
+    /** 最新のMOTDの取得元. */
+    private final Supplier<String> motd;
+
+    /** Minecraftのバージョン. */
+    private final GameVersion version;
+
+    /** 通知先. */
+    private final SugServerListener listener;
+
+    /** 使うNtfy. */
+    private final URI ntfyUri;
+
+    /** プレイヤーの実際のIP. */
+    private final PlayerAddresses playerAddresses = new PlayerAddresses();
+
+    /** 起動中に開いたもの. */
+    private final OpenResources resources = new OpenResources();
+
+    /** {@link #start}を呼んだか. */
+    private final AtomicBoolean started = new AtomicBoolean();
+
+    /** motdはserverinfoを送るたびに呼ぶ. */
+    public SugServer(
+            ConfigProvider config,
+            int minecraftPort,
+            Supplier<String> motd,
+            GameVersion version,
+            SugServerListener listener) {
+        this(config, minecraftPort, motd, version, listener, NTFY_URI);
+    }
+
+    SugServer(
+            ConfigProvider config,
+            int minecraftPort,
+            Supplier<String> motd,
+            GameVersion version,
+            SugServerListener listener,
+            URI ntfyUri) {
+        this.config = new ConfigManager(config);
+        this.minecraftPort = minecraftPort;
+        this.motd = motd;
+        this.version = version;
+        this.listener = listener;
+        this.ntfyUri = ntfyUri;
+    }
+
+    /** NATチェックとserverinfoの送信が終わるまでブロックする. 失敗したら閉じるので, やり直すときは作り直す. */
+    public void start() throws SugException, IOException {
+        if (!started.compareAndSet(false, true)) {
+            throw new IllegalStateException("既に起動しています");
+        }
+        try {
+            open(config.common(), config.server());
+        } catch (SugException | IOException | RuntimeException e) {
+            close();
+            throw e;
+        }
+    }
+
+    /** Minecraftから見た接続元を, プレイヤーの実際のIPに変換する. */
+    public PlayerAddresses playerAddresses() {
+        return playerAddresses;
+    }
+
+    /** 新しい接続を断り, 送り残しを送り終えるまでブロックする. Minecraftがプレイヤーを切断した後に呼ぶ. 2回目以降は何もしない. */
+    @Override
+    public void close() {
+        resources.close();
+    }
+
+    /** 閉じる順の逆に開く. */
+    private void open(CommonConfig common, ServerConfig server) throws SugException, IOException {
+        UdpEndpoint endpoint = resources.add(UdpEndpoint.open(server.sugPort()));
+        SessionManager sessions =
+                resources.add(new SessionManager(endpoint, sessionConfig(common)));
+        NatChecker nat =
+                new NatChecker(endpoint, common.stun1(), common.stun2(), common.checkTimeout());
+        InetSocketAddress global = nat.check();
+        ServerSignaling signaling = openSignaling(server);
+        ServerInfoFactory infos =
+                new ServerInfoFactory(
+                        server.serverIp(), common.stun1(), minecraftPort, motd, version);
+        PlayerConnector connector =
+                new PlayerConnector(nat, sessions, minecraftPort, playerAddresses);
+        signaling.start(
+                infos.create(global), new RequestDispatcher(connector, this::notifyConnectFailed));
+        resources
+                .add(
+                        new ServerInfoRefresher(
+                                server.serverinfoInterval(),
+                                () -> signaling.publish(infos.create(nat.check())),
+                                this::notifyServerInfoFailed))
+                .start();
+    }
+
+    /** トピックを決めて知らせ, シグナリングを用意する. */
+    private ServerSignaling openSignaling(ServerConfig server) throws IOException {
+        String topic = server.topic().isEmpty() ? TopicGenerator.generate() : server.topic();
+        listener.onAddressDecided(topic + ADDRESS_SUFFIX);
+        HttpClient http = HttpClient.newHttpClient();
+        resources.add(http::shutdownNow);
+        return resources.add(new NtfyServerSignaling(http, ntfyUri, topic));
+    }
+
+    /** セッションの設定を取り出す. */
+    private static SessionConfig sessionConfig(CommonConfig common) {
+        return new SessionConfig(
+                common.helloTimeout(),
+                common.helloCount(),
+                common.retransmitTimeout(),
+                common.ackDelay());
+    }
+
+    /** 終了による失敗を除いて通知する. */
+    private void notifyServerInfoFailed(Exception cause) {
+        if (!resources.isClosed()) {
+            listener.onServerInfoFailed(cause);
+        }
+    }
+
+    /** 終了による失敗を除いて通知する. */
+    private void notifyConnectFailed(InetSocketAddress client, Exception cause) {
+        if (!resources.isClosed()) {
+            listener.onConnectFailed(client, cause);
+        }
+    }
+}

@@ -7,11 +7,11 @@ import java.net.UnknownHostException;
 import java.util.Arrays;
 
 /** "ホスト:ポート"の形のSTUNサーバをIPv4アドレスにする. */
-final class StunServerResolver {
+public final class StunServerResolver {
     private StunServerResolver() {}
 
     /** 名前解決する. 形が正しくないかIPv4アドレスが無ければ失敗する. */
-    static InetSocketAddress resolve(String server) throws StunConnectionFaildException {
+    public static InetSocketAddress resolve(String server) throws StunConnectionFaildException {
         int separator = server.lastIndexOf(':');
         if (separator <= 0) {
             throw new StunConnectionFaildException("STUNサーバのアドレスが正しくありません: " + server);
