@@ -1,6 +1,7 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client.mixin;
 
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
+import dev.sugawa.serverunneedglobalip.minecraft.client.ScreenSwitcher;
 import dev.sugawa.serverunneedglobalip.minecraft.client.SugConnector;
 import java.net.InetSocketAddress;
 import net.minecraft.client.Minecraft;
@@ -84,7 +85,7 @@ abstract class ConnectScreenMixin extends Screen {
     /** バニラの接続の失敗と同じ画面を出す. */
     @Unique
     private void showFailure(Component reason) {
-        minecraft.gui.setScreen(new DisconnectedScreen(parent, connectFailedTitle, reason));
+        ScreenSwitcher.show(minecraft, new DisconnectedScreen(parent, connectFailedTitle, reason));
     }
 
     /** バニラの接続先の形にする. */
