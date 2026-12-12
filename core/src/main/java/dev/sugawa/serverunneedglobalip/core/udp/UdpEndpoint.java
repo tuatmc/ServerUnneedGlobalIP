@@ -148,7 +148,7 @@ public final class UdpEndpoint implements Closeable {
         try {
             return handler.handle(from, data);
         } catch (RuntimeException | Error e) {
-            LOGGER.error("受信したデータの処理に失敗しました: {}", from, e);
+            LOGGER.error("受信した{}バイトのデータの処理に失敗しました", data.capacity(), e);
             return false;
         }
     }

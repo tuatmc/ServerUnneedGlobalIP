@@ -10,8 +10,12 @@ subprojects {
 
         repositories { mavenCentral() }
 
+        // releaseを21にしても, Java 25向けと宣言しているMinecraft側の依存を解決できるようにする
+        configure<JavaPluginExtension> { disableAutoTargetJvm() }
+
         tasks.withType<JavaCompile>().configureEach {
             options.encoding = "UTF-8"
+            options.release = 21
             options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
         }
 

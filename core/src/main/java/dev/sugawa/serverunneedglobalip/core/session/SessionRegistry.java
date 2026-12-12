@@ -33,7 +33,7 @@ final class SessionRegistry {
                 throw new IOException("セッションの受け付けを終えています");
             }
             if (sessions.putIfAbsent(session.peer(), session) != null) {
-                throw new IOException("既にセッションがあります: " + session.peer());
+                throw new IOException("同じ相手のセッションが既にあります");
             }
         } finally {
             lock.unlock();

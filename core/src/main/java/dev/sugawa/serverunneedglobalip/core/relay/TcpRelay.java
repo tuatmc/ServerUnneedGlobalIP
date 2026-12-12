@@ -38,7 +38,7 @@ final class TcpRelay {
     static void start(Session session, Socket socket) throws IOException {
         if (!session.attach(socket)) {
             socket.close();
-            throw new IOException("セッションは既に切断されています: " + session.peer());
+            throw new IOException("セッションは既に切断されています");
         }
         TcpRelay relay = new TcpRelay(session, socket);
         Thread reader =

@@ -2,9 +2,11 @@ package dev.sugawa.serverunneedglobalip.core.server;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.core.client.TestSugClients;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
@@ -20,6 +22,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -80,10 +84,16 @@ class NtfyModeTest {
             String address = listener.addresses.take();
             InetSocketAddress lan = (InetSocketAddress) minecraft.getLocalSocketAddress();
             assertEquals(
-                    new ServerInfo(nat.serverGlobal(), lan, "motd", VERSION),
-                    client.fetchServerInfo(address));
+                    new ListedServer(
+                            new ServerInfo(nat.serverGlobal(), lan, "motd", VERSION),
+                            Optional.empty()),
+                    client.list(address));
 
-            try (Socket player = connect(client.connect(address))) {
+            List<Thread> notified = new ArrayList<>();
+            InetSocketAddress destination =
+                    client.connect(address, () -> notified.add(Thread.currentThread()));
+            assertEquals(List.of(Thread.currentThread()), notified);
+            try (Socket player = connect(destination)) {
                 try (Socket onServer = withTimeout(minecraft.accept())) {
                     assertEquals(
                             Optional.of(nat.clientGlobal().getAddress()),
@@ -109,12 +119,16 @@ class NtfyModeTest {
         try (SugServer server = server(() -> "");
                 SugClient client = TestSugClients.create(config, ntfy.uri())) {
             server.start();
-            assertEquals(lan, client.connect(ADDRESS));
+            Runnable failingCallback =
+                    () -> {
+                        throw new IllegalStateException("test");
+                    };
+            assertEquals(lan, client.connect(ADDRESS, failingCallback));
             assertEquals(List.of(), ntfy.bodies("request"));
 
             String outdated = ntfy.bodies("serverinfo").get(0).replace("127.0.0.1", "203.0.113.1");
             ntfy.add(0, "serverinfo", outdated);
-            assertEquals(lan, client.connect(ADDRESS));
+            assertEquals(lan, client.connect(ADDRESS, () -> {}));
             assertEquals(1, ntfy.bodies("response").size());
             assertThreadsEnd("sug-request");
             assertEquals(List.of(), List.copyOf(listener.failedClients));
@@ -170,9 +184,12 @@ class NtfyModeTest {
                 SugClient client = TestSugClients.create(config, ntfy.uri())) {
             assertThrows(StunConnectionFaildException.class, server::start);
             assertEquals(List.of(), List.copyOf(listener.addresses));
-            assertThrows(StunConnectionFaildException.class, client::check);
-            assertThrows(StunConnectionFaildException.class, () -> client.connect(ADDRESS));
-            assertEquals(1, client.fetchServerInfo(ADDRESS).global().getPort());
+            assertThrows(
+                    StunConnectionFaildException.class,
+                    () -> client.connect(ADDRESS, Assertions::fail));
+            ListedServer listed = client.list(ADDRESS);
+            assertEquals(1, listed.info().global().getPort());
+            assertInstanceOf(StunConnectionFaildException.class, listed.natFailure().get());
             assertThreadsEnd("sug-");
         }
     }
