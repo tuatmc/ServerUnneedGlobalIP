@@ -12,7 +12,10 @@ mise run client <runtime:version>
 mise run server <runtime:version>
 mise run format
 mise run build
+mise run test
 ```
+
+- `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
 
 ## ディレクトリ
 

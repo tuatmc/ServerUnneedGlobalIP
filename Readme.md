@@ -6,9 +6,6 @@
 
 開発は [mise](https://mise.jdx.dev/) を使って行う.
 
-> [!NOTE]
-> `mise.toml` はまだ追加されていないため,現時点では以下のコマンドは動かない.
-
 1. miseをインストールする. 手順は[公式のGetting started](https://mise.jdx.dev/getting-started.html)を参照する.
    - macOS,Linux: `curl -fsSL https://mise.run | sh`
    - Windows (PowerShell): `irm https://mise.run/powershell | iex`
