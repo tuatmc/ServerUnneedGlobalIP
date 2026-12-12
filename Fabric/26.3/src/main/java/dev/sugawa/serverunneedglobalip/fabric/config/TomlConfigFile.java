@@ -23,6 +23,9 @@ final class TomlConfigFile {
     /** 警告の出力先. */
     private static final Logger LOGGER = LoggerFactory.getLogger(TomlConfigFile.class);
 
+    /** Night Configはコメントの先頭に空白を足さないので,読みやすいよう1つ付ける. */
+    private static final String COMMENT_PREFIX = " ";
+
     /** 項目名から値への対応. */
     private final Map<String, Object> values;
 
@@ -31,7 +34,7 @@ final class TomlConfigFile {
     }
 
     /**
-     * ファイルを読み, 欠けた項目を足す.ファイルが無ければデフォルトの値で作る.
+     * ファイルを読み, 欠けた項目を説明のコメント付きで足す.ファイルが無ければデフォルトの値で作る.
      *
      * @param file tomlファイル
      * @param items ファイルに持つ項目
@@ -97,6 +100,7 @@ final class TomlConfigFile {
         for (ConfigItem<?> item : items) {
             if (!config.contains(item.name())) {
                 config.set(item.name(), item.defaultValue());
+                config.setComment(item.name(), COMMENT_PREFIX + item.description());
                 added = true;
             }
         }

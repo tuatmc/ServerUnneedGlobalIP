@@ -34,6 +34,8 @@ class TomlConfigProviderTest {
         ConfigManager manager = new ConfigManager(loadServer());
         assertEquals(3, manager.common().helloCount());
         assertEquals(8080, manager.server().sugPort());
+        String content = Files.readString(directory.resolve("testmod-common.toml"));
+        assertTrue(content.contains("# " + ConfigItem.CHECK_TIMEOUT.description() + "\n"));
     }
 
     @Test
@@ -48,6 +50,8 @@ class TomlConfigProviderTest {
         assertTrue(content.contains("# keep me"));
         assertTrue(content.contains("UNKNOWN = 1"));
         assertTrue(content.contains("CHECK_TIMEOUT"));
+        assertTrue(content.contains("# " + ConfigItem.CHECK_TIMEOUT.description()));
+        assertFalse(content.contains(ConfigItem.STUN1.description()));
     }
 
     @Test
