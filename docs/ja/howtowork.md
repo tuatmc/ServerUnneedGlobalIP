@@ -169,6 +169,7 @@ flowchart TB
         - サーバ名と人数は送らない (人数は再送の間隔が長く,古くなるため)
       - bodyは4095バイト以下にする.超えるときは`motd`の末尾を削る (4096バイト以上は添付ファイルに変わるため)
       - Idle中も`SERVERINFO_INTERVAL`ごとに再送する (Ntfyのキャッシュは12時間で消えるため)
+      - 再送に失敗したら10分後に再試行する (`SERVERINFO_INTERVAL`が10分より短ければその間隔)
       - Ntfyの制限で送信を拒否されたらエラーにする
     - serverinfoを送ったらクライアントの通知を待つ
       - titleは`serverunneedglobalipmessage`, tagsは`request`でフィルタリング
@@ -195,6 +196,7 @@ flowchart TB
     - bodyはサーバのIPとポートを`<server_ip>:<server_port>`の形式で通知する
     - Idleで再び送るのはグローバルIPが変わった場合に対応するため
     - `request`のbodyには`<client_ip>:<client_port>`の形式で通知される
+  - 接続の確立中のrequestは同時に16件まで受け付け,超えた分は捨てる (中継中のプレイヤーは数えない)
 - 変数
   - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
   - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
