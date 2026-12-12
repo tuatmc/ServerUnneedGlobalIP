@@ -1,0 +1,31 @@
+package dev.sugawa.serverunneedglobalip.neoforge.server;
+
+import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
+import dev.sugawa.serverunneedglobalip.core.config.ConfigType;
+import dev.sugawa.serverunneedglobalip.minecraft.server.SugServerLifecycle;
+import dev.sugawa.serverunneedglobalip.neoforge.NeoForgeConfigProvider;
+import dev.sugawa.serverunneedglobalip.neoforge.SugMod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+/** 専用サーバだけで読み込まれるModの入口. */
+@Mod(value = SugMod.MOD_ID, dist = Dist.DEDICATED_SERVER)
+public final class SugServerMod {
+    /** Minecraftの開始と終了に合わせて動くようにする. 終了はプレイヤーを切断した後に通知される. */
+    public SugServerMod(ModContainer container) {
+        ConfigProvider config =
+                NeoForgeConfigProvider.load(container, ConfigType.COMMON, ConfigType.SERVER);
+        SugServerLifecycle lifecycle = new SugServerLifecycle(() -> config);
+
+        IEventBus events = NeoForge.EVENT_BUS;
+        events.addListener(ServerStartedEvent.class, event -> lifecycle.start(event.getServer()));
+        events.addListener(ServerStoppingEvent.class, event -> lifecycle.stopAccepting());
+        events.addListener(ServerStoppedEvent.class, event -> lifecycle.stop());
+    }
+}

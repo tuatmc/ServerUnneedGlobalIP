@@ -39,15 +39,17 @@ mise run test
 | --- | --- |
 | `core/src/main` | Minecraftに触れないコード |
 | `core/src/minecraft`, `core/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
-| `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース |
-| `<ランタイム>/<バージョン>/src` | バージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `core/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース.`client`はクライアント用 |
+| `<ランタイム>/<バージョン>/src` | バージョンで違う,ランタイムに触れるコード |
 
 - バージョンで違うコードは小さいクラスに分け,中身が同じバージョンがあってもそれぞれに置く
   - mixinは,引数の型や数が違うものだけを各バージョンに置く
+- 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
 - 共有するコードはJava 21の構文で書く
 - 共有するコードのテストは,重複して実行しないように`Fabric/26.3`だけに置く
 - 整形と検査は,ファイルがある`core`,ランタイム,バージョンのモジュールで1回だけ行う
-- Minecraft,Fabric API,Fabric Loaderの版は`gradle/libs.versions.toml`にバージョンごとに書く
+- Minecraft,Fabric API,Fabric Loader,NeoForgeの版は`gradle/libs.versions.toml`にバージョンごとに書く
 
 ## 対応バージョン
 
@@ -61,7 +63,7 @@ mise run test
 | .. | 26.2 | 予定 |
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
-| NeoForge | 26.3 | 予定 |
+| NeoForge | 26.3 | 済み |
 | .. | 26.2 | 予定 |
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
@@ -95,6 +97,8 @@ mise run test
   - coreはConfigプロバイダーを通して値を取得する
 - Forge,NeoForge
   - それぞれの標準のConfig機能でConfigプロバイダーを実装する
+  - NeoForgeでは,サーバの設定をプレイヤーに送らないように,サーバ用の種類 (`SERVER`.26.3では`SYNCED`) を使わない
+  - NeoForgeの標準の動作で,未知の項目と利用者が書いたコメントは消え,tomlとして読めないファイルは作り直される.元のファイルは`.bak`に残る
 - Fabric
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
@@ -104,4 +108,4 @@ mise run test
 | --- | --- | --- |
 | `CLIENT` | `<modid>-client.toml` | `config` |
 | `COMMON` | `<modid>-common.toml` | `config` |
-| `SERVER` | `<modid>-server.toml` | NeoForgeは`config` (ワールドの`serverconfig`にあればそちらを優先).Forgeはワールドの`serverconfig`.FabricはNeoForgeに合わせて`config` |
+| `SERVER` | `<modid>-server.toml` | NeoForgeとFabricは`config`.Forgeはワールドの`serverconfig` |

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.fabric.loom) apply false
     alias(libs.plugins.fabric.loom.remap) apply false
+    alias(libs.plugins.neoforge.moddev) apply false
     alias(libs.plugins.spotless) apply false
 }
 
