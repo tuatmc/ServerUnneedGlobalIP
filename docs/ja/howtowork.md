@@ -435,19 +435,21 @@ sequenceDiagram
 - 変数
   - `RETRANSMIT_TIMEOUT` : 再送タイムアウト (default: `1s`)
   - `ACK_DELAY` : DATAを受信してからACKパケットを送るまでの待ち時間 (default: `100ms`)
-- acknumは次に受信したいseqnumを表す (どこまで連続して受信できたかを通知する)
+- seqnumはストリームのバイト位置を表す (そのDATAのpayloadの先頭が何バイト目か)
+  - 32bitなので4GiBで一周する.大小の比較は差分で行う
+- acknumは次に受信したいバイト位置を表す (どこまで連続して受信できたかを通知する)
   - DATAには常にacknumを載せる
     - DATAを送り合っている間は,ACKパケットを送る必要はない
 - 受信側
-  - ACKパケットを送るのは次の2つの場合だけ
-    - 欠落を検出したとき (先のseqnumのDATAが届いたとき) はすぐに送る
-    - DATAを受信してから`ACK_DELAY`以内に自分のDATAを送らなかったとき
-      - 送るDATAがない間もACKを返さないと,相手が`RETRANSMIT_TIMEOUT`で不要な再送をするため
   - 先のseqnumのDATAが届いた場合は捨てずに保持し、欠落が埋まったらまとめてTCPに流す
+  - 欠落がある間 (先のDATAを保持している間) は,自分が送るDATAとACKパケットにGAPフラグを立てて通知する
+    - 欠落を検出しただけではACKパケットを送らない
+  - ACKパケットを送るのは,DATAを受信してから`ACK_DELAY`以内に自分のDATAを送らなかったときだけ
+    - 送るDATAがない間もACKを返さないと,相手が`RETRANSMIT_TIMEOUT`で不要な再送をするため
 - 送信側
-  - 受信したACKパケットのacknumがすでに知っている値(DATAで受け取ったものも含む)から進んでおらず,そのseqnumのDATAが未ACKなら,`RETRANSMIT_TIMEOUT`を待たずに再送する
+  - GAPフラグの立ったパケットを受信したら,`RETRANSMIT_TIMEOUT`を待たずにacknumの位置のDATAを再送する
     - 待たずに再送するのは同じseqnumにつき1回だけ
-    - DATAのacknumでは判定しない (相手にDATAが届く前に送られたDATAも同じacknumを持つため)
+    - acknumが進んでいないことだけでは再送しない (欠落したのか,まだ届いていないだけなのか区別できないため)
   - `RETRANSMIT_TIMEOUT`以内にACKされなかったDATAは再送する
 
 ### 切断
@@ -463,6 +465,9 @@ sequenceDiagram
 - javaのDatagramPacketクラスで解析できる
 - UDPのBody以下にある
 - magicnumは`0xabcd`で固定
+- cmdの上位1バイトはフラグ
+  - `0x01` PROBE : Path MTUのプローブ (DATAANDPROBE)
+  - `0x02` GAP : 受信側に欠落がある (DATA,DATAANDPROBE,ACKにつけられる)
 
 #### HELLO
 
@@ -477,9 +482,8 @@ sequenceDiagram
 #### DATA
 
 - PayloadサイズはPath MTUにちょうど収まるようにする
-  - Path MTU Discoveryで把握する
+  - Payloadサイズ1200バイトから始め,DATAANDPROBEで把握する
   - DFビットを立てて送る (経路の途中で分割されると把握できないため)
-  - プローブの方式と,把握できるまでの初期サイズは未定
 
 ```
 0                   2                   4
@@ -498,6 +502,12 @@ sequenceDiagram
 
 - MTUを把握するためにDATAを送りながらプローブを行う
 - payloadのサイズを調整することで、Path MTUを把握する
+  - 確定済みのサイズ (最初は1200バイト) より大きいpayloadをDATAANDPROBEで送る
+  - ACKされたらそのサイズを確定し,以降のDATAはそのサイズで送る
+  - ドロップしたら (再送が必要になったら),確定済みのサイズをPath MTUと判定してプローブを終える
+    - ドロップしたDATAANDPROBEの中身は,確定済みのサイズに分割してDATAで再送する
+  - 上限は自分のインターフェースのMTUに収まるサイズ
+- 受信側はDATAと同じに扱う
 
 ```
 0                   2                   4
@@ -514,7 +524,7 @@ sequenceDiagram
 
 #### ACK
 
-- 欠落を検出したとき,または返すDATAがないときだけ送る (再送の節を参照)
+- 返すDATAがないときだけ送る (再送の節を参照)
 
 ```
 0                   2                   4
