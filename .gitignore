@@ -1,0 +1,44 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+.gradletasknamecache
+
+# NeoForge
+run/
+runs/
+run-data/
+repo/
+src/generated/resources/.cache/
+
+# IntelliJ IDEA
+.idea/
+out/
+*.iml
+*.ipr
+*.iws
+
+# VS Code / Eclipse
+.vscode/
+bin/
+.classpath
+.project
+.settings/
+.factorypath
+*.launch
+
+# mise
+mise.local.toml
+.mise.local.toml
+
+# Java
+hs_err_pid*.log
+replay_pid*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# agents
+AGENTS.md
