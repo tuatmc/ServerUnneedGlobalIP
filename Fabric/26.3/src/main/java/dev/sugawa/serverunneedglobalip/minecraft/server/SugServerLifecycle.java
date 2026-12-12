@@ -36,6 +36,7 @@ public final class SugServerLifecycle {
                 return;
             }
             sugServer = create(minecraft, listening.getPort(), console);
+            ActualAddresses.use(sugServer.playerAddresses());
             startInBackground(sugServer, console);
         } catch (SugException | RuntimeException e) {
             console.reportStartFailure(e);
