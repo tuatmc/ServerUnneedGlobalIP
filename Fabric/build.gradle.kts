@@ -4,60 +4,29 @@ subprojects {
     // 難読化されている1.21.1だけがfabric-loom-remapを使う
     listOf("net.fabricmc.fabric-loom", "net.fabricmc.fabric-loom-remap").forEach {
         pluginManager.withPlugin(it) {
-            configure<BasePluginExtension> {
-                archivesName = "serverunneedglobalip-fabric-${project.name}"
-            }
-            readSharedSources()
-            embedLibraries()
+            the<LoomGradleExtensionAPI>().splitEnvironmentSourceSets()
+            apply(from = rootProject.file("gradle/mod.gradle.kts"))
+            registerMod()
+            includeNightConfig()
             fillModJson()
         }
     }
 }
 
-fun Project.readSharedSources() {
-    val loom = the<LoomGradleExtensionAPI>()
-    loom.splitEnvironmentSourceSets()
-
+fun Project.registerMod() {
     val sourceSets = the<SourceSetContainer>()
-    val shared = rootProject.file("core/src")
-    sourceSets.named("main") {
-        java.srcDirs(shared.resolve("minecraft/java"), rootProject.file("Fabric/src/main/java"))
-        resources.srcDirs(
-            shared.resolve("minecraft/resources"),
-            rootProject.file("Fabric/src/main/resources"),
-        )
-    }
-    sourceSets.named("client") {
-        java.srcDirs(
-            shared.resolve("minecraftClient/java"),
-            rootProject.file("Fabric/src/client/java"),
-        )
-        resources.srcDir(shared.resolve("minecraftClient/resources"))
-    }
-    loom.mods.register("serverunneedglobalip") {
+    the<LoomGradleExtensionAPI>().mods.register("serverunneedglobalip") {
         sourceSet(sourceSets["main"])
         sourceSet(sourceSets["client"])
     }
 }
 
-fun Project.embedLibraries() {
-    val embed =
-        configurations.create("embed") {
-            isCanBeConsumed = false
-            isTransitive = false
-        }
-
+fun Project.includeNightConfig() {
     dependencies {
-        "implementation"(project(":core"))
-        embed(project(":core"))
         listOf(rootProject.libs.night.config.core, rootProject.libs.night.config.toml).forEach {
             "implementation"(it)
             "include"(it)
         }
-    }
-
-    tasks.named<Jar>("jar") {
-        from(zipTree(embed.elements.map { it.single() })) { exclude("META-INF/MANIFEST.MF") }
     }
 }
 
