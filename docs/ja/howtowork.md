@@ -552,6 +552,7 @@ sequenceDiagram
 
 ## Config
 
+- 読み込み方とファイルの場所は [development.md](development.md#config) を参照
 - 種類
   - `CLIENT` : クライアントのみ
   - `COMMON` : サーバとクライアントの両方

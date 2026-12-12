@@ -53,3 +53,32 @@ mise run build
   - Release にビルド済みのjarをアップロードする
 - Modのランタイムの新しいバージョンがでたらrenovateでPRを作る
   - ビルドが通らなければそのrenovateが作ってきたPRのブランチで作業する
+
+## 実装方針
+
+### 名前空間
+
+- `dev.sugawa`
+
+### ModID
+
+- `serverunneedgrobalip`
+
+### Config
+
+- 項目の一覧とデフォルトの値は [howtowork.md](howtowork.md#config) を参照
+- coreはConfigのファイルを読み込まない
+  - coreにConfig管理クラスがあり,各ランタイムのコードがConfigプロバイダーを渡す
+  - coreはConfigプロバイダーを通して値を取得する
+- Forge,NeoForge
+  - それぞれの標準のConfig機能でConfigプロバイダーを実装する
+- Fabric
+  - 標準のConfig機能がないので,Configプロバイダーを独自実装する
+  - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
+  - tomlライブラリをFablic版のjarに組み込む
+
+| 種類 | ファイル名 | 場所 |
+| --- | --- | --- |
+| `CLIENT` | `<modid>-client.toml` | `config` |
+| `COMMON` | `<modid>-common.toml` | `config` |
+| `SERVER` | `<modid>-server.toml` | NeoForgeは`config` (ワールドの`serverconfig`にあればそちらを優先).Forgeはワールドの`serverconfig`.FabricはNeoForgeに合わせて`config` |
