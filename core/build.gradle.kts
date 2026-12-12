@@ -9,8 +9,10 @@ repositories { mavenCentral() }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 dependencies {
+    compileOnly(libs.slf4j.api)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.slf4j.api)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
