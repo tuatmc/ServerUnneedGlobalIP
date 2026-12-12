@@ -24,6 +24,19 @@ dependencies {
     implementation(libs.fabric.loader)
     implementation(project(":core"))
     embed(project(":core"))
+    implementation(libs.night.config.core)
+    implementation(libs.night.config.toml)
+    include(libs.night.config.core)
+    include(libs.night.config.toml)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("junit.jupiter.execution.timeout.default", "5s")
+    systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "separate_thread")
 }
 
 tasks.processResources {
