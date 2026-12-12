@@ -2,19 +2,36 @@ package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
+import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import java.io.IOException;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 
 /** サーバ一覧の{@code .sug}の項目に, 取得した情報を入れる. */
 public final class SugServerPing {
     private SugServerPing() {}
 
-    /** 結果が出るまでブロックする. サーバの情報を取得できなければ, バニラに×印を出させる例外を投げる. */
-    public static void ping(ServerData data, String host) {
+    /**
+     * {@code .sug}なら, 問い合わせて表示するまでブロックし, trueを返す. それ以外は何もしない.
+     *
+     * <p>サーバの情報を取得できなければ, バニラに×印を出させる例外を投げる.
+     */
+    public static boolean pingIfSug(ServerData data, Runnable onPongResponse) {
+        String host = ServerAddress.parseString(data.ip).getHost();
+        if (!SugClient.isSugAddress(host)) {
+            return false;
+        }
+        ping(data, host);
+        onPongResponse.run();
+        return true;
+    }
+
+    /** 取得した情報を項目に入れる. */
+    private static void ping(ServerData data, String host) {
         data.motd = Component.translatable("multiplayer.status.pinging");
         data.playerList = List.of();
         ListedServer server = list(data, host);
