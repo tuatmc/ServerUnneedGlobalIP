@@ -434,16 +434,20 @@ sequenceDiagram
 
 - 変数
   - `RETRANSMIT_TIMEOUT` : 再送タイムアウト (default: `1s`)
+  - `ACK_DELAY` : DATAを受信してからACKパケットを送るまでの待ち時間 (default: `100ms`)
 - acknumは次に受信したいseqnumを表す (どこまで連続して受信できたかを通知する)
   - DATAには常にacknumを載せる
+    - DATAを送り合っている間は,ACKパケットを送る必要はない
 - 受信側
-  - DATAを受信するたびにACKパケットを返す
+  - ACKパケットを送るのは次の2つの場合だけ
+    - 欠落を検出したとき (先のseqnumのDATAが届いたとき) はすぐに送る
+    - DATAを受信してから`ACK_DELAY`以内に自分のDATAを送らなかったとき
+      - 送るDATAがない間もACKを返さないと,相手が`RETRANSMIT_TIMEOUT`で不要な再送をするため
   - 先のseqnumのDATAが届いた場合は捨てずに保持し、欠落が埋まったらまとめてTCPに流す
-    - この間、同じacknumのACKパケットが繰り返し送られる
 - 送信側
-  - 同じacknumのACKパケットを再び受信したら、`RETRANSMIT_TIMEOUT`を待たずにそのseqnumのDATAを再送する
+  - 受信したACKパケットのacknumがすでに知っている値(DATAで受け取ったものも含む)から進んでおらず,そのseqnumのDATAが未ACKなら,`RETRANSMIT_TIMEOUT`を待たずに再送する
     - 待たずに再送するのは同じseqnumにつき1回だけ
-    - DATAのacknumは重複の判定に使わない (相手にDATAが届く前に送られたDATAも同じacknumを持つため)
+    - DATAのacknumでは判定しない (相手にDATAが届く前に送られたDATAも同じacknumを持つため)
   - `RETRANSMIT_TIMEOUT`以内にACKされなかったDATAは再送する
 
 ### 切断
@@ -490,9 +494,27 @@ sequenceDiagram
 +---------------------------------------+
 ```
 
+#### DATAANDPROBE
+
+- MTUを把握するためにDATAを送りながらプローブを行う
+- payloadのサイズを調整することで、Path MTUを把握する
+
+```
+0                   2                   4
++-------------------+-------------------+
+| magicnum          | cmd(data) 0x0101  |
++-------------------+-------------------+
+| seqnum                                |
++---------------------------------------+
+| acknum                                |
++---------------------------------------+
+| payload ...                           |
++---------------------------------------+
+```
+
 #### ACK
 
-- DATAを受信するたびに送る
+- 欠落を検出したとき,または返すDATAがないときだけ送る (再送の節を参照)
 
 ```
 0                   2                   4
