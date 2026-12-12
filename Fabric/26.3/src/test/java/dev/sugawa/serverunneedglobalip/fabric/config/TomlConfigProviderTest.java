@@ -41,13 +41,16 @@ class TomlConfigProviderTest {
     @Test
     void addsMissingItemsAndKeepsOtherContent() throws Exception {
         Path file = directory.resolve("testmod-common.toml");
-        Files.writeString(file, "# keep me\nSTUN1 = \"example.com:3478\"\nUNKNOWN = 1\n");
+        Files.writeString(
+                file, "# keep me\nSTUN1 = \"example.com:3478\"\nUNKNOWN = 1\n\n# trailing\n");
 
         TomlConfigProvider provider = loadServer();
 
         assertEquals("example.com:3478", provider.get(ConfigItem.STUN1));
         String content = Files.readString(file);
-        assertTrue(content.contains("# keep me"));
+        assertTrue(
+                content.startsWith(
+                        "# keep me\nSTUN1 = \"example.com:3478\"\nUNKNOWN = 1\n\n# trailing\n"));
         assertTrue(content.contains("UNKNOWN = 1"));
         assertTrue(content.contains("CHECK_TIMEOUT"));
         assertTrue(content.contains("# " + ConfigItem.CHECK_TIMEOUT.description()));
