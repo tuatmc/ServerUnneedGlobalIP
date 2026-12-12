@@ -10,55 +10,116 @@ import java.util.List;
 public final class ConfigItem<T> {
     /** STUNサーバ1のアドレス. */
     public static final ConfigItem<String> STUN1 =
-            new ConfigItem<>("STUN1", ConfigType.COMMON, String.class, "stun.l.google.com:19302");
+            new ConfigItem<>(
+                    "STUN1",
+                    ConfigType.COMMON,
+                    String.class,
+                    "stun.l.google.com:19302",
+                    "STUNサーバ1のアドレス (host:port)");
 
     /** STUNサーバ2のアドレス. */
     public static final ConfigItem<String> STUN2 =
-            new ConfigItem<>("STUN2", ConfigType.COMMON, String.class, "stun.cloudflare.com:3478");
+            new ConfigItem<>(
+                    "STUN2",
+                    ConfigType.COMMON,
+                    String.class,
+                    "stun.cloudflare.com:3478",
+                    "STUNサーバ2のアドレス (host:port)");
 
     /** STUNチェックのタイムアウト時間. */
     public static final ConfigItem<String> CHECK_TIMEOUT =
-            new ConfigItem<>("CHECK_TIMEOUT", ConfigType.COMMON, String.class, "5s");
+            new ConfigItem<>(
+                    "CHECK_TIMEOUT",
+                    ConfigType.COMMON,
+                    String.class,
+                    "5s",
+                    "STUNチェックのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s");
 
     /** HELLOパケットのタイムアウト時間. */
     public static final ConfigItem<String> HELLO_TIMEOUT =
-            new ConfigItem<>("HELLO_TIMEOUT", ConfigType.COMMON, String.class, "5s");
+            new ConfigItem<>(
+                    "HELLO_TIMEOUT",
+                    ConfigType.COMMON,
+                    String.class,
+                    "5s",
+                    "HELLOパケットのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s");
 
     /** HELLOパケットの送信回数. */
     public static final ConfigItem<Integer> HELLO_COUNT =
-            new ConfigItem<>("HELLO_COUNT", ConfigType.COMMON, Integer.class, 3);
+            new ConfigItem<>(
+                    "HELLO_COUNT", ConfigType.COMMON, Integer.class, 3, "HELLOパケットの送信回数. 1以上の整数");
 
     /** 再送タイムアウト. */
     public static final ConfigItem<String> RETRANSMIT_TIMEOUT =
-            new ConfigItem<>("RETRANSMIT_TIMEOUT", ConfigType.COMMON, String.class, "1s");
+            new ConfigItem<>(
+                    "RETRANSMIT_TIMEOUT",
+                    ConfigType.COMMON,
+                    String.class,
+                    "1s",
+                    "再送タイムアウト. 1以上の整数と単位 (ms, s, m, h). 例: 1s");
 
     /** DATAを受信してからACKパケットを送るまでの待ち時間. */
     public static final ConfigItem<String> ACK_DELAY =
-            new ConfigItem<>("ACK_DELAY", ConfigType.COMMON, String.class, "100ms");
+            new ConfigItem<>(
+                    "ACK_DELAY",
+                    ConfigType.COMMON,
+                    String.class,
+                    "100ms",
+                    "DATAを受信してからACKパケットを送るまでの待ち時間. 1以上の整数と単位 (ms, s, m, h). 例: 100ms");
 
     /** Ntfyのトピック.空のときはランダムに生成する. */
     public static final ConfigItem<String> TOPIC =
-            new ConfigItem<>("TOPIC", ConfigType.SERVER, String.class, "");
+            new ConfigItem<>(
+                    "TOPIC",
+                    ConfigType.SERVER,
+                    String.class,
+                    "",
+                    "Ntfyのトピック. 最大43文字. 使える文字は半角英数字, _, -. 空のときは12文字の小文字英数字をランダムに生成する");
 
     /** サーバのLANのIPアドレス.空のときは自動で取得する. */
     public static final ConfigItem<String> SERVER_IP =
-            new ConfigItem<>("SERVER_IP", ConfigType.SERVER, String.class, "");
+            new ConfigItem<>(
+                    "SERVER_IP",
+                    ConfigType.SERVER,
+                    String.class,
+                    "",
+                    "サーバのLANのIPv4アドレス. 空のときは自動で取得する");
 
     /** serverinfoを再送する間隔. */
     public static final ConfigItem<String> SERVERINFO_INTERVAL =
-            new ConfigItem<>("SERVERINFO_INTERVAL", ConfigType.SERVER, String.class, "10h");
+            new ConfigItem<>(
+                    "SERVERINFO_INTERVAL",
+                    ConfigType.SERVER,
+                    String.class,
+                    "10h",
+                    "serverinfoを再送する間隔. Ntfyのキャッシュ(12時間)より短くする. 1以上の整数と単位 (ms, s, m, h). 例: 10h");
 
     /** UDP hole punchingに使うUDPのポート. */
     public static final ConfigItem<Integer> SUG_PORT =
-            new ConfigItem<>("SUG_PORT", ConfigType.SERVER, Integer.class, 8080);
+            new ConfigItem<>(
+                    "SUG_PORT",
+                    ConfigType.SERVER,
+                    Integer.class,
+                    8080,
+                    "UDP hole punchingに使うUDPのポート. 1から65535");
 
     /** HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート. */
     public static final ConfigItem<Integer> HTTP_PORT =
-            new ConfigItem<>("HTTP_PORT", ConfigType.SERVER, Integer.class, 8080);
+            new ConfigItem<>(
+                    "HTTP_PORT",
+                    ConfigType.SERVER,
+                    Integer.class,
+                    8080,
+                    "HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート. 1から65535");
 
     /** NtfyモードかHTTPモードか. */
     public static final ConfigItem<String> MODE =
-            new ConfigItem<>("Mode", ConfigType.SERVER, String.class, "Ntfy");
+            new ConfigItem<>(
+                    "Mode",
+                    ConfigType.SERVER,
+                    String.class,
+                    "Ntfy",
+                    "Ntfy または HTTP (大文字小文字を区別する). 現在HTTPは未対応で, 選ぶとエラーになる");
 
     /** 全項目. */
     private static final List<ConfigItem<?>> ALL =
@@ -89,11 +150,16 @@ public final class ConfigItem<T> {
     /** デフォルトの値. */
     private final T defaultValue;
 
-    private ConfigItem(String name, ConfigType type, Class<T> valueType, T defaultValue) {
+    /** 利用者向けの説明.1行. */
+    private final String description;
+
+    private ConfigItem(
+            String name, ConfigType type, Class<T> valueType, T defaultValue, String description) {
         this.name = name;
         this.type = type;
         this.valueType = valueType;
         this.defaultValue = defaultValue;
+        this.description = description;
     }
 
     /**
@@ -139,6 +205,15 @@ public final class ConfigItem<T> {
      */
     public T defaultValue() {
         return defaultValue;
+    }
+
+    /**
+     * 利用者向けの説明を返す.
+     *
+     * @return 1行の説明
+     */
+    public String description() {
+        return description;
     }
 
     @Override
