@@ -1,0 +1,202 @@
+package dev.sugawa.serverunneedglobalip.core.relay;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import dev.sugawa.serverunneedglobalip.core.session.HelloTimeoutException;
+import dev.sugawa.serverunneedglobalip.core.session.Role;
+import dev.sugawa.serverunneedglobalip.core.session.Session;
+import dev.sugawa.serverunneedglobalip.core.session.SessionConfig;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.Random;
+import java.util.concurrent.CountDownLatch;
+import org.junit.jupiter.api.AutoClose;
+import org.junit.jupiter.api.Test;
+
+/** ループバックの実際のUDPとTCPで, 両端の中継をつないで確かめる. */
+class RelayTest {
+    private static final SessionConfig CONFIG = config(Duration.ofSeconds(2));
+
+    /** 複数のDATAに分かれる大きさ. */
+    private static final byte[] MESSAGE = randomBytes(50_000);
+
+    /** 読まない相手へのTCPの書き込みが止まる大きさ. UDPの受信バッファを溢れさせないように分けて送る. */
+    private static final int MORE_THAN_TCP_BUFFERS = 4_000_000;
+
+    /** OSが他のテストに割り当てないポート. */
+    private static final int UNUSED_PORT = 1;
+
+    @AutoClose private final ServerSocket minecraft = new ServerSocket();
+    private final PlayerAddresses addresses = new PlayerAddresses();
+
+    RelayTest() throws IOException {
+        minecraft.setReceiveBufferSize(4096);
+        minecraft.bind(Loopback.port(0));
+    }
+
+    @Test
+    void relaysBothWaysUntilPlayerDisconnects() throws Exception {
+        try (SugPeer server = new SugPeer(CONFIG);
+                SugPeer client = new SugPeer(CONFIG);
+                Relayed relayed = relay(server, client)) {
+            InetSocketAddress tcpRemote =
+                    (InetSocketAddress) relayed.onServer.getRemoteSocketAddress();
+            assertEquals(Optional.of(client.address.getAddress()), addresses.find(tcpRemote));
+            assertThrows(
+                    IOException.class, () -> server.manager.connect(client.address, Role.SERVER));
+
+            assertDelivers(relayed.player, relayed.onServer);
+            assertDelivers(relayed.onServer, relayed.player);
+
+            CountDownLatch closed = closedLatch(relayed.link.server(), relayed.link.client());
+            relayed.player.close();
+            assertEquals(-1, relayed.onServer.getInputStream().read());
+            relayed.onServer.close();
+            closed.await();
+            assertEquals(Optional.empty(), addresses.find(tcpRemote));
+        }
+    }
+
+    @Test
+    void closeDeliversLastDataEvenToPlayerConnectingAfterwards() throws Exception {
+        try (SugPeer server = new SugPeer(CONFIG);
+                SugPeer client = new SugPeer(CONFIG)) {
+            SugPeer.Link link = SugPeer.link(server, client);
+            ServerRelay.start(link.server(), minecraft.getLocalPort(), addresses);
+            InetSocketAddress destination = ClientRelay.start(link.client());
+            try (Socket onServer = minecraft.accept()) {
+                onServer.getOutputStream().write(MESSAGE);
+            }
+            server.manager.close();
+
+            try (Socket player = connect(destination)) {
+                assertArrayEquals(MESSAGE, player.getInputStream().readAllBytes());
+            }
+        }
+    }
+
+    @Test
+    void minecraftThatStopsReadingDoesNotBlockOthers() throws Exception {
+        SessionConfig config = config(Duration.ofMillis(100));
+        try (SugPeer server = new SugPeer(config);
+                SugPeer stuckClient = new SugPeer(config);
+                SugPeer client = new SugPeer(config);
+                Relayed stuck = relay(server, stuckClient);
+                Relayed other = relay(server, client)) {
+            for (int sent = 0; sent < MORE_THAN_TCP_BUFFERS; sent += MESSAGE.length) {
+                stuck.player.getOutputStream().write(MESSAGE);
+                other.player.getOutputStream().write(1);
+                assertEquals(1, other.onServer.getInputStream().read());
+                other.onServer.getOutputStream().write(2);
+                assertEquals(2, other.player.getInputStream().read());
+            }
+        }
+    }
+
+    @Test
+    void closeForciblyClosesTcpThatNeverEnds() throws Exception {
+        SessionConfig config = config(Duration.ofMillis(20));
+        try (SugPeer server = new SugPeer(config);
+                SugPeer client = new SugPeer(config)) {
+            CountDownLatch tcpClosed = new CountDownLatch(1);
+            SugPeer.link(server, client).server().attach(tcpClosed::countDown);
+            server.manager.close();
+            assertEquals(0, tcpClosed.getCount());
+        }
+    }
+
+    @Test
+    void sessionsWithoutTcpEndOnStartFailureAndOnCloseFromListener() throws Exception {
+        try (SugPeer server = new SugPeer(CONFIG);
+                SugPeer failingClient = new SugPeer(CONFIG);
+                SugPeer waitingClient = new SugPeer(CONFIG)) {
+            SugPeer.Link failing = SugPeer.link(server, failingClient);
+            SugPeer.Link waiting = SugPeer.link(server, waitingClient);
+            failing.server().onClose(server.manager::close);
+            CountDownLatch closed =
+                    closedLatch(failing.server(), failing.client(), waiting.server());
+
+            assertThrows(
+                    IOException.class,
+                    () -> ServerRelay.start(failing.server(), UNUSED_PORT, addresses));
+            try (Socket player = connect(ClientRelay.start(failing.client()))) {
+                assertEquals(-1, player.getInputStream().read());
+            }
+            closed.await();
+        }
+    }
+
+    @Test
+    void silentPeerTimesOutWithoutLeavingRegistration() throws Exception {
+        SessionConfig config =
+                new SessionConfig(
+                        Duration.ofMillis(50), 3, Duration.ofSeconds(1), Duration.ofMillis(10));
+        try (SugPeer client = new SugPeer(config);
+                SugPeer silent = new SugPeer(config)) {
+            for (int i = 0; i < 2; i++) {
+                assertThrows(
+                        HelloTimeoutException.class,
+                        () -> client.manager.connect(silent.address, Role.CLIENT));
+            }
+        }
+    }
+
+    private static SessionConfig config(Duration retransmitTimeout) {
+        return new SessionConfig(
+                Duration.ofSeconds(4), 40, retransmitTimeout, Duration.ofMillis(10));
+    }
+
+    private static byte[] randomBytes(int size) {
+        byte[] bytes = new byte[size];
+        new Random(1).nextBytes(bytes);
+        return bytes;
+    }
+
+    /** 両側を接続し, プレイヤーからMinecraftまでつなぐ. */
+    private Relayed relay(SugPeer server, SugPeer client) throws Exception {
+        SugPeer.Link link = SugPeer.link(server, client);
+        ServerRelay.start(link.server(), minecraft.getLocalPort(), addresses);
+        Socket onServer = withTimeout(minecraft.accept());
+        return new Relayed(link, connect(ClientRelay.start(link.client())), onServer);
+    }
+
+    private static Socket connect(InetSocketAddress destination) throws IOException {
+        return withTimeout(new Socket(destination.getAddress(), destination.getPort()));
+    }
+
+    /** ソケットの読み取りはinterruptできないので, 失敗したときに止まらないようにする. */
+    private static Socket withTimeout(Socket socket) throws IOException {
+        socket.setSoTimeout(4000);
+        return socket;
+    }
+
+    private static void assertDelivers(Socket from, Socket to) throws IOException {
+        from.getOutputStream().write(MESSAGE);
+        assertArrayEquals(MESSAGE, to.getInputStream().readNBytes(MESSAGE.length));
+    }
+
+    /** すべて破棄されると0になる. */
+    private static CountDownLatch closedLatch(Session... sessions) {
+        CountDownLatch latch = new CountDownLatch(sessions.length);
+        for (Session session : sessions) {
+            session.onClose(latch::countDown);
+        }
+        return latch;
+    }
+
+    /** プレイヤーからMinecraftサーバまでつながった状態. */
+    private record Relayed(SugPeer.Link link, Socket player, Socket onServer)
+            implements AutoCloseable {
+        @Override
+        public void close() throws IOException {
+            player.close();
+            onServer.close();
+        }
+    }
+}

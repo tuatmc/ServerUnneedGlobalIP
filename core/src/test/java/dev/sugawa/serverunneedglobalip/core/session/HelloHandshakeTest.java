@@ -1,0 +1,72 @@
+package dev.sugawa.serverunneedglobalip.core.session;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.sugawa.serverunneedglobalip.core.packet.Packet;
+import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** 時刻を数値で渡し, HELLOの送信時期と返し方を確かめる. */
+class HelloHandshakeTest {
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+    private static final Packet HELLO = new Packet.Hello();
+    private static final Packet DATA = new Packet.Data(0, 0, false, false, ByteBuffer.allocate(1));
+
+    @Test
+    void spreadsHellosOverTimeoutThenExpires() {
+        HelloHandshake handshake = new HelloHandshake(Role.CLIENT, TIMEOUT, 3, 0);
+
+        assertEquals(List.of(0L, 1666L, 3333L), sendTimesMillis(handshake));
+        assertTrue(handshake.isExpired());
+
+        handshake.receive(HELLO);
+        assertFalse(handshake.isEstablished());
+    }
+
+    @Test
+    void limitsRateForHugeCountWithoutExtendingTimeout() {
+        HelloHandshake handshake =
+                new HelloHandshake(Role.CLIENT, TIMEOUT, Integer.MAX_VALUE, Long.MAX_VALUE);
+
+        assertEquals(100, sendTimesMillis(handshake).size());
+        assertTrue(handshake.isExpired());
+    }
+
+    @Test
+    void serverRepliesToEveryHelloButClientOnlyOnce() {
+        HelloHandshake server = new HelloHandshake(Role.SERVER, TIMEOUT, 3, 0);
+        HelloHandshake client = new HelloHandshake(Role.CLIENT, TIMEOUT, 3, 0);
+
+        assertEquals(List.of(true, true, false), repliesTo(server, HELLO, HELLO, DATA));
+        assertEquals(List.of(true, false, false), repliesTo(client, DATA, HELLO, HELLO));
+        assertTrue(server.isEstablished() && client.isEstablished());
+    }
+
+    /** 期限をたどって諦めるまで進め, HELLOを送った時刻を集める. */
+    private static List<Long> sendTimesMillis(HelloHandshake handshake) {
+        List<Long> times = new ArrayList<>();
+        while (handshake.isWaiting()) {
+            long now = handshake.nextDeadlineNanos().orElseThrow();
+            handshake.advance(now);
+            if (handshake.pollHello()) {
+                times.add(Duration.ofNanos(now).toMillis());
+            }
+        }
+        return times;
+    }
+
+    /** パケットごとにHELLOを返したか. */
+    private static List<Boolean> repliesTo(HelloHandshake handshake, Packet... packets) {
+        List<Boolean> replies = new ArrayList<>();
+        for (Packet packet : packets) {
+            handshake.receive(packet);
+            replies.add(handshake.pollHello());
+        }
+        return replies;
+    }
+}
