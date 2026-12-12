@@ -63,7 +63,7 @@ architecture-beta
     - ServerUnneedGlobalIP側のポートは,OSが接続ごとに自動で割り当てる
   - TCPストリームを独自UDPプロトコルのストリームに流す
   - Minecraftからはlocalhostと通信しているように見える
-- クライアントはサーバーのグローバルIPがクライアントと一致したとき,server_lan_ipを使ってLAN通信を行う
+- クライアントはサーバーのグローバルIPがクライアントと一致したとき,server_lanを使ってLAN通信を行う
   - LANで行うときは普通のMinecraftの通信
 
 ## 状態遷移
@@ -157,12 +157,17 @@ flowchart TB
       - 最大の長さが64文字なのでプレフィックスを考慮して最大43文字まで
     - 設定されていない場合はランダムな文字列を生成
       - urlなので12文字の小文字英数字
-    - Ntfyにサーバ名,Motd等のserverinfoとサーバのLANのIPとポートを送信
+    - NtfyにMotd等のserverinfoとサーバのLANのIPとポートを送信
       - サーバアイコンは送らない (Ntfyのメッセージは4096バイトまでのため.今後の機能)
       - tagsで`serverinfo`をつける
       - titleは`serverunneedglobalipmessage`をつける
       - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
-      - `<server_ip>:<server_port>,<server_lan_ip>:<server_lan_port>`の形式で通知する
+      - bodyは次のJSONをUTF-8で送る
+        - `{"server":"<server_ip>:<server_port>","server_lan":"<server_lan_ip>:<server_lan_port>","motd":"<motd>","version":{"name":"<version>","protocol":<protocol>}}`
+        - `motd`は装飾(`§`)と改行を含めてそのまま送る
+        - `server`と`server_lan`は必須.知らないキーは無視する
+        - サーバ名と人数は送らない (人数は再送の間隔が長く,古くなるため)
+      - bodyは4095バイト以下にする.超えるときは`motd`の末尾を削る (4096バイト以上は添付ファイルに変わるため)
       - Idle中も`SERVERINFO_INTERVAL`ごとに再送する (Ntfyのキャッシュは12時間で消えるため)
       - Ntfyの制限で送信を拒否されたらエラーにする
     - serverinfoを送ったらクライアントの通知を待つ
@@ -229,6 +234,9 @@ flowchart TB
   - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedglobalip-<TOPIC>` でserverinfoを取得する
     - キャッシュにserverinfoが複数ある場合は最新のものを使う
     - Ntfyモードではサーバアイコンを表示しない
+    - サーバ一覧の名前はプレイヤーが付けたものを使う
+    - `protocol`が違うときは,通常のサーバと同じくバージョンの違いを表示する
+    - 人数は`???`と表示する
 
 ```mermaid
 flowchart TB
@@ -286,7 +294,7 @@ sequenceDiagram
     else NATチェック失敗
         Server ->> ServerConsole: エラー表示
     end
-    Server ->> Ntfy: serverinfo通知(`tags:"serverinfo"`,`body:"<server_ip>:<server_port>,<server_lan_ip>:<server_lan_port>"`)
+    Server ->> Ntfy: serverinfo通知(`tags:"serverinfo"`,`body:"<serverinfoのJSON>"`)
     Server ->> Ntfy: request通知を待ち受け(tagsを`"request"`でフィルタリング)
 
     Note over Player, Ntfy: サーバ一覧画面
@@ -373,7 +381,7 @@ sequenceDiagram
     end
     STUN1 -->> Client: STUN応答
     STUN2 -->> Client: STUN応答
-    Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK {"icon":"<base64_icon>","motd":"<motd>,..."}`)
+    Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK <serverinfoのJSONにiconを足したもの>`)
     HTTP_Relay -->> Client: HTTPでserverinfoを返す
 
     Note over Player, Server: サーバに接続
@@ -419,6 +427,13 @@ sequenceDiagram
 - Ntfyモードではトピックを知っている人にサーバとクライアントのグローバルIPが見える
   - 避けたい場合はHTTPモードを使う
 - Ntfyの送信数の制限に達した場合はエラーにする
+- CGNATなどで別の家庭とグローバルIPが同じになると,LANと誤判定して接続できない
+  - hole punchingへの切り替えは今後の機能
+- 送信間隔の調整は行わない
+  - 参加直後など送信が集中したとき,細い回線ではパケットロスが増えることがある
+  - 今後の機能
+- Ntfyモードではサーバ一覧に人数とpingを表示しない
+- Ntfyモードでは,サーバが停止してもキャッシュが消えるまで(最大12時間)サーバ一覧に表示される
 
 ## プロトコル
 
@@ -447,9 +462,10 @@ sequenceDiagram
     - DATAを送り合っている間は,ACKパケットを送る必要はない
 - 受信側
   - 先のseqnumのDATAが届いた場合は捨てずに保持し、欠落が埋まったらまとめてTCPに流す
-  - 欠落がある間 (先のDATAを保持している間) は,自分が送るDATAとACKパケットにGAPフラグを立てて通知する
+  - 欠落がある間 (先のDATAを保持しているか,FINのseqnumに届いていない間) は,自分が送るDATAとACKパケットにGAPフラグを立てて通知する
     - 欠落を検出しただけではACKパケットを送らない
-  - ACKパケットを送るのは,DATAを受信してから`ACK_DELAY`以内に自分のDATAを送らなかったときだけ
+  - ACKパケットを送るのは,DATAか欠落のあるFINを受信してから`ACK_DELAY`以内に自分のDATAを送らなかったときだけ
+    - 欠落のないFINへのACKは,切断の節を参照
     - 送るDATAがない間もACKを返さないと,相手が`RETRANSMIT_TIMEOUT`で不要な再送をするため
 - 送信側
   - GAPフラグの立ったパケットを受信したら,`RETRANSMIT_TIMEOUT`を待たずにacknumの位置のDATAを再送する
@@ -460,10 +476,19 @@ sequenceDiagram
 ### 切断
 
 - FINは送るべきDATAをすべて送信してから送る (ACKは待たない)
-- FINの到達保証はしない
-  - FINを送信した側は届いたものとして扱う
-- FINを受信するか、localhostのTCP接続が閉じたらセッションを破棄する
+- FINのseqnumは,最後のDATAの次のバイト位置を表す
+  - 受信側は,acknumと比べて直前のDATAの欠落に気づける
+- FINの到達保証はしない (FINへのACKも再送もない)
   - FINが届かなかった場合は、Minecraft自体のタイムアウト(30秒)でTCP接続が閉じる
+- 受信側
+  - 欠落がなければ,`ACK_DELAY`を待たずにACKを1回送り,TCPに流し終えたらセッションを破棄する
+  - 欠落があれば,GAPフラグで通知して再送を待つ
+    - `RETRANSMIT_TIMEOUT`の5倍を過ぎたら,連続して受信できた分だけTCPに流して破棄し,警告をログに出す
+  - 自分もFINを送信済みなら,待たずに破棄する
+- 送信側
+  - localhostのTCP接続が閉じたら,残りのDATAとFINを送る
+  - 未ACKのDATAがなくなるか,FINの送信から`RETRANSMIT_TIMEOUT`の5倍を過ぎたらセッションを破棄する
+    - それまでは再送とACKを続ける.届いたDATAは捨てる
 
 ### パケット構造
 
@@ -543,11 +568,16 @@ sequenceDiagram
 
 #### FIN
 
+- 8バイトちょうど.GAPとPROBEは付けられない
+- seqnumは送った全バイト数 (DATAを送っていなければ0).FIN自体は1バイトも消費しない
+
 ```
 0                   2                   4
 +-------------------+-------------------+
 | magicnum          | cmd(fin) 0x0003   |
 +-------------------+-------------------+
+| seqnum                                |
++---------------------------------------+
 ```
 
 ## Config
