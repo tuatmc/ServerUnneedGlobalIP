@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.ByteBuffer;
@@ -20,8 +19,7 @@ import org.junit.jupiter.api.Test;
 class UdpEndpointTest {
     /** 通信相手. */
     @AutoClose
-    private final DatagramSocket peer =
-            new DatagramSocket(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+    private final DatagramSocket peer = new DatagramSocket(new InetSocketAddress("127.0.0.1", 0));
 
     /** 試す対象. */
     @AutoClose private final UdpEndpoint endpoint = UdpEndpoint.open(0);

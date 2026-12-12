@@ -23,6 +23,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    systemProperty("java.net.preferIPv6Addresses", "system")
     systemProperty("junit.jupiter.execution.timeout.default", "5s")
     systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "separate_thread")
 }

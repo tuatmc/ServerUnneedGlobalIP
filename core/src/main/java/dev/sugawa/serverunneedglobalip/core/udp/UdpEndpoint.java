@@ -20,6 +20,9 @@ public final class UdpEndpoint implements Closeable {
     /** UDPで受信しうる最大の長さ. */
     private static final int MAX_DATAGRAM_SIZE = 65_535;
 
+    /** 待ち受けるアドレス. 省略するとJVMの設定によってIPv6になり, IPv4のソケットで使えない. */
+    private static final String IPV4_WILDCARD = "0.0.0.0";
+
     /** 送受信に使うチャネル. */
     private final DatagramChannel channel;
 
@@ -39,7 +42,7 @@ public final class UdpEndpoint implements Closeable {
         DatagramChannel channel = DatagramChannel.open(StandardProtocolFamily.INET);
         try {
             boolean dontFragment = enableDontFragment(channel);
-            channel.bind(new InetSocketAddress(port));
+            channel.bind(new InetSocketAddress(IPV4_WILDCARD, port));
             UdpEndpoint endpoint = new UdpEndpoint(channel, dontFragment);
             Thread.ofPlatform().name("sug-udp-receive").daemon().start(endpoint::receiveLoop);
             return endpoint;
@@ -79,11 +82,15 @@ public final class UdpEndpoint implements Closeable {
         channel.close();
     }
 
-    /** 閉じるまで受信を続ける. */
+    /** 閉じるまで受信を続ける. 想定外に終わるときもソケットを閉じる. */
     private void receiveLoop() {
-        ByteBuffer buffer = ByteBuffer.allocateDirect(MAX_DATAGRAM_SIZE);
-        while (channel.isOpen()) {
-            receiveOne(buffer);
+        try (channel) {
+            ByteBuffer buffer = ByteBuffer.allocateDirect(MAX_DATAGRAM_SIZE);
+            while (channel.isOpen()) {
+                receiveOne(buffer);
+            }
+        } catch (IOException e) {
+            LOGGER.warn("UDPソケットを閉じられませんでした", e);
         }
     }
 
