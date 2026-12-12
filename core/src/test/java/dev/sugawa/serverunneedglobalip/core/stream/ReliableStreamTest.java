@@ -103,19 +103,20 @@ class ReliableStreamTest {
     }
 
     @Test
-    void resendsRestOfProbeByTimeoutAcrossSeqnumWrapAfterFin() {
+    void resendsRestOfProbeByTimeoutAcrossSeqnumWrapAndStopsProbing() {
         ReliableStream prober = new ReliableStream(probing(1460), -600);
         prober.write(bytes(-600, 1240), 0);
-        prober.finish(0);
-        Packet.Data probe = new Packet.Data(-600, -600, true, false, bytes(-600, 1240));
-        assertEquals(List.of(probe, new Packet.Fin(640)), packets(prober));
-
+        packets(prober);
         prober.receive(new Packet.Ack(-200, false), 500 * MS);
         prober.advance(1000 * MS);
         assertEquals(
                 List.of(data(-200, -600, false, 800), data(600, -600, false, 40)), packets(prober));
+
         prober.receive(new Packet.Ack(640, false), 1100 * MS);
-        assertTrue(prober.finished());
+        prober.write(bytes(640, 2400), 1100 * MS);
+        assertEquals(
+                List.of(data(640, -600, false, 1200), data(1840, -600, false, 1200)),
+                packets(prober));
     }
 
     private static void writeRandom(

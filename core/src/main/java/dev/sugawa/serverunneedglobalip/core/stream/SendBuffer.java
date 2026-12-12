@@ -116,7 +116,7 @@ final class SendBuffer {
         if (unacked.isEmpty() || acked <= lastFastRetransmit) {
             return;
         }
-        long end = endProbeAt(acked).orElse(unacked.peek()).end();
+        long end = prober.loseAt(acked).orElse(unacked.peek()).end();
         for (Segment segment : unacked) {
             if (segment.start() >= end) {
                 return;
@@ -131,16 +131,9 @@ final class SendBuffer {
         while (!bySentTime.isEmpty()
                 && nowNanos - bySentTime.getFirst().sentAtNanos() >= retransmitNanos) {
             Segment expired = bySentTime.getFirst();
-            endProbeAt(expired.start());
+            prober.loseAt(expired.start());
             send(expired, nowNanos);
         }
-    }
-
-    /** 再送する位置がプローブの中なら, プローブを終える. */
-    private Optional<Segment> endProbeAt(long position) {
-        Optional<Segment> lost = prober.loseAt(position);
-        lost.ifPresent(outgoing::remove);
-        return lost;
     }
 
     /** 送信待ちにして, 再送の起点を更新する. */
