@@ -126,14 +126,27 @@ final class SendBuffer {
         }
     }
 
-    /** 再送タイムアウトを過ぎた範囲を再送する. */
+    /** 再送タイムアウトを過ぎた範囲を再送する. あれば, 先頭の範囲を期限によらず最初に送る. */
     void retransmitExpired(long nowNanos) {
-        while (!bySentTime.isEmpty()
-                && nowNanos - bySentTime.getFirst().sentAtNanos() >= retransmitNanos) {
-            Segment expired = bySentTime.getFirst();
-            prober.loseAt(expired.start());
-            send(expired, nowNanos);
+        if (!hasExpired(nowNanos)) {
+            return;
         }
+        retransmit(unacked.getFirst(), nowNanos);
+        while (hasExpired(nowNanos)) {
+            retransmit(bySentTime.getFirst(), nowNanos);
+        }
+    }
+
+    /** 再送タイムアウトを過ぎた範囲があるか. */
+    private boolean hasExpired(long nowNanos) {
+        return !bySentTime.isEmpty()
+                && nowNanos - bySentTime.getFirst().sentAtNanos() >= retransmitNanos;
+    }
+
+    /** 再送する. プローブの中ならプローブを終える. */
+    private void retransmit(Segment segment, long nowNanos) {
+        prober.loseAt(segment.start());
+        send(segment, nowNanos);
     }
 
     /** 送信待ちにして, 再送の起点を更新する. */
