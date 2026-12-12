@@ -6,26 +6,26 @@ JDK21 = { value = "{% if tools.java %}{{ tools.java[1].path }}{% endif %}", tool
 
 [tasks.setup]
 run = './gradlew :core:testClasses'
-run_windows = 'gradlew.bat :core:testClasses'
+run_windows = '.\gradlew.bat :core:testClasses'
 
 [tasks.client]
 usage = 'arg "<target>" help="runtime:version (例: Fabric:26.3)"'
 run = './gradlew ":${usage_target?}:runClient"'
-run_windows = 'gradlew.bat ":%usage_target%:runClient"'
+run_windows = '.\gradlew.bat ":%usage_target%:runClient"'
 
 [tasks.server]
 usage = 'arg "<target>" help="runtime:version (例: Fabric:26.3)"'
 run = './gradlew ":${usage_target?}:runServer"'
-run_windows = 'gradlew.bat ":%usage_target%:runServer"'
+run_windows = '.\gradlew.bat ":%usage_target%:runServer"'
 
 [tasks.format]
 run = './gradlew spotlessApply'
-run_windows = 'gradlew.bat spotlessApply'
+run_windows = '.\gradlew.bat spotlessApply'
 
 [tasks.build]
 run = './gradlew build'
-run_windows = 'gradlew.bat build'
+run_windows = '.\gradlew.bat build'
 
 [tasks.test]
 run = './gradlew test'
-run_windows = 'gradlew.bat test'
+run_windows = '.\gradlew.bat test'
