@@ -116,6 +116,8 @@ class NtfyModeTest {
             ntfy.add(0, "serverinfo", outdated);
             assertEquals(lan, client.connect(ADDRESS));
             assertEquals(1, ntfy.bodies("response").size());
+            assertThreadsEnd("sug-request");
+            assertEquals(List.of(), List.copyOf(listener.failedClients));
         }
     }
 
@@ -143,6 +145,7 @@ class NtfyModeTest {
 
     @Test
     void limitsConcurrentRequestsIgnoringDuplicates() throws Exception {
+        translation = source -> new InetSocketAddress("203.0.113.1", source.getPort());
         try (SugServer server = server(() -> "")) {
             server.start();
             requestFrom(1);

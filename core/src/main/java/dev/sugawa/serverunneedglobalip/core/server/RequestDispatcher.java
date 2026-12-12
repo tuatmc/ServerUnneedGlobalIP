@@ -5,6 +5,7 @@ import dev.sugawa.serverunneedglobalip.core.session.Session;
 import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -49,10 +50,13 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
         Thread.ofPlatform().name("sug-request").daemon().start(() -> process(request));
     }
 
-    /** 中継を始めるか失敗するまで処理する. */
+    /** 中継を始めるか, 中継が要らないと分かるか, 失敗するまで処理する. */
     private void process(ConnectRequest request) {
         try {
-            connector.relay(connect(request));
+            Optional<Session> session = connect(request);
+            if (session.isPresent()) {
+                connector.relay(session.get());
+            }
         } catch (SugException | IOException | RuntimeException e) {
             onFailure.accept(request.client(), e);
         } finally {
@@ -60,12 +64,14 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
         }
     }
 
-    /** 接続する. 失敗するかセッションが破棄されたら, 同じクライアントを再び受け付ける. */
-    private Session connect(ConnectRequest request) throws SugException, IOException {
+    /** 接続する. セッションが無いか破棄されたら, 同じクライアントを再び受け付ける. */
+    private Optional<Session> connect(ConnectRequest request) throws SugException, IOException {
         InetSocketAddress client = request.client();
         try {
-            Session session = connector.connect(request);
-            session.onClose(() -> clients.remove(client));
+            Optional<Session> session = connector.connect(request);
+            session.ifPresentOrElse(
+                    connected -> connected.onClose(() -> clients.remove(client)),
+                    () -> clients.remove(client));
             return session;
         } catch (SugException | IOException | RuntimeException e) {
             clients.remove(client);

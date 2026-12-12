@@ -38,11 +38,12 @@ class HelloHandshakeTest {
     }
 
     @Test
-    void serverRepliesToEveryHelloButClientOnlyOnce() {
+    void serverRepliesToEveryHelloClientCanSendButClientOnlyOnce() {
         HelloHandshake server = new HelloHandshake(Role.SERVER, TIMEOUT, 3, 0);
         HelloHandshake client = new HelloHandshake(Role.CLIENT, TIMEOUT, 3, 0);
 
         assertEquals(List.of(true, true, false), repliesTo(server, HELLO, HELLO, DATA));
+        assertEquals(List.of(true, true, false), repliesTo(server, HELLO, HELLO, HELLO));
         assertEquals(List.of(true, false, false), repliesTo(client, DATA, HELLO, HELLO));
         assertTrue(server.isEstablished() && client.isEstablished());
     }

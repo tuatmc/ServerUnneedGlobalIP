@@ -64,7 +64,11 @@ public final class SugClient implements Closeable {
         }
     }
 
-    /** 接続できるまでブロックし, Minecraftの接続先を返す. 同じLANならサーバのLANのアドレス, 違えばlocalhost. */
+    /**
+     * 接続できるまでブロックし, Minecraftの接続先を返す. 同じLANならサーバのLANのアドレス, 違えばlocalhost.
+     *
+     * <p>呼び出したスレッドをinterruptすると中断できる. hole punchingの間は, 成否が決まるまで待つ.
+     */
     public InetSocketAddress connect(String host) throws SugException, IOException {
         try (ClientSignaling signaling = openSignaling(host)) {
             return openConnection().connect(signaling);
