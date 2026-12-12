@@ -50,8 +50,11 @@ public final class SugServer implements Closeable {
     /** プレイヤーの実際のIP. */
     private final PlayerAddresses playerAddresses = new PlayerAddresses();
 
-    /** 起動中に開いたもの. */
-    private final OpenResources resources = new OpenResources();
+    /** 中継に使うもの. */
+    private final OpenResources relaying = new OpenResources();
+
+    /** requestの受け付けとserverinfoの送信に使うもの. 中継より先に閉じる. */
+    private final OpenResources signaling = new OpenResources();
 
     /** {@link #start}を呼んだか. */
     private final AtomicBoolean started = new AtomicBoolean();
@@ -99,33 +102,38 @@ public final class SugServer implements Closeable {
         return playerAddresses;
     }
 
+    /** requestの受け付けとserverinfoの送信をやめる. 今の中継は残す. ブロックしない. Minecraftの停止が始まったときに呼ぶ. */
+    public void stopAccepting() {
+        signaling.close();
+    }
+
     /** 新しい接続を断り, 送り残しを送り終えるまでブロックする. Minecraftがプレイヤーを切断した後に呼ぶ. 2回目以降は何もしない. */
     @Override
     public void close() {
-        resources.close();
+        stopAccepting();
+        relaying.close();
     }
 
     /** 閉じる順の逆に開く. */
     private void open(CommonConfig common, ServerConfig server) throws SugException, IOException {
-        UdpEndpoint endpoint = resources.add(UdpEndpoint.open(server.sugPort()));
-        SessionManager sessions =
-                resources.add(new SessionManager(endpoint, sessionConfig(common)));
+        UdpEndpoint endpoint = relaying.add(UdpEndpoint.open(server.sugPort()));
+        SessionManager sessions = relaying.add(new SessionManager(endpoint, sessionConfig(common)));
         NatChecker nat =
                 new NatChecker(endpoint, common.stun1(), common.stun2(), common.checkTimeout());
         InetSocketAddress global = nat.check();
-        ServerSignaling signaling = openSignaling(server);
+        ServerSignaling ntfy = openSignaling(server);
         ServerInfoFactory infos =
                 new ServerInfoFactory(
                         server.serverIp(), common.stun1(), minecraftPort, motd, version);
         PlayerConnector connector =
                 new PlayerConnector(nat, sessions, minecraftPort, playerAddresses);
-        signaling.start(
+        ntfy.start(
                 infos.create(global), new RequestDispatcher(connector, this::notifyConnectFailed));
-        resources
+        signaling
                 .add(
                         new ServerInfoRefresher(
                                 server.serverinfoInterval(),
-                                () -> signaling.publish(infos.create(nat.check())),
+                                () -> ntfy.publish(infos.create(nat.check())),
                                 this::notifyServerInfoFailed))
                 .start();
     }
@@ -135,8 +143,8 @@ public final class SugServer implements Closeable {
         String topic = server.topic().isEmpty() ? TopicGenerator.generate() : server.topic();
         listener.onAddressDecided(topic + ADDRESS_SUFFIX);
         HttpClient http = HttpClient.newHttpClient();
-        resources.add(http::shutdownNow);
-        return resources.add(new NtfyServerSignaling(http, ntfyUri, topic));
+        signaling.add(http::shutdownNow);
+        return signaling.add(new NtfyServerSignaling(http, ntfyUri, topic));
     }
 
     /** セッションの設定を取り出す. */
@@ -148,16 +156,16 @@ public final class SugServer implements Closeable {
                 common.ackDelay());
     }
 
-    /** 終了による失敗を除いて通知する. */
+    /** 停止による失敗を除いて通知する. */
     private void notifyServerInfoFailed(Exception cause) {
-        if (!resources.isClosed()) {
+        if (!signaling.isClosed()) {
             listener.onServerInfoFailed(cause);
         }
     }
 
-    /** 終了による失敗を除いて通知する. */
+    /** 停止による失敗を除いて通知する. */
     private void notifyConnectFailed(InetSocketAddress client, Exception cause) {
-        if (!resources.isClosed()) {
+        if (!signaling.isClosed()) {
             listener.onConnectFailed(client, cause);
         }
     }
