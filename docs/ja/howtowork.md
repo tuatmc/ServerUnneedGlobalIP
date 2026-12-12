@@ -489,7 +489,7 @@ sequenceDiagram
   - localhostのTCP接続が閉じたら,残りのDATAとFINを送る
   - 未ACKのDATAがなくなるか,FINの送信から`RETRANSMIT_TIMEOUT`の5倍を過ぎたらセッションを破棄する
     - それまでは再送とACKを続ける.届いたDATAは捨てる
-  - 未ACKのデータが上限 (8MiB) に達したまま,acknumが30秒進まなければ,セッションを破棄する (FINの送信後は上記の上限に任せる)
+  - 未ACKのデータが上限 (8MiB) に達したまま,acknumが30秒進まなければ,FINを1つ送ってセッションを破棄する (FINの送信後は,FINの送信から`RETRANSMIT_TIMEOUT`の5倍の規則に従う)
 
 ### パケット構造
 
