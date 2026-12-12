@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "serverunneedglobalip",
+  "version": "${version}",
+  "name": "ServerUnneedGlobalIP",
+  "description": "グローバルIP不要なMinecraftサーバを構築するためのMod",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.sugawa.serverunneedglobalip.fabric.SugMod"],
+    "client": ["dev.sugawa.serverunneedglobalip.fabric.client.SugClientMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  }
+}
