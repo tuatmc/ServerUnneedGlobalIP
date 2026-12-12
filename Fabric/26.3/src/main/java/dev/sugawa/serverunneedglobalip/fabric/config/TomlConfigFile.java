@@ -81,9 +81,14 @@ final class TomlConfigFile {
     private static void read(CommentedFileConfig config, Path file) throws ConfigFileException {
         try {
             config.load();
-        } catch (ParsingException e) {
-            throw new ConfigFileException(file, e.getMessage(), e);
+        } catch (ParsingException | WritingException e) {
+            throw new ConfigFileException(file, reasonOf(e), e);
         }
+    }
+
+    /** 原因があれば原因の内容を, 無ければ例外のメッセージを返す. */
+    private static String reasonOf(RuntimeException e) {
+        return e.getCause() == null ? e.getMessage() : e.getCause().toString();
     }
 
     /** 欠けた項目をデフォルトの値で足す. */

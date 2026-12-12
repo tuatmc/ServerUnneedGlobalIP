@@ -19,7 +19,8 @@ public class ConfigFileException extends SugException {
                 file
                         + " could not be read: "
                         + reason
-                        + ". Fix the file or delete it to create a new one with the defaults.",
+                        + ". Fix the file (save it as UTF-8 without BOM) or delete it to create"
+                        + " a new one with the defaults.",
                 cause);
     }
 }
