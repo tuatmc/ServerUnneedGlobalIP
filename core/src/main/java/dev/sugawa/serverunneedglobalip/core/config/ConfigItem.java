@@ -1,0 +1,148 @@
+package dev.sugawa.serverunneedglobalip.core.config;
+
+import java.util.List;
+
+/**
+ * Configの項目.
+ *
+ * @param <T> ファイル上の型.StringかInteger
+ */
+public final class ConfigItem<T> {
+    /** STUNサーバ1のアドレス. */
+    public static final ConfigItem<String> STUN1 =
+            new ConfigItem<>("STUN1", ConfigType.COMMON, String.class, "stun.l.google.com:19302");
+
+    /** STUNサーバ2のアドレス. */
+    public static final ConfigItem<String> STUN2 =
+            new ConfigItem<>("STUN2", ConfigType.COMMON, String.class, "stun.cloudflare.com:3478");
+
+    /** STUNチェックのタイムアウト時間. */
+    public static final ConfigItem<String> CHECK_TIMEOUT =
+            new ConfigItem<>("CHECK_TIMEOUT", ConfigType.COMMON, String.class, "5s");
+
+    /** HELLOパケットのタイムアウト時間. */
+    public static final ConfigItem<String> HELLO_TIMEOUT =
+            new ConfigItem<>("HELLO_TIMEOUT", ConfigType.COMMON, String.class, "5s");
+
+    /** HELLOパケットの送信回数. */
+    public static final ConfigItem<Integer> HELLO_COUNT =
+            new ConfigItem<>("HELLO_COUNT", ConfigType.COMMON, Integer.class, 3);
+
+    /** 再送タイムアウト. */
+    public static final ConfigItem<String> RETRANSMIT_TIMEOUT =
+            new ConfigItem<>("RETRANSMIT_TIMEOUT", ConfigType.COMMON, String.class, "1s");
+
+    /** DATAを受信してからACKパケットを送るまでの待ち時間. */
+    public static final ConfigItem<String> ACK_DELAY =
+            new ConfigItem<>("ACK_DELAY", ConfigType.COMMON, String.class, "100ms");
+
+    /** Ntfyのトピック.空のときはランダムに生成する. */
+    public static final ConfigItem<String> TOPIC =
+            new ConfigItem<>("TOPIC", ConfigType.SERVER, String.class, "");
+
+    /** サーバのLANのIPアドレス.空のときは自動で取得する. */
+    public static final ConfigItem<String> SERVER_IP =
+            new ConfigItem<>("SERVER_IP", ConfigType.SERVER, String.class, "");
+
+    /** serverinfoを再送する間隔. */
+    public static final ConfigItem<String> SERVERINFO_INTERVAL =
+            new ConfigItem<>("SERVERINFO_INTERVAL", ConfigType.SERVER, String.class, "10h");
+
+    /** UDP hole punchingに使うUDPのポート. */
+    public static final ConfigItem<Integer> SUG_PORT =
+            new ConfigItem<>("SUG_PORT", ConfigType.SERVER, Integer.class, 8080);
+
+    /** HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート. */
+    public static final ConfigItem<Integer> HTTP_PORT =
+            new ConfigItem<>("HTTP_PORT", ConfigType.SERVER, Integer.class, 8080);
+
+    /** NtfyモードかHTTPモードか. */
+    public static final ConfigItem<String> MODE =
+            new ConfigItem<>("Mode", ConfigType.SERVER, String.class, "Ntfy");
+
+    /** 全項目. */
+    private static final List<ConfigItem<?>> ALL =
+            List.of(
+                    STUN1,
+                    STUN2,
+                    CHECK_TIMEOUT,
+                    HELLO_TIMEOUT,
+                    HELLO_COUNT,
+                    RETRANSMIT_TIMEOUT,
+                    ACK_DELAY,
+                    TOPIC,
+                    SERVER_IP,
+                    SERVERINFO_INTERVAL,
+                    SUG_PORT,
+                    HTTP_PORT,
+                    MODE);
+
+    /** ファイル上の名前. */
+    private final String name;
+
+    /** 種類. */
+    private final ConfigType type;
+
+    /** ファイル上の型. */
+    private final Class<T> valueType;
+
+    /** デフォルトの値. */
+    private final T defaultValue;
+
+    private ConfigItem(String name, ConfigType type, Class<T> valueType, T defaultValue) {
+        this.name = name;
+        this.type = type;
+        this.valueType = valueType;
+        this.defaultValue = defaultValue;
+    }
+
+    /**
+     * 全項目を返す.
+     *
+     * @return docsの表の順の全項目
+     */
+    public static List<ConfigItem<?>> all() {
+        return ALL;
+    }
+
+    /**
+     * ファイル上の名前を返す.
+     *
+     * @return 名前
+     */
+    public String name() {
+        return name;
+    }
+
+    /**
+     * 種類を返す.
+     *
+     * @return 種類
+     */
+    public ConfigType type() {
+        return type;
+    }
+
+    /**
+     * ファイル上の型を返す.
+     *
+     * @return StringかIntegerのクラス
+     */
+    Class<T> valueType() {
+        return valueType;
+    }
+
+    /**
+     * デフォルトの値を返す.
+     *
+     * @return デフォルトの値
+     */
+    public T defaultValue() {
+        return defaultValue;
+    }
+
+    @Override
+    public String toString() {
+        return name;
+    }
+}
