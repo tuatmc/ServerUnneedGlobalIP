@@ -1,0 +1,94 @@
+package dev.sugawa.serverunneedglobalip.core.stream;
+
+import dev.sugawa.serverunneedglobalip.core.packet.Packet;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.util.PriorityQueue;
+import java.util.Random;
+
+/** ロス, 順序の入れ替え, 重複を起こす経路でつないだ両端. */
+final class LossyLink {
+    private static final long MILLIS = 1_000_000;
+
+    private final Random random;
+    private final double loss;
+    private final PriorityQueue<Delivery> inFlight = new PriorityQueue<>();
+    final End a;
+    final End b;
+    long now;
+
+    LossyLink(long seed, double loss, StreamConfig config, int firstSeqnum, long startNanos) {
+        random = new Random(seed);
+        this.loss = loss;
+        a = new End(config, firstSeqnum);
+        b = new End(config, firstSeqnum);
+        now = startNanos;
+    }
+
+    /** 次の出来事まで時刻を進めて処理する. 何も起きなければfalse. */
+    boolean step(long untilNanos) {
+        long next = untilNanos;
+        next = earlier(next, a.stream.nextDeadlineNanos().orElse(next));
+        next = earlier(next, b.stream.nextDeadlineNanos().orElse(next));
+        next = earlier(next, inFlight.isEmpty() ? next : inFlight.peek().at);
+        now = next;
+        while (!inFlight.isEmpty() && inFlight.peek().at - now <= 0) {
+            Delivery delivery = inFlight.remove();
+            delivery.to.stream.receive(delivery.packet, now);
+            flush();
+        }
+        a.stream.advance(now);
+        b.stream.advance(now);
+        flush();
+        return now != untilNanos;
+    }
+
+    void flush() {
+        a.drain(b);
+        b.drain(a);
+    }
+
+    private static long earlier(long x, long y) {
+        return x - y <= 0 ? x : y;
+    }
+
+    private record Delivery(long at, End to, Packet packet) implements Comparable<Delivery> {
+        @Override
+        public int compareTo(Delivery other) {
+            return Long.signum(at - other.at);
+        }
+    }
+
+    final class End {
+        final ReliableStream stream;
+        final ByteArrayOutputStream received = new ByteArrayOutputStream();
+        int packetsSent;
+
+        End(StreamConfig config, int firstSeqnum) {
+            stream = new ReliableStream(config, firstSeqnum);
+        }
+
+        private void drain(End peer) {
+            stream.pollPacket().ifPresent(packet -> sendAll(packet, peer));
+            stream.pollData().ifPresent(this::collectAll);
+        }
+
+        private void sendAll(Packet first, End peer) {
+            for (Packet p = first; p != null; p = stream.pollPacket().orElse(null)) {
+                packetsSent++;
+                for (int copies = random.nextInt(10) == 0 ? 2 : 1; copies > 0; copies--) {
+                    if (random.nextDouble() >= loss) {
+                        long delay = (20 + random.nextInt(20)) * MILLIS;
+                        inFlight.add(new Delivery(now + delay, peer, p));
+                    }
+                }
+            }
+        }
+
+        private void collectAll(ByteBuffer first) {
+            for (ByteBuffer d = first; d != null; d = stream.pollData().orElse(null)) {
+                received.write(d.array(), d.arrayOffset() + d.position(), d.remaining());
+            }
+        }
+    }
+}
