@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client;
 
+import com.google.common.base.Throwables;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.InvalidConfigException;
 import dev.sugawa.serverunneedglobalip.core.session.HelloTimeoutException;
@@ -8,6 +9,7 @@ import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
 import dev.sugawa.serverunneedglobalip.core.stun.StunConnectionFaildException;
 import dev.sugawa.serverunneedglobalip.core.stun.UnSupportedNATException;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,13 +42,22 @@ final class ConnectionFailure {
         };
     }
 
-    /** 原因をログに出す. 想定外の例外だけスタックトレースを付ける. */
+    /** 元の例外も含めてログに出す. 想定外の例外だけスタックトレースを付ける. */
     static void log(String host, Exception cause) {
         if (cause instanceof RuntimeException) {
-            LOGGER.error("{}の処理中に想定外のエラーが起きました", host, cause);
+            String trace = Throwables.getStackTraceAsString(cause);
+            LOGGER.error("{}の処理中に想定外のエラーが起きました: {}", host, withoutIpAddresses(trace));
         } else {
-            LOGGER.warn("{}との通信に失敗しました: {}", host, withoutIpAddresses(cause.toString()));
+            LOGGER.warn("{}との通信に失敗しました: {}", host, withoutIpAddresses(causesOf(cause)));
         }
+    }
+
+    /** 元の例外までを1行にする. 外から届いた文の改行は除く. */
+    private static String causesOf(Exception cause) {
+        return Throwables.getCausalChain(cause).stream()
+                .map(Throwable::toString)
+                .collect(Collectors.joining(", 原因: "))
+                .replaceAll("\\p{Cntrl}", " ");
     }
 
     /** 言語ファイルの文を返す. */
