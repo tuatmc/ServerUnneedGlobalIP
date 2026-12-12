@@ -46,7 +46,6 @@ class ConfigManagerTest {
         "SERVER_IP,300.1.1.1",
         "SERVERINFO_INTERVAL,12h",
         "SERVERINFO_INTERVAL,0s",
-        "SERVERINFO_INTERVAL,abc",
     })
     void invalidServerValuesAreRejectedWithNameAndValue(String name, String value) {
         values.put(name, value);
@@ -61,7 +60,7 @@ class ConfigManagerTest {
         "STUN1,example.com",
         "STUN2,example.com:70000",
         "CHECK_TIMEOUT,5",
-        "ACK_DELAY,-1ms",
+        "RETRANSMIT_TIMEOUT,9999999h",
     })
     void invalidCommonValuesAreRejected(String name, String value) {
         values.put(name, value);

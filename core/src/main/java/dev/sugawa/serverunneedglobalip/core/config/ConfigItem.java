@@ -128,7 +128,7 @@ public final class ConfigItem<T> {
      *
      * @return StringかIntegerのクラス
      */
-    public Class<T> valueType() {
+    Class<T> valueType() {
         return valueType;
     }
 

@@ -108,7 +108,10 @@ final class ConfigReader {
     private static Duration toDuration(ConfigItem<String> item, String value, Matcher matcher)
             throws InvalidConfigException {
         try {
-            return Duration.of(Long.parseLong(matcher.group(1)), UNITS.get(matcher.group(2)));
+            Duration duration =
+                    Duration.of(Long.parseLong(matcher.group(1)), UNITS.get(matcher.group(2)));
+            duration.toNanos();
+            return duration;
         } catch (ArithmeticException | NumberFormatException e) {
             throw new InvalidConfigException(item, value, "too large");
         }
