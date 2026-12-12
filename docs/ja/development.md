@@ -48,6 +48,8 @@ mise run test
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
 
+- Fabric版はFabric APIが必要
+
 ## CI/CD
 
 - GitHub ActionsでCI/CDを行う
@@ -79,7 +81,6 @@ mise run test
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
   - tomlライブラリをFabric版のjarに組み込む
-- Fabric版はFabric APIが必要
 
 | 種類 | ファイル名 | 場所 |
 | --- | --- | --- |
