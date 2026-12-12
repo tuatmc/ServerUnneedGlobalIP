@@ -22,6 +22,7 @@ val embed = configurations.create("embed") {
 dependencies {
     minecraft(libs.minecraft)
     implementation(libs.fabric.loader)
+    implementation(libs.fabric.api)
     implementation(project(":core"))
     embed(project(":core"))
     implementation(libs.night.config.core)
