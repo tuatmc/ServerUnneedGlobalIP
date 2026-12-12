@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import net.minecraft.SharedConstants;
-import net.minecraft.WorldVersion;
 import net.minecraft.server.MinecraftServer;
 
 /** 専用サーバの開始と終了に合わせて{@link SugServer}を動かす. メソッドはMinecraftのサーバのスレッドから呼ぶ. */
@@ -67,12 +66,11 @@ public final class SugServerLifecycle {
     private SugServer create(MinecraftServer minecraft, int port, ConsoleReporter console)
             throws SugException {
         ConfigProvider config = configLoader.load();
-        WorldVersion version = SharedConstants.getCurrentVersion();
         return new SugServer(
                 config,
                 port,
                 minecraft::getMotd,
-                new GameVersion(version.name(), version.protocolVersion()),
+                new GameVersion(minecraft.getServerVersion(), SharedConstants.getProtocolVersion()),
                 console);
     }
 

@@ -5,7 +5,8 @@
   "client": [
     "ConnectScreenMixin",
     "OnlineServerEntryMixin",
-    "ServerStatusPingerMixin"
+    "ServerStatusPingerMixin",
+    "StatusIconAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

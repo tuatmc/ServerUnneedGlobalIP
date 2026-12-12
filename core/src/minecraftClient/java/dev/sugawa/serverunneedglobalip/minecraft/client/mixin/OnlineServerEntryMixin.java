@@ -6,7 +6,6 @@ import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,9 +19,6 @@ abstract class OnlineServerEntryMixin {
     /** 表示するサーバ. */
     @Shadow @Final private ServerData serverData;
 
-    /** 状態のアイコン. nullなら表示しない. */
-    @Shadow private Identifier statusIcon;
-
     /** アイコンに重ねたときの説明. nullなら表示しない. */
     @Shadow private Component statusIconTooltip;
 
@@ -34,7 +30,7 @@ abstract class OnlineServerEntryMixin {
         }
         SugServerPing.showFailure(serverData);
         if (serverData.state() == ServerData.State.SUCCESSFUL) {
-            statusIcon = null;
+            ((StatusIconAccessor) this).setStatusIcon(null);
             statusIconTooltip = null;
         }
     }
