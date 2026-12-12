@@ -4,6 +4,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.StandardProtocolFamily;
+import java.net.StandardSocketOptions;
 import java.nio.ByteBuffer;
 import java.nio.channels.DatagramChannel;
 import java.util.List;
@@ -19,6 +20,9 @@ public final class UdpEndpoint implements Closeable {
 
     /** UDPで受信しうる最大の長さ. */
     private static final int MAX_DATAGRAM_SIZE = 65_535;
+
+    /** 要求する受信バッファの大きさ. 未ACK上限の8MiBの半分で, 数MBの集中送信を受け止める. */
+    private static final int RECEIVE_BUFFER_BYTES = 4 * 1024 * 1024;
 
     /** 待ち受けるアドレス. 省略するとJVMの設定によってIPv6になり, IPv4のソケットで使えない. */
     private static final String IPV4_WILDCARD = "0.0.0.0";
@@ -42,6 +46,7 @@ public final class UdpEndpoint implements Closeable {
         DatagramChannel channel = DatagramChannel.open(StandardProtocolFamily.INET);
         try {
             boolean dontFragment = enableDontFragment(channel);
+            enlargeReceiveBuffer(channel);
             channel.bind(new InetSocketAddress(IPV4_WILDCARD, port));
             UdpEndpoint endpoint = new UdpEndpoint(channel, dontFragment);
             Thread.ofPlatform().name("sug-udp-receive").daemon().start(endpoint::receiveLoop);
@@ -49,6 +54,23 @@ public final class UdpEndpoint implements Closeable {
         } catch (IOException | RuntimeException e) {
             channel.close();
             throw e;
+        }
+    }
+
+    /** 受信バッファを広げる. OSの上限で切り詰められたらINFOを出し, 失敗したら警告し, 設定できなくても起動は続ける. */
+    private static void enlargeReceiveBuffer(DatagramChannel channel) {
+        try {
+            channel.setOption(StandardSocketOptions.SO_RCVBUF, RECEIVE_BUFFER_BYTES);
+            int actual = channel.getOption(StandardSocketOptions.SO_RCVBUF);
+            if (actual < RECEIVE_BUFFER_BYTES) {
+                LOGGER.info(
+                        "UDPの受信バッファを{}バイト要求しましたが{}バイトに制限されました."
+                                + " Linuxではnet.core.rmem_maxを増やしてください",
+                        RECEIVE_BUFFER_BYTES,
+                        actual);
+            }
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("UDPの受信バッファを設定できませんでした", e);
         }
     }
 
