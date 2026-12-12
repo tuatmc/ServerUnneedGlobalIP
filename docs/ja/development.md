@@ -48,6 +48,8 @@ mise run test
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
 
+- Fabric版はFabric APIが必要
+
 ## CI/CD
 
 - GitHub ActionsでCI/CDを行う
