@@ -128,7 +128,7 @@ class ReliableStreamTest {
     }
 
     @Test
-    void retransmitsOncePerSeqnumOnGapAndThenOnlyByTimeout() {
+    void retransmitsOncePerSeqnumOnGapAndHeadFirstOnTimeout() {
         stream.write(bytes(0, 2400), 0);
         assertEquals(List.of(data(0, 0, false, 1200), data(1200, 0, false, 1200)), packets());
 
@@ -138,9 +138,11 @@ class ReliableStreamTest {
         stream.receive(new Packet.Ack(0, true), 70 * MS);
         assertEquals(List.of(data(0, 0, false, 1200)), packets());
 
+        stream.advance(999 * MS);
+        assertEquals(List.of(), packets());
         stream.advance(1000 * MS);
-        assertEquals(List.of(data(1200, 0, false, 1200)), packets());
-        assertEquals(OptionalLong.of(1060 * MS), stream.nextDeadlineNanos());
+        assertEquals(List.of(data(0, 0, false, 1200), data(1200, 0, false, 1200)), packets());
+        assertEquals(OptionalLong.of(2000 * MS), stream.nextDeadlineNanos());
     }
 
     @Test

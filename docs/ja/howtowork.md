@@ -472,6 +472,7 @@ sequenceDiagram
     - 待たずに再送するのは同じseqnumにつき1回だけ
     - acknumが進んでいないことだけでは再送しない (欠落したのか,まだ届いていないだけなのか区別できないため)
   - `RETRANSMIT_TIMEOUT`以内にACKされなかったDATAは再送する
+    - このとき,ACKされていない先頭のDATAを,`RETRANSMIT_TIMEOUT`を過ぎていなくても必ず最初に送る
 
 ### 切断
 
