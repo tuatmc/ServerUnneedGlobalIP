@@ -1,6 +1,5 @@
 package dev.sugawa.serverunneedglobalip.core.client;
 
-import dev.sugawa.serverunneedglobalip.core.SugException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,10 +20,10 @@ final class SugAddress {
     }
 
     /** トピックを取り出す. トピックは大文字小文字を区別するので, そのまま返す. */
-    static String topic(String host) throws SugException {
+    static String topic(String host) throws InvalidSugAddressException {
         Matcher matcher = FORMAT.matcher(host);
         if (!matcher.matches() || !TOPIC.matcher(matcher.group(1)).matches()) {
-            throw new SugException("<TOPIC>.sugの形式ではありません: " + host);
+            throw new InvalidSugAddressException("<TOPIC>.sugの形式ではありません: " + host);
         }
         return matcher.group(1);
     }

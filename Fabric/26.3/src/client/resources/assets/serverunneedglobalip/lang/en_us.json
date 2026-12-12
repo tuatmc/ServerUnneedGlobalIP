@@ -5,8 +5,10 @@
   "serverunneedglobalip.error.stun": "Couldn't check your network: no response from STUN.\nCheck your internet connection and UDP access.",
   "serverunneedglobalip.error.hello": "Couldn't reach the server directly.\nA firewall or network on either side may be blocking UDP.",
   "serverunneedglobalip.error.signaling_limit": "The ntfy request limit has been reached.\nTry again later.",
-  "serverunneedglobalip.error.signaling": "Couldn't get the server's information or response.\nCheck the address and whether the server is running.",
+  "serverunneedglobalip.error.server_not_found": "Couldn't find the server's information.\nCheck the address and that the server is running.",
+  "serverunneedglobalip.error.no_response": "The server didn't respond.\nCheck that the server is running, then try again.",
+  "serverunneedglobalip.error.signaling": "Couldn't get valid information from ntfy.\nCheck your internet connection and try again.",
+  "serverunneedglobalip.error.invalid_address": "This address isn't valid. Check for typos.\nUse up to 43 letters, digits, - or _ before \".sug\".",
   "serverunneedglobalip.error.config": "The config file has an invalid value.\n%s",
-  "serverunneedglobalip.error.other": "Couldn't connect.\n%s",
   "serverunneedglobalip.error.unexpected": "An unexpected error occurred.\nSee the log for details."
 }

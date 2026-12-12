@@ -1,7 +1,9 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
 
 import dev.sugawa.serverunneedglobalip.core.signaling.ClientSignaling;
+import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -24,7 +26,7 @@ public final class NtfyClientSignaling implements ClientSignaling {
     public ServerInfo fetchServerInfo() throws SignalingException {
         NtfyMessage message =
                 topic.fetchLatest(NtfyServerSignaling.SERVERINFO_TAGS)
-                        .orElseThrow(() -> new SignalingException("serverinfoがありません"));
+                        .orElseThrow(() -> new ServerInfoNotFoundException("serverinfoがありません"));
         return ServerInfoJson.decode(message.body());
     }
 
@@ -36,6 +38,8 @@ public final class NtfyClientSignaling implements ClientSignaling {
         List<String> tags = NtfyConnectRequest.responseTags(self);
         try (NtfyStream stream = topic.subscribe(id, tags)) {
             return awaitResponse(stream, tags, System.nanoTime() + timeout.toNanos());
+        } catch (NtfyTimeoutException e) {
+            throw new ResponseTimeoutException("サーバからのresponseがありません");
         }
     }
 

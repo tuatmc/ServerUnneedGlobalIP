@@ -13,11 +13,11 @@ import net.minecraft.network.chat.Component;
 public final class SugServerPing {
     private SugServerPing() {}
 
-    /** 結果が出るまでブロックする. サーバの情報を取得できなければ, バニラに接続できない表示をさせる例外を投げる. */
+    /** 結果が出るまでブロックする. サーバの情報を取得できなければ, バニラに×印を出させる例外を投げる. */
     public static void ping(ServerData data, String host) {
         data.motd = Component.translatable("multiplayer.status.pinging");
         data.playerList = List.of();
-        ListedServer server = list(host);
+        ListedServer server = list(data, host);
         data.motd = Component.literal(server.info().motd());
         showVersion(data, server.info().version());
         server.natFailure()
@@ -26,12 +26,21 @@ public final class SugServerPing {
                         () -> showUnknownPlayerCount(data));
     }
 
-    /** サーバの情報を取得する. */
-    private static ListedServer list(String host) {
+    /** 取得に失敗していれば, バニラの「接続できません」を理由に置き換える. */
+    public static void showFailure(ServerData data) {
+        if (data.state() == ServerData.State.UNREACHABLE && !data.playerList.isEmpty()) {
+            data.motd = data.playerList.getFirst();
+        }
+    }
+
+    /** サーバの情報を取得する. 失敗の理由は, バニラがmotdを上書きするのでplayerListに残す. */
+    private static ListedServer list(ServerData data, String host) {
         try {
             return SugClientHolder.get().list(host);
         } catch (SugException | IOException | RuntimeException e) {
             ConnectionFailure.log(host, e);
+            data.playerList =
+                    List.of(ConnectionFailure.describe(e).copy().withStyle(ChatFormatting.RED));
             throw new IllegalStateException("サーバの情報を取得できませんでした", e);
         }
     }

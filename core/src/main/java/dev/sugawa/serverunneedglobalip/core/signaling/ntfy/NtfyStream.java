@@ -121,7 +121,7 @@ final class NtfyStream implements Closeable {
         try {
             Signal signal = signals.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
             if (signal == null) {
-                throw new SignalingException("Ntfyからの応答がありません");
+                throw new NtfyTimeoutException("Ntfyからの応答がありません");
             }
             return signal;
         } catch (InterruptedException e) {

@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.server.SugServerListener;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
@@ -81,9 +82,11 @@ final class ConsoleReporter implements SugServerListener {
                 advice);
     }
 
-    /** 例外の内容を返す. Modの例外は文だけで分かるので, 型名を付けない. */
+    /** 例外の内容を返す. Modの例外と, 子の型ではないIOExceptionは文だけで分かるので, 型名を付けない. */
     private static String reasonOf(Exception cause) {
-        return cause instanceof SugException ? cause.getMessage() : cause.toString();
+        boolean messageIsEnough =
+                cause instanceof SugException || cause.getClass() == IOException.class;
+        return messageIsEnough ? cause.getMessage() : cause.toString();
     }
 
     /** 終了の途中か. クラッシュでは{@link MinecraftServer#isRunning}がtrueのままになる. */

@@ -1,9 +1,11 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import com.google.common.base.Throwables;
-import dev.sugawa.serverunneedglobalip.core.SugException;
+import dev.sugawa.serverunneedglobalip.core.client.InvalidSugAddressException;
 import dev.sugawa.serverunneedglobalip.core.config.InvalidConfigException;
 import dev.sugawa.serverunneedglobalip.core.session.HelloTimeoutException;
+import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
 import dev.sugawa.serverunneedglobalip.core.stun.StunConnectionFaildException;
@@ -35,9 +37,11 @@ final class ConnectionFailure {
             case StunConnectionFaildException e -> reason("stun");
             case HelloTimeoutException e -> reason("hello");
             case SignalingLimitException e -> reason("signaling_limit");
+            case ServerInfoNotFoundException e -> reason("server_not_found");
+            case ResponseTimeoutException e -> reason("no_response");
             case SignalingException e -> reason("signaling");
             case InvalidConfigException e -> reason("config", e.getMessage());
-            case SugException e -> reason("other", e.getMessage());
+            case InvalidSugAddressException e -> reason("invalid_address");
             default -> reason("unexpected");
         };
     }
