@@ -64,10 +64,12 @@ final class ClientConnection implements Closeable {
     }
 
     /** Minecraftの接続先を返す. 中継を始めれば切断したときに, 始めなければすぐに自身を閉じる. */
-    InetSocketAddress connect(ClientSignaling signaling) throws SugException, IOException {
+    InetSocketAddress connect(ClientSignaling signaling, Runnable onNatChecked)
+            throws SugException, IOException {
         boolean relaying = false;
         try {
             InetSocketAddress self = checkNat();
+            notifySafely(onNatChecked);
             ServerInfo info = signaling.fetchServerInfo();
             if (isSameNetwork(self, info.global())) {
                 return info.lan();
@@ -83,6 +85,15 @@ final class ClientConnection implements Closeable {
             if (!relaying) {
                 close();
             }
+        }
+    }
+
+    /** 通知先の失敗で接続を止めない. */
+    private static void notifySafely(Runnable onNatChecked) {
+        try {
+            onNatChecked.run();
+        } catch (RuntimeException e) {
+            LOGGER.warn("NATチェックの完了の通知に失敗しました", e);
         }
     }
 

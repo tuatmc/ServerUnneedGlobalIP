@@ -29,6 +29,9 @@ public final class SugClient implements Closeable {
     /** Ntfyとの通信. */
     private final HttpClient http = HttpClient.newHttpClient();
 
+    /** サーバ一覧の問い合わせ. */
+    private final ServerListing listing = new ServerListing(System::nanoTime);
+
     /** 開いている接続. */
     private final Set<ClientConnection> connections = new HashSet<>();
 
@@ -50,28 +53,29 @@ public final class SugClient implements Closeable {
         return SugAddress.matches(host);
     }
 
-    /** NATがhole punchingに対応しているか調べる. 対応していなければ例外を投げる. */
-    public void check() throws SugException, IOException {
-        try (ClientConnection connection = openConnection()) {
-            connection.checkNat();
-        }
-    }
-
-    /** サーバ一覧に表示する情報を取得する. NATチェックに失敗する環境でも使える. */
-    public ServerInfo fetchServerInfo(String host) throws SugException {
-        try (ClientSignaling signaling = openSignaling(host)) {
-            return signaling.fetchServerInfo();
-        }
+    /**
+     * サーバ一覧に表示するものを, serverinfoの取得とNATチェックが両方終わるまでブロックして返す.
+     *
+     * <p>結果は失敗も含め, 終わってから10秒間使い回す. serverinfoを取得できなければ, NATチェックを待たずに例外を投げる.
+     *
+     * <p>呼び出したスレッドをinterruptすると中断できる. 始めた問い合わせは, 同じ結果を待つ他の呼び出しのために, それぞれの制限時間まで続ける.
+     */
+    public ListedServer list(String host) throws SugException, IOException {
+        String topic = SugAddress.topic(host);
+        return listing.list(topic, () -> fetchServerInfo(topic), this::checkNat);
     }
 
     /**
      * 接続できるまでブロックし, Minecraftの接続先を返す. 同じLANならサーバのLANのアドレス, 違えばlocalhost.
      *
      * <p>呼び出したスレッドをinterruptすると中断できる. hole punchingの間は, 成否が決まるまで待つ.
+     *
+     * @param onNatChecked NATチェックに成功した直後に, 呼び出したスレッドで1回だけ呼ぶ. 失敗したら呼ばない. 非検査例外を投げても接続は続ける
      */
-    public InetSocketAddress connect(String host) throws SugException, IOException {
-        try (ClientSignaling signaling = openSignaling(host)) {
-            return openConnection().connect(signaling);
+    public InetSocketAddress connect(String host, Runnable onNatChecked)
+            throws SugException, IOException {
+        try (ClientSignaling signaling = openSignaling(SugAddress.topic(host))) {
+            return openConnection().connect(signaling, onNatChecked);
         }
     }
 
@@ -87,9 +91,23 @@ public final class SugClient implements Closeable {
         remaining.forEach(ClientConnection::close);
     }
 
-    /** アドレスのトピックで通信を用意する. */
-    private ClientSignaling openSignaling(String host) throws SugException {
-        return new NtfyClientSignaling(http, ntfyUri, SugAddress.topic(host));
+    /** 最新のserverinfoを取得する. */
+    private ServerInfo fetchServerInfo(String topic) throws SugException {
+        try (ClientSignaling signaling = openSignaling(topic)) {
+            return signaling.fetchServerInfo();
+        }
+    }
+
+    /** NATがhole punchingに対応しているか調べる. 対応していなければ例外を投げる. */
+    private InetSocketAddress checkNat() throws SugException, IOException {
+        try (ClientConnection connection = openConnection()) {
+            return connection.checkNat();
+        }
+    }
+
+    /** トピックとの通信を用意する. */
+    private ClientSignaling openSignaling(String topic) {
+        return new NtfyClientSignaling(http, ntfyUri, topic);
     }
 
     /** 閉じるまで覚えておく接続を開く. */
