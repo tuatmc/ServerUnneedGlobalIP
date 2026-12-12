@@ -9,6 +9,12 @@
     "main": ["dev.sugawa.serverunneedglobalip.fabric.SugMod"],
     "client": ["dev.sugawa.serverunneedglobalip.fabric.client.SugClientMod"]
   },
+  "mixins": [
+    {
+      "config": "serverunneedglobalip.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",

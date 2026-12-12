@@ -1,0 +1,12 @@
+{
+  "serverunneedglobalip.connect.checking": "接続を確認中…",
+  "serverunneedglobalip.status.nat_failed": "NATチェック失敗",
+  "serverunneedglobalip.error.unsupported_nat": "コーンNATでないため、接続できません。\n別の回線で試してください。",
+  "serverunneedglobalip.error.stun": "STUNサーバーから応答がなく、回線を確認できませんでした。\nインターネットに接続しているか、UDPが使えるかを確認してください。",
+  "serverunneedglobalip.error.hello": "サーバーと直接通信できませんでした。\n自分かサーバーの回線やファイアウォールが、UDPを遮断している可能性があります。",
+  "serverunneedglobalip.error.signaling_limit": "Ntfyの利用回数の制限に達しました。\n時間をおいて試してください。",
+  "serverunneedglobalip.error.signaling": "サーバーの情報か応答を得られませんでした。\nアドレスが正しいか、サーバーが起動しているかを確認してください。",
+  "serverunneedglobalip.error.config": "設定ファイルの値が正しくありません。\n%s",
+  "serverunneedglobalip.error.other": "接続できませんでした。\n%s",
+  "serverunneedglobalip.error.unexpected": "予期しないエラーが起きました。\n詳しくはログを確認してください。"
+}
