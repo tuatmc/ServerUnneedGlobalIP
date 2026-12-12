@@ -62,7 +62,7 @@ mise run build
 
 ### ModID
 
-- `serverunneedgrobalip`
+- `serverunneedglobalip`
 
 ### Config
 
@@ -75,7 +75,7 @@ mise run build
 - Fabric
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
-  - tomlライブラリをFablic版のjarに組み込む
+  - tomlライブラリをFabric版のjarに組み込む
 
 | 種類 | ファイル名 | 場所 |
 | --- | --- | --- |

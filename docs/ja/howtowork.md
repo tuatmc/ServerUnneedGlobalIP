@@ -21,19 +21,19 @@ architecture-beta
 
 - サーバとクライアントの `Netty` の通信にはグローバルIPアドレスが必要
 
-### ServerUnneedGrobalIPの通信
+### ServerUnneedGlobalIPの通信
 
 ```mermaid
 architecture-beta
     group server_machine(server)[Server Machine]
     service server_netty(internet)[Netty] in server_machine
     service server_minecraft(server)[Minecraft] in server_machine
-    service server_sug(internet)[ServerUnneedGrobalIP] in server_machine
+    service server_sug(internet)[ServerUnneedGlobalIP] in server_machine
 
     group client_machine(server)[Client Machine]
     service client_netty(internet)[Netty] in client_machine
     service client_minecraft(server)[Minecraft] in client_machine
-    service client_sug(internet)[ServerUnneedGrobalIP] in client_machine
+    service client_sug(internet)[ServerUnneedGlobalIP] in client_machine
 
     service signaling(cloud)[Signaling(ntfy.sh)]
     service stun(cloud)[STUN]
@@ -50,17 +50,17 @@ architecture-beta
     client_sug:T --> B:stun
 ```
 
-- サーバとクライアントの`ServerUnneedGrobalIP` の通信を UDP hole punching で行うことで、グローバルIPアドレスが不要
+- サーバとクライアントの`ServerUnneedGlobalIP` の通信を UDP hole punching で行うことで、グローバルIPアドレスが不要
 - `ntfy.sh` をシグナリングサーバとして使用
   - NgrokやCloudflare Tunnelなどのトンネリングサービスを使い,HTTPでも可能
 - STUNサーバでクライアントのパブリックIPアドレスとポートを取得
   - 2つのSTUNで同じポートから行う
   - サーバは`SUG_PORT`のUDPのポートを使う
-- ServerUnneedGrobalIPはlocalhostでtcpポートを開き,Minecraft自体はlocalhostのtcpポートに接続することで、Minecraftの通信を中継する
-  - サーバではServerUnneedGrobalIPが,Minecraftが待ち受けているTCPのポートに接続する
+- ServerUnneedGlobalIPはlocalhostでtcpポートを開き,Minecraft自体はlocalhostのtcpポートに接続することで、Minecraftの通信を中継する
+  - サーバではServerUnneedGlobalIPが,Minecraftが待ち受けているTCPのポートに接続する
     - ポート番号はMinecraftから取得する
     - serverinfoの`<server_lan_port>`にもこのポート番号を使う
-    - ServerUnneedGrobalIP側のポートは,OSが接続ごとに自動で割り当てる
+    - ServerUnneedGlobalIP側のポートは,OSが接続ごとに自動で割り当てる
   - TCPストリームを独自UDPプロトコルのストリームに流す
   - Minecraftからはlocalhostと通信しているように見える
 - クライアントはサーバーのグローバルIPがクライアントと一致したとき,server_lan_ipを使ってLAN通信を行う
@@ -152,7 +152,7 @@ flowchart TB
 
 - 概要
   - ランダムな文字列でNtfyのトピックを作成
-    - トピックが被ってもいいようにプレフィックスに `serverunneedgrobalip-` を付与する
+    - トピックが被ってもいいようにプレフィックスに `serverunneedglobalip-` を付与する
     - ユーザーが設定可能 (default: `""`)
       - 最大の長さが64文字なのでプレフィックスを考慮して最大43文字まで
     - 設定されていない場合はランダムな文字列を生成
@@ -160,13 +160,13 @@ flowchart TB
     - Ntfyにサーバ名,Motd等のserverinfoとサーバのLANのIPとポートを送信
       - サーバアイコンは送らない (Ntfyのメッセージは4096バイトまでのため.今後の機能)
       - tagsで`serverinfo`をつける
-      - titleは`serverunneedgrobalipmessage`をつける
+      - titleは`serverunneedglobalipmessage`をつける
       - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
       - `<server_ip>:<server_port>,<server_lan_ip>:<server_lan_port>`の形式で通知する
       - Idle中も`SERVERINFO_INTERVAL`ごとに再送する (Ntfyのキャッシュは12時間で消えるため)
       - Ntfyの制限で送信を拒否されたらエラーにする
     - serverinfoを送ったらクライアントの通知を待つ
-      - titleは`serverunneedgrobalipmessage`, tagsは`request`でフィルタリング
+      - titleは`serverunneedglobalipmessage`, tagsは`request`でフィルタリング
       - ボディにクライアントのIPアドレスとポートが書かれている
 - 変数
   - `TOPIC` : Ntfyのトピック (default: `""`)
@@ -226,14 +226,14 @@ flowchart TB
 #### Serverinfo
 
 - 概要
-  - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedgrobalip-<TOPIC>` でserverinfoを取得する
+  - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedglobalip-<TOPIC>` でserverinfoを取得する
     - キャッシュにserverinfoが複数ある場合は最新のものを使う
     - Ntfyモードではサーバアイコンを表示しない
 
 ```mermaid
 flowchart TB
     A((サーバ一覧を開く)) --> B{サーバのアドレスが<TOPIC>.sugか}
-    B -->|Yes| C[Ntfyのserverunneedgrobalip-TOPICでserverinfoを取得] --> D[サーバ一覧でサーバの情報表示]
+    B -->|Yes| C[Ntfyのserverunneedglobalip-TOPICでserverinfoを取得] --> D[サーバ一覧でサーバの情報表示]
     B -->|No| F[通常のサーバアドレスとして処理]
 ```
 
@@ -241,7 +241,7 @@ flowchart TB
 
 - 概要
   - サーバに接続する際に、Ntfyに`request`のtags,bodyに`<client_ip>:<client_port>`の形式で通知する
-  - `serverunneedgrobalip-<TOPIC>`を`response`と`<client_ip>:<client_port>`のtagsでフィルタリングして通知を受け取る
+  - `serverunneedglobalip-<TOPIC>`を`response`と`<client_ip>:<client_port>`のtagsでフィルタリングして通知を受け取る
     - bodyにはサーバのIPとポートが`<server_ip>:<server_port>`の形式で通知される
     - request通知の送信結果に含まれるメッセージの`id`を`since=<id>`で指定する
       - 待ち受けを始める前に届いたresponse通知を取りこぼさないため
@@ -292,7 +292,7 @@ sequenceDiagram
     Note over Player, Ntfy: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
     par serverinfo取得とNATチェック 
-        Client ->> Ntfy: serverunneedgrobalip-<TOPIC>でserverinfoを取得
+        Client ->> Ntfy: serverunneedglobalip-<TOPIC>でserverinfoを取得
     and
         Client ->> STUN1: STUN要求
         Client ->> STUN2: STUN要求
