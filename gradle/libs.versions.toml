@@ -1,8 +1,10 @@
 [versions]
 checkstyle = "14.5.0"
+fabric-api-mc1211 = "0.116.19+1.21.1"
 fabric-api-mc2612 = "0.155.4+26.1.2"
 fabric-api-mc262 = "0.161.1+26.2"
 fabric-api-mc263 = "0.169.0+26.3"
+fabric-loader-mc1211 = "0.20.1"
 fabric-loader-mc2612 = "0.20.1"
 fabric-loader-mc262 = "0.20.1"
 fabric-loader-mc263 = "0.20.1"
@@ -10,6 +12,7 @@ fabric-loom = "1.20.2"
 google-java-format = "2.0.0"
 gson = "2.10.1"
 junit = "6.1.3"
+minecraft-mc1211 = "1.21.1"
 minecraft-mc2612 = "26.1.2"
 minecraft-mc262 = "26.2"
 minecraft-mc263 = "26.3"
@@ -18,9 +21,11 @@ slf4j = "2.0.9"
 spotless = "8.12.0"
 
 [libraries]
+fabric-api-mc1211 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc1211" }
 fabric-api-mc2612 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc2612" }
 fabric-api-mc262 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc262" }
 fabric-api-mc263 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc263" }
+fabric-loader-mc1211 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc1211" }
 fabric-loader-mc2612 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc2612" }
 fabric-loader-mc262 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc262" }
 fabric-loader-mc263 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc263" }
@@ -28,6 +33,7 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+minecraft-mc1211 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc1211" }
 minecraft-mc2612 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc2612" }
 minecraft-mc262 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc262" }
 minecraft-mc263 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc263" }
@@ -37,4 +43,5 @@ slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 
 [plugins]
 fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
+fabric-loom-remap = { id = "net.fabricmc.fabric-loom-remap", version.ref = "fabric-loom" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
