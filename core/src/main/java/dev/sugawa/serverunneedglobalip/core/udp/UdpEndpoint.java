@@ -57,13 +57,17 @@ public final class UdpEndpoint implements Closeable {
         }
     }
 
-    /** 受信バッファを広げる. OSの上限で切り詰められたら警告し, 設定できなくても起動は続ける. */
+    /** 受信バッファを広げる. OSの上限で切り詰められたらINFOを出し, 失敗したら警告し, 設定できなくても起動は続ける. */
     private static void enlargeReceiveBuffer(DatagramChannel channel) {
         try {
             channel.setOption(StandardSocketOptions.SO_RCVBUF, RECEIVE_BUFFER_BYTES);
             int actual = channel.getOption(StandardSocketOptions.SO_RCVBUF);
             if (actual < RECEIVE_BUFFER_BYTES) {
-                LOGGER.warn("UDPの受信バッファが{}バイトに制限されました. 転送が遅くなることがあります", actual);
+                LOGGER.info(
+                        "UDPの受信バッファを{}バイト要求しましたが{}バイトに制限されました."
+                                + " Linuxではnet.core.rmem_maxを増やしてください",
+                        RECEIVE_BUFFER_BYTES,
+                        actual);
             }
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("UDPの受信バッファを設定できませんでした", e);
