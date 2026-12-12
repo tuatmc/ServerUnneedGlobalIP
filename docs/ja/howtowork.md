@@ -1,0 +1,453 @@
+# 仕組み
+
+## アーキテクチャ
+
+### 従来のMinecraftの通信
+
+```mermaid
+architecture-beta
+    group server_machine(server)[Server Machine]
+    service server_netty(internet)[Netty] in server_machine
+    service server_minecraft(server)[Minecraft] in server_machine
+
+    group client_machine(server)[Client Machine]
+    service client_netty(internet)[Netty] in client_machine
+    service client_minecraft(server)[Minecraft] in client_machine
+
+    server_minecraft:R -- L:server_netty
+    server_netty:R -- L:client_netty
+    client_netty:R -- L:client_minecraft
+```
+
+- サーバとクライアントの `Netty` の通信にはグローバルIPアドレスが必要
+
+### ServerUnneedGrobalIPの通信
+
+```mermaid
+architecture-beta
+    group server_machine(server)[Server Machine]
+    service server_netty(internet)[Netty] in server_machine
+    service server_minecraft(server)[Minecraft] in server_machine
+    service server_sug(internet)[ServerUnneedGrobalIP] in server_machine
+
+    group client_machine(server)[Client Machine]
+    service client_netty(internet)[Netty] in client_machine
+    service client_minecraft(server)[Minecraft] in client_machine
+    service client_sug(internet)[ServerUnneedGrobalIP] in client_machine
+
+    service signaling(cloud)[Signaling(ntfy.sh)]
+    service stun(cloud)[STUN]
+
+    server_minecraft:R -- L:server_netty
+    server_netty:R -- L:server_sug
+    server_sug:R -- L:client_sug
+    client_sug:R -- L:client_netty
+    client_netty:R -- L:client_minecraft
+
+    server_sug:B --> T:signaling
+    client_sug:B --> T:signaling
+    server_sug:T --> B:stun
+    client_sug:T --> B:stun
+```
+
+- サーバとクライアントの`ServerUnneedGrobalIP` の通信を UDP hole punching で行うことで、グローバルIPアドレスが不要
+- `ntfy.sh` をシグナリングサーバとして使用
+  - NgrokやCloudflare Tunnelなどのトンネリングサービスを使い,HTTPでも可能
+- STUNサーバでクライアントのパブリックIPアドレスとポートを取得
+  - 2つのSTUNで同じポートから行う
+- ServerUnneedGrobalIPはlocalhostでtcpポートを開き,Minecraft自体はlocalhostのtcpポートに接続することで、Minecraftの通信を中継する
+  - TCPストリームを独自UDPプロトコルのストリームに流す
+  - Minecraftからはlocalhostと通信しているように見える
+- クライアントはサーバーのグローバルIPがクライアントと一致したとき,server_lan_ipを使ってLAN通信を行う
+  - LANで行うときは普通のMinecraftの通信
+
+## 状態遷移
+
+### サーバ
+
+```mermaid
+stateDiagram-v2
+    [*] --> Check: 起動
+    Check --> FailedCheck: チェック失敗
+    FailedCheck --> [*]
+    Check --> Init: チェック成功
+    Init --> Idle: 初期化完了
+    Idle --> Dispose: 終了
+    Dispose --> [*]
+
+    state Check {
+        [*] --> CheckIP: 2つのSTUNでIPチェック
+        CheckIP --> Failed: IPチェック失敗
+        CheckIP --> Success: IPチェック成功
+    }
+
+    state Idle {
+        [*] --> ResolveIP: Ntfy 通知受信 (クライアントごと)
+        ResolveIP --> Signaling: IP解決成功
+        Signaling --> Connecting: クライアントIP取得
+        Connecting --> Connected: HELLOパケット確認
+        Connected --> [*]: 終了
+        ResolveIP --> [*]: IP解決失敗
+        Signaling --> [*]: クライアントIP取得失敗
+        Connecting --> [*]: HELLOパケット確認失敗
+    }
+```
+
+### クライアント
+
+```mermaid
+stateDiagram-v2
+    [*] --> Check: 起動
+    Check --> FailedCheck: チェック失敗
+    FailedCheck --> [*]
+    Check --> Serverinfo: チェック成功
+    Serverinfo --> Idle: サーバ選択
+    Idle --> Dispose: 終了
+    Dispose --> [*]
+
+    state Check {
+        [*] --> CheckIP: 2つのSTUNでIPチェック
+        CheckIP --> Failed: IPチェック失敗
+        CheckIP --> Success: IPチェック成功
+    }
+
+    state Idle {
+        [*] --> Signaling: NtfyにIPを通知
+        Signaling --> Connecting: サーバIP取得
+        Connecting --> Connected: HELLOパケット確認
+        Connected --> [*]: 終了
+        Signaling --> [*]: サーバIP取得失敗
+        Connecting --> [*]: HELLOパケット確認失敗
+    }
+```
+
+## フロー
+
+### サーバ
+
+#### Check
+
+- 概要
+  - 起動時に2つのSTUNサーバでIPチェックを行い,STUNが使えるか,フルコーンNATか,シンメトリックNATかを判定する
+- 変数
+  - `STUN1` : STUNサーバ1のアドレス (default: `stun.l.google.com:19302`)
+  - `STUN2` : STUNサーバ2のアドレス (default: `stun.cloudflare.com:3478`)
+  - `CHECK_TIMEOUT` : STUNチェックのタイムアウト時間 (default: `5s`)
+
+```mermaid
+flowchart TB
+    A((起動)) --> B[STUN1,2に送信] --> C[STUN1,2の応答取得] --> D{STUN1,2からCHECK_TIMEOUT以内に応答があるか}
+    D -->|Yes| E{STUN1,2の応答が同じか}
+    D -->|No| F[STUNチェック失敗] --> G[StunConnectionFaildException] --> Z((終了))
+    E -->|No| J[シンメトリックNAT] --> K[UnSupportedNATException] --> Z((終了))
+    E -->|Yes| H[フルコーンNAT] --> I[Success] --> Z((終了))
+```
+
+#### Init
+
+- 概要
+  - ランダムな文字列でNtfyのトピックを作成
+    - トピックが被ってもいいようにプレフィックスに `serverunneedgrobalip-` を付与する
+    - ユーザーが設定可能 (default: `""`)
+      - 最大の長さが64文字なのでプレフィックスを考慮して最大43文字まで
+    - 設定されていない場合はランダムな文字列を生成
+      - urlなので12文字の小文字英数字
+    - Ntfyにサーバ名,Base64のサーバアイコン,Motd等のserverinfoとサーバのLANのIPとポートを送信
+      - tagsで`serverinfo`をつける
+      - titleは`serverunneedgrobalipmessage`をつける
+      - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
+      - `<server_ip>:<server_port>,<server_lan_ip>:<server_lan_port>`の形式で通知する
+    - serverinfoを送ったらクライアントの通知を待つ
+      - titleは`serverunneedgrobalipmessage`, tagsは`request`でフィルタリング
+      - ボディにクライアントのIPアドレスとポートが書かれている
+- 変数
+  - `TOPIC` : Ntfyのトピック (default: `""`)
+  - `SERVER_IP` : サーバのLANのIPアドレス (default: `""`)
+
+```mermaid
+flowchart TB
+    A((開始)) --> B{TOPICが設定されているか}
+    B -->|Yes| C[TOPICを使用] --> E[TOPICでserverinfoを通知]
+    B -->|No| D[ランダムな文字列を生成] --> E
+    E --> F[クライアントの通知を待つ]
+    
+```
+
+#### Idle
+
+- 概要
+  - クライアントからの通知を受け取ったらクライアントごとに動作する
+  - `request`のtagの通知を受け取ったら、STUNでクライアントのパブリックIPとポートを取得し、Ntfyに`response`と`<client_ip>:<client_port>`のtagで通知する
+    - bodyはサーバのIPとポートを`<server_ip>:<server_port>`の形式で通知する
+    - Idleで再び送るのはグローバルIPが変わった場合に対応するため
+    - `request`のbodyには`<client_ip>:<client_port>`の形式で通知される
+- 変数
+  - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
+  - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
+
+```mermaid
+flowchart TB
+    A((Ntfyのrequest通知受信)) --> B{Modの通信か}
+    B -->|No| C[無視]
+    B -->|Yes| D[STUNでサーバのパブリックIPとポートを取得] --> E[Ntfyにresponse通知を送信] --> F[requestのクライアントのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
+    G -->|Yes| H[クライアントと接続成功]
+    G -->|No| I[接続失敗]
+```
+
+### クライアント
+
+#### Check
+
+- 概要
+  - 起動時に2つのSTUNサーバでIPチェックを行い,STUNが使えるか,フルコーンNATか,シンメトリックNATかを判定する
+- 変数
+  - `STUN1` : STUNサーバ1のアドレス (default: `stun.l.google.com:19302`)
+  - `STUN2` : STUNサーバ2のアドレス (default: `stun.cloudflare.com:3478`)
+  - `CHECK_TIMEOUT` : STUNチェックのタイムアウト時間 (default: `5s`)
+
+```mermaid
+flowchart TB
+    A((起動)) --> B[STUN1,2に送信] --> C[STUN2の応答取得] --> D{STUN1,2からCHECK_TIMEOUT以内に応答があるか}
+    D -->|Yes| E{STUN1,2の応答が同じか}
+    D -->|No| F[STUNチェック失敗] --> G[StunConnectionFaildException] --> Z((終了))
+    E -->|No| J[シンメトリックNAT] --> K[UnSupportedNATException] --> Z((終了))
+    E -->|Yes| H[フルコーンNAT] --> I[Success] --> Z((終了))
+```
+
+#### Serverinfo
+
+- 概要
+  - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedgrobalip-<TOPIC>` でserverinfoを取得する
+
+```mermaid
+flowchart TB
+    A((サーバ一覧を開く)) --> B{サーバのアドレスが<TOPIC>.sugか}
+    B -->|Yes| C[Ntfyのserverunneedgrobalip-TOPICでserverinfoを取得] --> D[サーバ一覧でサーバの情報表示]
+    B -->|No| F[通常のサーバアドレスとして処理]
+```
+
+#### Idle
+
+- 概要
+  - サーバに接続する際に、Ntfyに`request`のtags,bodyに`<client_ip>:<client_port>`の形式で通知する
+  - `serverunneedgrobalip-<TOPIC>`を`response`と`<client_ip>:<client_port>`のtagsでフィルタリングして通知を受け取る
+    - bodyにはサーバのIPとポートが`<server_ip>:<server_port>`の形式で通知される
+- 変数
+  - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
+  - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
+
+```mermaid
+flowchart TB
+    A((サーバに接続)) --> B[Ntfyにrequest通知を送信] --> C[Ntfyのresponse通知を待つ] --> D{response通知を受信したか}
+    D -->|Yes| E[response通知のbodyからサーバのIPとポートを取得] --> F[サーバのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
+    G -->|Yes| H[サーバと接続成功]
+    G -->|No| I[接続失敗]
+    D -->|No| J[接続失敗]
+```
+
+## シーケンス
+
+- Ntfyモード
+- Playerが入れるサーバアドレスは `<TOPIC>.sug` の形式で指定する
+  - 最後が `.sug` で終わるかどうかで判定する
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Player
+    participant Client
+    participant STUN1
+    participant STUN2
+    participant Ntfy
+    participant Server
+    actor ServerConsole
+
+    Note over STUN1, ServerConsole: サーバ起動時
+    ServerConsole ->> Server: サーバ起動
+    Server ->> STUN1: STUN要求
+    Server ->> STUN2: STUN要求
+    STUN1 -->> Server: STUN応答
+    STUN2 -->> Server: STUN応答
+    alt NATチェック成功
+        Server ->> ServerConsole: `<TOPIC>.sug`を表示
+    else NATチェック失敗
+        Server ->> ServerConsole: エラー表示
+    end
+    Server ->> Ntfy: serverinfo通知(`tags:"serverinfo"`,`body:"<server_ip>:<server_port>,<server_lan_ip>:<server_lan_port>"`)
+    Server ->> Ntfy: request通知を待ち受け(tagsを`"request"`でフィルタリング)
+
+    Note over Player, Ntfy: サーバ一覧画面
+    Player ->> Client: サーバ一覧表示
+    par serverinfo取得とNATチェック 
+        Client ->> Ntfy: serverunneedgrobalip-<TOPIC>でserverinfoを取得
+    and
+        Client ->> STUN1: STUN要求
+        Client ->> STUN2: STUN要求
+    end
+
+    Ntfy -->> Client: serverinfoを返す
+    STUN1 -->> Client: STUN応答
+    STUN2 -->> Client: STUN応答
+    Client -->> Player: サーバ一覧表示
+    
+    alt NATチェック成功
+        Client ->> Player: 普通にサーバ情報を表示
+    else NATチェック失敗
+        Client ->> Player: サーバ情報を表示するがエラーを表示
+    end
+
+    Note over Player, Server: サーバに接続
+    Player ->> Client: サーバに接続を選択
+    Client ->> Player: 接続を確認中と表示
+    Client ->> STUN1: STUN要求
+    Client ->> STUN2: STUN要求
+    STUN1 -->> Client: STUN応答
+    STUN2 -->> Client: STUN応答
+    alt NATチェック成功
+        Client ->> Player: サーバに接続中と表示
+    else NATチェック失敗
+        Client ->> Player: コーンNATでないため接続できないと表示
+    end
+    Client ->> Ntfy: request通知を送信(`"tags":"request"`,`"body":"<client_ip>:<client_port>"`)
+    Client ->> Ntfy: response通知を待ち受け(tagsを`"response,<client_ip>:<client_port>"`でフィルタリング)
+    Ntfy -->> Server: request通知を送信(`"tags":"request"`,`"body":"<client_ip>:<client_port>"`)
+    Server ->> STUN1: STUN要求
+    Server ->> STUN2: STUN要求
+    STUN1 -->> Server: STUN応答
+    STUN2 -->> Server: STUN応答
+    Server ->> Ntfy: response通知を送信(`"tags":"response,<client_ip>:<client_port>",`"body":"<server_ip>:<server_port>"`)
+    Ntfy -->> Client: response通知を送信(`"tags":"response,<client_ip>:<client_port>",`"body":"<server_ip>:<server_port>"`)
+    Client <<->> Server: HELLOパケットを送信
+    Client <<->> Server: 接続開始
+```
+
+- HTTPモード
+
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Player
+    participant Client
+    participant STUN1
+    participant STUN2
+    participant HTTP_Relay
+    participant Server
+    actor ServerConsole
+
+    Note over STUN1, ServerConsole: サーバ起動時
+    ServerConsole ->> Server: サーバ起動
+    Server ->> STUN1: STUN要求
+    Server ->> STUN2: STUN要求
+    STUN1 -->> Server: STUN応答
+    STUN2 -->> Server: STUN応答
+    alt NATチェック成功
+        Server ->> ServerConsole: `Turn on HTTP mode`を表示
+    else NATチェック失敗
+        Server ->> ServerConsole: エラー表示
+    end
+    Server ->> HTTP_Relay: `localhost:SUG_PORT`でHTTP待機
+
+    Note over Player, ServerConsole: サーバ一覧画面
+    Player ->> Client: サーバ一覧表示
+    Note left of Client: Serverのアドレスを<br>`_minecraft._tcp`<br>でも接続できないとき<br>sugのサーバと推定
+    par serverinfo取得とNATチェック 
+        Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
+        HTTP_Relay -->> Server: HTTPでserverinfoを要求
+    and
+        Client ->> STUN1: STUN要求
+        Client ->> STUN2: STUN要求
+    end
+    STUN1 -->> Client: STUN応答
+    STUN2 -->> Client: STUN応答
+    Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK {"icon":"<base64_icon>","motd":"<motd>,..."}`)
+    HTTP_Relay -->> Client: HTTPでserverinfoを返す
+
+    Note over Player, Server: サーバに接続
+    Player ->> Client: サーバに接続を選択
+    Client ->> Player: 接続を確認中と表示
+    Client ->> STUN1: STUN要求
+    Client ->> STUN2: STUN要求
+    STUN1 -->> Client: STUN応答
+    STUN2 -->> Client: STUN応答
+    alt NATチェック成功
+        Client ->> Player: サーバに接続中と表示
+    else NATチェック失敗
+        Client ->> Player: コーンNATでないため接続できないと表示
+    end
+    Client ->> HTTP_Relay: HTTPでサーバに接続要求 (`POST /connect {"client_ip":"<client_ip>","client_port":"<client_port>"}`)
+    HTTP_Relay -->> Server: HTTPでサーバに接続要求
+    Server -->> STUN1: STUN要求
+    Server -->> STUN2: STUN要求
+    STUN1 -->> Server: STUN応答
+    STUN2 -->> Server: STUN応答
+    Server -->> HTTP_Relay: HTTPでサーバに接続応答 (`200 OK {"server_ip":"<server_ip>","server_port":"<server_port>"}`)
+    HTTP_Relay -->> Client: HTTPでサーバに接続応答
+    Client <<->> Server: HELLOパケットを送信
+    Client <<->> Server: 接続開始
+```
+
+## プロトコル
+
+- セッションはUDPのIPアドレスとポート番号で管理するので、セッションIDは不要
+  - シングルセッション前提
+- payloadの長さはUDPのヘッダを見ればわかる
+- 輻輳制御は不要
+  - ゲームの通信はリアルタイム重視である
+  - Minecraftの通信は数mbps程度れあるため,輻輳制御を行うと常にApp Limitになる
+  - 通信環境が悪いとTCPでもそもそもプレイができない
+  - なので輻輳制御を行う必要はない
+
+### パケット構造
+
+- javaのDatagramPacketクラスで解析できる
+- UDPのBody以下にある
+- magicnumは`0xabcd`で固定
+
+#### HELLO
+
+```
+0                   2                   4
++-------------------+-------------------+
+| magicnum          | cmd(hello) 0x0000 |
++-------------------+-------------------+
+
+```
+
+#### DATA
+
+- PayloadサイズはMTUに合わせる
+
+```
+0                   2                   4
++-------------------+-------------------+
+| magicnum          | cmd(data) 0x0001  |
++-------------------+-------------------+
+| seqnum                                |
++---------------------------------------+
+| acknum                                |
++---------------------------------------+
+| payload ...                           |
++---------------------------------------+
+```
+
+#### ACK
+
+```
+0                   2                   4
++-------------------+-------------------+
+| magicnum          | cmd(ack) 0x0002   |
++-------------------+-------------------+
+| acknum                                |
++---------------------------------------+
+```
+
+#### FIN
+
+```
+0                   2                   4
++-------------------+-------------------+
+| magicnum          | cmd(fin) 0x0003   |
++-------------------+-------------------+
+```
+

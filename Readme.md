@@ -1,0 +1,3 @@
+# ServerUnneedGrobalIP
+
+グローバルIP不要なMinecraftサーバを構築するためのMod
