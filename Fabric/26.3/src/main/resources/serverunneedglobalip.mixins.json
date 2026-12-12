@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "dev.sugawa.serverunneedglobalip.minecraft.server.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": ["ServerConnectionListenerMixin"]
+}
