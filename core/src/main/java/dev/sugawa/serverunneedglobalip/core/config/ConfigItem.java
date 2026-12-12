@@ -33,7 +33,7 @@ public final class ConfigItem<T> {
                     ConfigType.COMMON,
                     String.class,
                     "5s",
-                    "STUNチェックのタイムアウト時間. 整数と単位 (ms, s, m, h). 例: 5s");
+                    "STUNチェックのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s");
 
     /** HELLOパケットのタイムアウト時間. */
     public static final ConfigItem<String> HELLO_TIMEOUT =
@@ -42,7 +42,7 @@ public final class ConfigItem<T> {
                     ConfigType.COMMON,
                     String.class,
                     "5s",
-                    "HELLOパケットのタイムアウト時間. 整数と単位 (ms, s, m, h). 例: 5s");
+                    "HELLOパケットのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s");
 
     /** HELLOパケットの送信回数. */
     public static final ConfigItem<Integer> HELLO_COUNT =
@@ -56,7 +56,7 @@ public final class ConfigItem<T> {
                     ConfigType.COMMON,
                     String.class,
                     "1s",
-                    "再送タイムアウト. 整数と単位 (ms, s, m, h). 例: 1s");
+                    "再送タイムアウト. 1以上の整数と単位 (ms, s, m, h). 例: 1s");
 
     /** DATAを受信してからACKパケットを送るまでの待ち時間. */
     public static final ConfigItem<String> ACK_DELAY =
@@ -65,7 +65,7 @@ public final class ConfigItem<T> {
                     ConfigType.COMMON,
                     String.class,
                     "100ms",
-                    "DATAを受信してからACKパケットを送るまでの待ち時間. 整数と単位 (ms, s, m, h). 例: 100ms");
+                    "DATAを受信してからACKパケットを送るまでの待ち時間. 1以上の整数と単位 (ms, s, m, h). 例: 100ms");
 
     /** Ntfyのトピック.空のときはランダムに生成する. */
     public static final ConfigItem<String> TOPIC =
@@ -74,7 +74,7 @@ public final class ConfigItem<T> {
                     ConfigType.SERVER,
                     String.class,
                     "",
-                    "Ntfyのトピック. 最大43文字. 空のときは12文字の小文字英数字をランダムに生成する");
+                    "Ntfyのトピック. 最大43文字. 使える文字は半角英数字, _, -. 空のときは12文字の小文字英数字をランダムに生成する");
 
     /** サーバのLANのIPアドレス.空のときは自動で取得する. */
     public static final ConfigItem<String> SERVER_IP =
@@ -92,7 +92,7 @@ public final class ConfigItem<T> {
                     ConfigType.SERVER,
                     String.class,
                     "10h",
-                    "serverinfoを再送する間隔. Ntfyのキャッシュ(12時間)より短くする. 整数と単位 (ms, s, m, h). 例: 10h");
+                    "serverinfoを再送する間隔. Ntfyのキャッシュ(12時間)より短くする. 1以上の整数と単位 (ms, s, m, h). 例: 10h");
 
     /** UDP hole punchingに使うUDPのポート. */
     public static final ConfigItem<Integer> SUG_PORT =
@@ -119,7 +119,7 @@ public final class ConfigItem<T> {
                     ConfigType.SERVER,
                     String.class,
                     "Ntfy",
-                    "Ntfy または HTTP. 現在HTTPは未対応で, 選ぶとエラーになる");
+                    "Ntfy または HTTP (大文字小文字を区別する). 現在HTTPは未対応で, 選ぶとエラーになる");
 
     /** 全項目. */
     private static final List<ConfigItem<?>> ALL =
