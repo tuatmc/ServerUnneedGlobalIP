@@ -196,7 +196,7 @@ flowchart TB
     - bodyはサーバのIPとポートを`<server_ip>:<server_port>`の形式で通知する
     - Idleで再び送るのはグローバルIPが変わった場合に対応するため
     - `request`のbodyには`<client_ip>:<client_port>`の形式で通知される
-  - requestは同時に16件まで処理し,超えた分は捨てる
+  - 接続の確立中のrequestは同時に16件まで受け付け,超えた分は捨てる (中継中のプレイヤーは数えない)
 - 変数
   - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
   - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
