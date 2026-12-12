@@ -545,3 +545,25 @@ sequenceDiagram
 +-------------------+-------------------+
 ```
 
+## Config
+
+- 種類
+  - `CLIENT` : クライアントのみ
+  - `COMMON` : サーバとクライアントの両方
+  - `SERVER` : サーバのみ
+
+| 名前 | デフォルト | 種類 | 説明 |
+| --- | --- | --- | --- |
+| `STUN1` | `stun.l.google.com:19302` | `COMMON` | STUNサーバ1のアドレス |
+| `STUN2` | `stun.cloudflare.com:3478` | `COMMON` | STUNサーバ2のアドレス |
+| `CHECK_TIMEOUT` | `5s` | `COMMON` | STUNチェックのタイムアウト時間 |
+| `HELLO_TIMEOUT` | `5s` | `COMMON` | HELLOパケットのタイムアウト時間 |
+| `HELLO_COUNT` | `3` | `COMMON` | HELLOパケットの送信回数 |
+| `RETRANSMIT_TIMEOUT` | `1s` | `COMMON` | 再送タイムアウト |
+| `ACK_DELAY` | `100ms` | `COMMON` | DATAを受信してからACKパケットを送るまでの待ち時間 |
+| `TOPIC` | `""` | `SERVER` | Ntfyのトピック.最大43文字.空のときは12文字の小文字英数字をランダムに生成する |
+| `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
+| `SERVERINFO_INTERVAL` | `10h` | `SERVER` | serverinfoを再送する間隔.Ntfyのキャッシュ(12時間)より短くする |
+| `SUG_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受けるlocalhostのポート |
+| `Mode` | `Ntfy` | `SERVER` | NtfyモードかHTTPモードかを切り替える |
+
