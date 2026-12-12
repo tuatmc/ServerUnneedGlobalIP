@@ -95,6 +95,9 @@ class NtfyModeTest {
             assertEquals(List.of(Thread.currentThread()), notified);
             try (Socket player = connect(destination)) {
                 try (Socket onServer = withTimeout(minecraft.accept())) {
+                    server.stopAccepting();
+                    assertThreadsEnd("sug-ntfy-subscription");
+                    requestFrom(1);
                     assertEquals(
                             Optional.of(nat.clientGlobal().getAddress()),
                             server.playerAddresses()
@@ -107,6 +110,7 @@ class NtfyModeTest {
                 stop(server);
                 assertArrayEquals(MESSAGE, player.getInputStream().readAllBytes());
             }
+            assertEquals(1, ntfy.bodies("response").size());
             assertThreadsEnd("sug-");
         }
         assertEquals(List.of(), List.copyOf(listener.failedClients));

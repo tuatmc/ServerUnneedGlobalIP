@@ -43,6 +43,13 @@ public final class SugServerLifecycle {
         }
     }
 
+    /** Minecraftの停止が始まったときに呼ぶ. 新しい参加だけを断る. 始まっていなければ何もしない. */
+    public void stopAccepting() {
+        if (sugServer != null) {
+            sugServer.stopAccepting();
+        }
+    }
+
     /** Minecraftがプレイヤーを切断した後に呼ぶ. 切断の理由などを送り終えるまで待つ. 始まっていなければ何もしない. */
     public void stop() {
         if (sugServer != null) {

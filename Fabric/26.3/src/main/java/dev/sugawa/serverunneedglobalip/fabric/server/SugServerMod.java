@@ -15,6 +15,7 @@ public final class SugServerMod implements DedicatedServerModInitializer {
                 new SugServerLifecycle(
                         () -> FabricConfigLoader.load(ConfigType.COMMON, ConfigType.SERVER));
         ServerLifecycleEvents.SERVER_STARTED.register(lifecycle::start);
+        ServerLifecycleEvents.SERVER_STOPPING.register(minecraft -> lifecycle.stopAccepting());
         ServerLifecycleEvents.SERVER_STOPPED.register(minecraft -> lifecycle.stop());
     }
 }
