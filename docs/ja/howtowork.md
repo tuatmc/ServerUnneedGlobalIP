@@ -55,7 +55,12 @@ architecture-beta
   - NgrokやCloudflare Tunnelなどのトンネリングサービスを使い,HTTPでも可能
 - STUNサーバでクライアントのパブリックIPアドレスとポートを取得
   - 2つのSTUNで同じポートから行う
+  - サーバは`SUG_PORT`のUDPのポートを使う
 - ServerUnneedGrobalIPはlocalhostでtcpポートを開き,Minecraft自体はlocalhostのtcpポートに接続することで、Minecraftの通信を中継する
+  - サーバではServerUnneedGrobalIPが,Minecraftが待ち受けているTCPのポートに接続する
+    - ポート番号はMinecraftから取得する
+    - serverinfoの`<server_lan_port>`にもこのポート番号を使う
+    - ServerUnneedGrobalIP側のポートは,OSが接続ごとに自動で割り当てる
   - TCPストリームを独自UDPプロトコルのストリームに流す
   - Minecraftからはlocalhostと通信しているように見える
 - クライアントはサーバーのグローバルIPがクライアントと一致したとき,server_lan_ipを使ってLAN通信を行う
@@ -354,7 +359,7 @@ sequenceDiagram
     else NATチェック失敗
         Server ->> ServerConsole: エラー表示
     end
-    Server ->> HTTP_Relay: `localhost:SUG_PORT`でHTTP待機
+    Server ->> HTTP_Relay: `localhost:HTTP_PORT`でHTTP待機
 
     Note over Player, ServerConsole: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
@@ -564,6 +569,7 @@ sequenceDiagram
 | `TOPIC` | `""` | `SERVER` | Ntfyのトピック.最大43文字.空のときは12文字の小文字英数字をランダムに生成する |
 | `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
 | `SERVERINFO_INTERVAL` | `10h` | `SERVER` | serverinfoを再送する間隔.Ntfyのキャッシュ(12時間)より短くする |
-| `SUG_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受けるlocalhostのポート |
-| `Mode` | `Ntfy` | `SERVER` | NtfyモードかHTTPモードかを切り替える |
+| `SUG_PORT` | `8080` | `SERVER` | UDP hole punchingに使うUDPのポート |
+| `HTTP_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート |
+| `Mode` | `Ntfy` | `SERVER` | NtfyモードかHTTPモードかを切り替える(`Ntfy`/`HTTP`) |
 
