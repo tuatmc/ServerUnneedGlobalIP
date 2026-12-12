@@ -128,7 +128,7 @@ stateDiagram-v2
 #### Check
 
 - 概要
-  - 起動時に2つのSTUNサーバでIPチェックを行い,STUNが使えるか,フルコーンNATか,シンメトリックNATかを判定する
+  - 起動時に2つのSTUNサーバでIPチェックを行い,STUNが使えるか,コーンNATか,シンメトリックNATかを判定する
 - 変数
   - `STUN1` : STUNサーバ1のアドレス (default: `stun.l.google.com:19302`)
   - `STUN2` : STUNサーバ2のアドレス (default: `stun.cloudflare.com:3478`)
@@ -140,7 +140,7 @@ flowchart TB
     D -->|Yes| E{STUN1,2の応答が同じか}
     D -->|No| F[STUNチェック失敗] --> G[StunConnectionFaildException] --> Z((終了))
     E -->|No| J[シンメトリックNAT] --> K[UnSupportedNATException] --> Z((終了))
-    E -->|Yes| H[フルコーンNAT] --> I[Success] --> Z((終了))
+    E -->|Yes| H[コーンNAT] --> I[Success] --> Z((終了))
 ```
 
 #### Init
@@ -152,17 +152,21 @@ flowchart TB
       - 最大の長さが64文字なのでプレフィックスを考慮して最大43文字まで
     - 設定されていない場合はランダムな文字列を生成
       - urlなので12文字の小文字英数字
-    - Ntfyにサーバ名,Base64のサーバアイコン,Motd等のserverinfoとサーバのLANのIPとポートを送信
+    - Ntfyにサーバ名,Motd等のserverinfoとサーバのLANのIPとポートを送信
+      - サーバアイコンは送らない (Ntfyのメッセージは4096バイトまでのため.今後の機能)
       - tagsで`serverinfo`をつける
       - titleは`serverunneedgrobalipmessage`をつける
       - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
       - `<server_ip>:<server_port>,<server_lan_ip>:<server_lan_port>`の形式で通知する
+      - Idle中も`SERVERINFO_INTERVAL`ごとに再送する (Ntfyのキャッシュは12時間で消えるため)
+      - Ntfyの制限で送信を拒否されたらエラーにする
     - serverinfoを送ったらクライアントの通知を待つ
       - titleは`serverunneedgrobalipmessage`, tagsは`request`でフィルタリング
       - ボディにクライアントのIPアドレスとポートが書かれている
 - 変数
   - `TOPIC` : Ntfyのトピック (default: `""`)
   - `SERVER_IP` : サーバのLANのIPアドレス (default: `""`)
+  - `SERVERINFO_INTERVAL` : serverinfoを再送する間隔 (default: `10h`)
 
 ```mermaid
 flowchart TB
@@ -199,7 +203,7 @@ flowchart TB
 #### Check
 
 - 概要
-  - 起動時に2つのSTUNサーバでIPチェックを行い,STUNが使えるか,フルコーンNATか,シンメトリックNATかを判定する
+  - 起動時に2つのSTUNサーバでIPチェックを行い,STUNが使えるか,コーンNATか,シンメトリックNATかを判定する
 - 変数
   - `STUN1` : STUNサーバ1のアドレス (default: `stun.l.google.com:19302`)
   - `STUN2` : STUNサーバ2のアドレス (default: `stun.cloudflare.com:3478`)
@@ -207,17 +211,19 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    A((起動)) --> B[STUN1,2に送信] --> C[STUN2の応答取得] --> D{STUN1,2からCHECK_TIMEOUT以内に応答があるか}
+    A((起動)) --> B[STUN1,2に送信] --> C[STUN1,2の応答取得] --> D{STUN1,2からCHECK_TIMEOUT以内に応答があるか}
     D -->|Yes| E{STUN1,2の応答が同じか}
     D -->|No| F[STUNチェック失敗] --> G[StunConnectionFaildException] --> Z((終了))
     E -->|No| J[シンメトリックNAT] --> K[UnSupportedNATException] --> Z((終了))
-    E -->|Yes| H[フルコーンNAT] --> I[Success] --> Z((終了))
+    E -->|Yes| H[コーンNAT] --> I[Success] --> Z((終了))
 ```
 
 #### Serverinfo
 
 - 概要
   - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedgrobalip-<TOPIC>` でserverinfoを取得する
+    - キャッシュにserverinfoが複数ある場合は最新のものを使う
+    - Ntfyモードではサーバアイコンを表示しない
 
 ```mermaid
 flowchart TB
@@ -232,13 +238,15 @@ flowchart TB
   - サーバに接続する際に、Ntfyに`request`のtags,bodyに`<client_ip>:<client_port>`の形式で通知する
   - `serverunneedgrobalip-<TOPIC>`を`response`と`<client_ip>:<client_port>`のtagsでフィルタリングして通知を受け取る
     - bodyにはサーバのIPとポートが`<server_ip>:<server_port>`の形式で通知される
+    - request通知の送信結果に含まれるメッセージの`id`を`since=<id>`で指定する
+      - 待ち受けを始める前に届いたresponse通知を取りこぼさないため
 - 変数
   - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
   - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
 
 ```mermaid
 flowchart TB
-    A((サーバに接続)) --> B[Ntfyにrequest通知を送信] --> C[Ntfyのresponse通知を待つ] --> D{response通知を受信したか}
+    A((サーバに接続)) --> B[Ntfyにrequest通知を送信] --> C[sinceにrequestのidを指定してNtfyのresponse通知を待つ] --> D{response通知を受信したか}
     D -->|Yes| E[response通知のbodyからサーバのIPとポートを取得] --> F[サーバのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
     G -->|Yes| H[サーバと接続成功]
     G -->|No| I[接続失敗]
@@ -309,7 +317,7 @@ sequenceDiagram
         Client ->> Player: コーンNATでないため接続できないと表示
     end
     Client ->> Ntfy: request通知を送信(`"tags":"request"`,`"body":"<client_ip>:<client_port>"`)
-    Client ->> Ntfy: response通知を待ち受け(tagsを`"response,<client_ip>:<client_port>"`でフィルタリング)
+    Client ->> Ntfy: response通知を待ち受け(`since=<requestのid>`,tagsを`"response,<client_ip>:<client_port>"`でフィルタリング)
     Ntfy -->> Server: request通知を送信(`"tags":"request"`,`"body":"<client_ip>:<client_port>"`)
     Server ->> STUN1: STUN要求
     Server ->> STUN2: STUN要求
@@ -322,7 +330,7 @@ sequenceDiagram
 ```
 
 - HTTPモード
-
+  - 通常のMinecraftの接続と`GET /serverinfo`を同時に試し,通常の接続ができずHTTPが成功したときsugのサーバと判定する
 
 ```mermaid
 sequenceDiagram
@@ -350,7 +358,7 @@ sequenceDiagram
 
     Note over Player, ServerConsole: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
-    Note left of Client: Serverのアドレスを<br>`_minecraft._tcp`<br>でも接続できないとき<br>sugのサーバと推定
+    Note left of Client: 通常の接続(`_minecraft._tcp`含む)と<br>`GET /serverinfo`を同時に試し,<br>通常の接続ができず<br>HTTPが成功したとき<br>sugのサーバと推定
     par serverinfo取得とNATチェック 
         Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
         HTTP_Relay -->> Server: HTTPでserverinfoを要求
@@ -387,6 +395,26 @@ sequenceDiagram
     Client <<->> Server: 接続開始
 ```
 
+## IP BAN
+
+- Minecraftからは全プレイヤーが`127.0.0.1`に見えるため,そのままでは`/ban-ip`やIP BANの判定が正しく動かない
+- サーバのModがプレイヤーのIPアドレスの取得を上書きし,実際のIP(UDPの送信元IP)を返す
+  - requestのbodyのIPは自己申告なので使わない
+  - `/ban-ip`とログイン時のBAN判定は,実際のIPに対して動く
+- BANリスト(`banned-ips.json`)の形式はバニラのまま変更しない
+  - Modを外しても、通常の接続に対してそのまま有効
+
+## 制限事項と今後の機能
+
+- IPv4のみ対応する
+  - IPv6は今後の機能
+- シンメトリックNATやUDPが通らない回線は非対応 (エラーにする)
+- Ntfyモードではサーバアイコンを表示しない
+  - 今後の機能
+- Ntfyモードではトピックを知っている人にサーバとクライアントのグローバルIPが見える
+  - 避けたい場合はHTTPモードを使う
+- Ntfyの送信数の制限に達した場合はエラーにする
+
 ## プロトコル
 
 - セッションはUDPのIPアドレスとポート番号で管理するので、セッションIDは不要
@@ -394,9 +422,37 @@ sequenceDiagram
 - payloadの長さはUDPのヘッダを見ればわかる
 - 輻輳制御は不要
   - ゲームの通信はリアルタイム重視である
-  - Minecraftの通信は数mbps程度れあるため,輻輳制御を行うと常にApp Limitになる
+  - Minecraftの通信は数mbps程度であるため,輻輳制御を行うと常にApp Limitになる
   - 通信環境が悪いとTCPでもそもそもプレイができない
   - なので輻輳制御を行う必要はない
+- ウィンドウ制御も不要
+  - 常にApp Limitになるため
+- キープアライブは不要
+  - Minecraftが常に通信するため
+
+### 再送
+
+- 変数
+  - `RETRANSMIT_TIMEOUT` : 再送タイムアウト (default: `1s`)
+- acknumは次に受信したいseqnumを表す (どこまで連続して受信できたかを通知する)
+  - DATAには常にacknumを載せる
+- 受信側
+  - DATAを受信するたびにACKパケットを返す
+  - 先のseqnumのDATAが届いた場合は捨てずに保持し、欠落が埋まったらまとめてTCPに流す
+    - この間、同じacknumのACKパケットが繰り返し送られる
+- 送信側
+  - 同じacknumのACKパケットを再び受信したら、`RETRANSMIT_TIMEOUT`を待たずにそのseqnumのDATAを再送する
+    - 待たずに再送するのは同じseqnumにつき1回だけ
+    - DATAのacknumは重複の判定に使わない (相手にDATAが届く前に送られたDATAも同じacknumを持つため)
+  - `RETRANSMIT_TIMEOUT`以内にACKされなかったDATAは再送する
+
+### 切断
+
+- FINは送るべきDATAをすべて送信してから送る (ACKは待たない)
+- FINの到達保証はしない
+  - FINを送信した側は届いたものとして扱う
+- FINを受信するか、localhostのTCP接続が閉じたらセッションを破棄する
+  - FINが届かなかった場合は、Minecraft自体のタイムアウト(30秒)でTCP接続が閉じる
 
 ### パケット構造
 
@@ -416,7 +472,10 @@ sequenceDiagram
 
 #### DATA
 
-- PayloadサイズはMTUに合わせる
+- PayloadサイズはPath MTUにちょうど収まるようにする
+  - Path MTU Discoveryで把握する
+  - DFビットを立てて送る (経路の途中で分割されると把握できないため)
+  - プローブの方式と,把握できるまでの初期サイズは未定
 
 ```
 0                   2                   4
@@ -432,6 +491,8 @@ sequenceDiagram
 ```
 
 #### ACK
+
+- DATAを受信するたびに送る
 
 ```
 0                   2                   4
