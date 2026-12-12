@@ -44,7 +44,7 @@ final class NtfyTopic implements Closeable {
     /** 送信し, 付けられたidを返す. */
     String publish(List<String> tags, String body) throws SignalingException {
         HttpRequest request =
-                HttpRequest.newBuilder(URI.create(url))
+                request(url)
                         .header("Title", NtfyMessage.TITLE)
                         .header("Tags", String.join(",", tags))
                         .POST(BodyPublishers.ofString(body))
@@ -85,10 +85,15 @@ final class NtfyTopic implements Closeable {
         return closed.await(timeout.toNanos(), TimeUnit.NANOSECONDS);
     }
 
+    /** リクエストを作り始める. HTTP/2は切った後も死んだ接続を使い回すので, HTTP/1.1にする. */
+    private static HttpRequest.Builder request(String url) {
+        return HttpRequest.newBuilder(URI.create(url)).version(HttpClient.Version.HTTP_1_1);
+    }
+
     /** 受信のリクエストを作る. */
     private HttpRequest get(String query, List<String> tags) {
         String filter = "&title=" + NtfyMessage.TITLE + "&tags=" + encode(String.join(",", tags));
-        return HttpRequest.newBuilder(URI.create(url + "/json?" + query + filter)).build();
+        return request(url + "/json?" + query + filter).build();
     }
 
     /** 通信を始める. */

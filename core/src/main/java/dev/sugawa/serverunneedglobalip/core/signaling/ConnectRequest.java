@@ -7,6 +7,6 @@ public interface ConnectRequest {
     /** クライアントが自己申告したグローバルのアドレス. */
     InetSocketAddress client();
 
-    /** サーバのグローバルのアドレスを返信する. */
+    /** サーバのグローバルのアドレスを返信する. 送信が終わるまでブロックするので, onRequestの中で直接呼んではいけない. */
     void respond(InetSocketAddress server) throws SignalingException;
 }
