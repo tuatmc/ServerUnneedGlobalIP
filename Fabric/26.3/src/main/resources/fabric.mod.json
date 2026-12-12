@@ -6,12 +6,14 @@
   "description": "グローバルIP不要なMinecraftサーバを構築するためのMod",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.sugawa.serverunneedglobalip.fabric.SugMod"],
+    "server": ["dev.sugawa.serverunneedglobalip.fabric.server.SugServerMod"],
     "client": ["dev.sugawa.serverunneedglobalip.fabric.client.SugClientMod"]
   },
+  "mixins": ["serverunneedglobalip.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",
-    "java": ">=25"
+    "java": ">=25",
+    "fabric-api": "*"
   }
 }

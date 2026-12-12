@@ -51,8 +51,7 @@ public final class NatChecker {
         InetSocketAddress address1 = await(query1, stun1, deadlineNanos);
         InetSocketAddress address2 = await(query2, stun2, deadlineNanos);
         if (!address1.equals(address2)) {
-            throw new UnSupportedNATException(
-                    "シンメトリックNATには対応していません: " + address1 + ", " + address2);
+            throw new UnSupportedNATException("シンメトリックNATには対応していません");
         }
         return address1;
     }
