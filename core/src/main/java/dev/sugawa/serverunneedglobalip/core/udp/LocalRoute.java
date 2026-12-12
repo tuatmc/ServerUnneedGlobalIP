@@ -25,7 +25,7 @@ public record LocalRoute(InetAddress address, int mtu) {
             InetAddress local = ((InetSocketAddress) probe.getLocalAddress()).getAddress();
             NetworkInterface networkInterface = NetworkInterface.getByInetAddress(local);
             if (networkInterface == null) {
-                throw new IOException("ローカルアドレスのインターフェースが見つかりません: " + local);
+                throw new IOException("経路のあるインターフェースが見つかりません");
             }
             return new LocalRoute(local, networkInterface.getMTU());
         }

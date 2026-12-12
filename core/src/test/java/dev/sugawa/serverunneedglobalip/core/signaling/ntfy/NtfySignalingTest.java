@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
+import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
 import java.io.IOException;
@@ -53,7 +55,7 @@ class NtfySignalingTest {
 
     @Test
     void fetchesLatestServerInfo() throws SignalingException {
-        assertThrows(SignalingException.class, client::fetchServerInfo);
+        assertThrows(ServerInfoNotFoundException.class, client::fetchServerInfo);
         ntfy.add(0, "serverinfo", "{}");
         try (NtfyServerSignaling server = server(ReconnectPolicy.DEFAULT)) {
             server.publish(INFO);
@@ -80,6 +82,13 @@ class NtfySignalingTest {
             assertEquals(SERVER, client.request(CLIENT, Duration.ofSeconds(3)));
         }
         assertEquals(List.of(CLIENT), List.copyOf(requests));
+    }
+
+    @Test
+    void reportsMissingResponse() {
+        assertThrows(
+                ResponseTimeoutException.class,
+                () -> client.request(CLIENT, Duration.ofMillis(50)));
     }
 
     @Test

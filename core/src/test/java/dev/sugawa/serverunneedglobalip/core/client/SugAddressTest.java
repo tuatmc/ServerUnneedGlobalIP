@@ -20,7 +20,7 @@ class SugAddressTest {
             assertFalse(SugClient.isSugAddress(host));
         }
         for (String host : List.of("a.b.sug", "a/json?x.sug", "a".repeat(44) + ".sug")) {
-            assertThrows(SugException.class, () -> SugAddress.topic(host));
+            assertThrows(InvalidSugAddressException.class, () -> SugAddress.topic(host));
         }
     }
 }

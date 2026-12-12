@@ -5,8 +5,10 @@
   "serverunneedglobalip.error.stun": "STUNサーバーから応答がなく、回線を確認できませんでした。\nインターネットに接続しているか、UDPが使えるかを確認してください。",
   "serverunneedglobalip.error.hello": "サーバーと直接通信できませんでした。\n自分かサーバーの回線やファイアウォールが、UDPを遮断している可能性があります。",
   "serverunneedglobalip.error.signaling_limit": "Ntfyの利用回数の制限に達しました。\n時間をおいて試してください。",
-  "serverunneedglobalip.error.signaling": "サーバーの情報か応答を得られませんでした。\nアドレスが正しいか、サーバーが起動しているかを確認してください。",
+  "serverunneedglobalip.error.server_not_found": "サーバーの情報が見つかりませんでした。\nアドレスが正しいか、サーバーが起動中か確認してください。",
+  "serverunneedglobalip.error.no_response": "サーバーから応答がありませんでした。\nサーバーが起動中か確認して、もう一度試してください。",
+  "serverunneedglobalip.error.signaling": "Ntfyから正しい情報を得られませんでした。\nインターネット接続を確認して、もう一度試してください。",
+  "serverunneedglobalip.error.invalid_address": "アドレスの形式が正しくありません。入力を確認してください。\n「.sug」の前は、英数字と-と_で43文字までです。",
   "serverunneedglobalip.error.config": "設定ファイルの値が正しくありません。\n%s",
-  "serverunneedglobalip.error.other": "接続できませんでした。\n%s",
   "serverunneedglobalip.error.unexpected": "予期しないエラーが起きました。\n詳しくはログを確認してください。"
 }
