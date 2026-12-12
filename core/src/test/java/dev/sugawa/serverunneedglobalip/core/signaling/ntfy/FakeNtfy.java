@@ -18,8 +18,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** メモリ上の偽Ntfy. sinceに指定したidも, 実物の重複の代わりに返す. */
-final class FakeNtfy implements AutoCloseable {
-    static final String TOPIC = "test";
+public final class FakeNtfy implements AutoCloseable {
+    public static final String TOPIC = "test";
     private static final String PATH = "/serverunneedglobalip-" + TOPIC;
 
     private final HttpServer server;
@@ -29,14 +29,14 @@ final class FakeNtfy implements AutoCloseable {
     private boolean limited;
     private boolean stopped;
 
-    FakeNtfy() throws IOException {
+    public FakeNtfy() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext(PATH, this::handle);
         server.setExecutor(executor);
         server.start();
     }
 
-    URI uri() {
+    public URI uri() {
         return URI.create("http://127.0.0.1:" + server.getAddress().getPort());
     }
 
@@ -48,7 +48,7 @@ final class FakeNtfy implements AutoCloseable {
         return List.copyOf(subscribedSince);
     }
 
-    synchronized JsonObject add(long ageSeconds, String tags, String body) {
+    public synchronized JsonObject add(long ageSeconds, String tags, String body) {
         JsonObject message = event("message", messages.size());
         message.addProperty("time", now() - ageSeconds);
         message.addProperty("title", "serverunneedglobalipmessage");
@@ -57,6 +57,14 @@ final class FakeNtfy implements AutoCloseable {
         messages.add(message);
         notifyAll();
         return message;
+    }
+
+    /** 指定したタグで送られた本文. */
+    public synchronized List<String> bodies(String tag) {
+        return messages.stream()
+                .filter(message -> hasTags(message, tag))
+                .map(message -> message.get("message").getAsString())
+                .toList();
     }
 
     @Override
