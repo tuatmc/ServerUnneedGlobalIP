@@ -7,7 +7,7 @@ import java.time.Duration;
  *
  * @param retransmitTimeout 再送タイムアウト
  * @param ackDelay DATAを受信してからACKを送るまでの待ち時間
- * @param maxPayloadSize DATAのpayloadの最大バイト数
+ * @param maxPayloadSize DATAのpayloadの最大バイト数. 1200以下ならPath MTUをプローブしない
  */
 public record StreamConfig(Duration retransmitTimeout, Duration ackDelay, int maxPayloadSize) {
 

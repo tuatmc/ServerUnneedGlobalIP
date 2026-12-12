@@ -14,11 +14,13 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ReliableStreamTest {
     private static final long MS = 1_000_000;
     private static final StreamConfig CONFIG =
-            new StreamConfig(Duration.ofSeconds(1), Duration.ofMillis(100), 1460);
+            new StreamConfig(Duration.ofSeconds(1), Duration.ofMillis(100), 1200);
 
     private final ReliableStream stream = new ReliableStream(CONFIG);
 
@@ -26,7 +28,7 @@ class ReliableStreamTest {
     void deliversBothDirectionsOverLossyLinkAcrossSeqnumWrap() {
         Random random = new Random(7);
         long start = Long.MAX_VALUE - 500 * MS;
-        LossyLink link = new LossyLink(7, 0.1, CONFIG, -100_000, start);
+        LossyLink link = new LossyLink(7, 0.1, 1240, probing(1460), -100_000, start);
         ByteArrayOutputStream fromA = new ByteArrayOutputStream();
         ByteArrayOutputStream fromB = new ByteArrayOutputStream();
         for (int i = 0; i < 200; i++) {
@@ -43,6 +45,77 @@ class ReliableStreamTest {
         assertTrue(fromA.size() > 100_000 && fromB.size() > 100_000, "一周していない");
         assertArrayEquals(fromA.toByteArray(), link.b.received.toByteArray());
         assertArrayEquals(fromB.toByteArray(), link.a.received.toByteArray());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "1460, 1460, 1460, 7",
+        "1460, 1379, 1360, 3",
+        "1460, 1200, 1200, 1",
+        "1300, 1460, 1300, 2",
+        "1200, 1460, 1200, 0",
+    })
+    void settlesOnLargestSizeThatPassesThePath(
+            int maxPayloadSize, int pathLimit, int settled, int probes) {
+        Random random = new Random(8);
+        LossyLink link = new LossyLink(8, 0, pathLimit, probing(maxPayloadSize), 0, 0);
+        ByteArrayOutputStream written = new ByteArrayOutputStream();
+        for (int i = 0; i < 10; i++) {
+            byte[] data = new byte[5000];
+            random.nextBytes(data);
+            written.writeBytes(data);
+            link.a.stream.write(ByteBuffer.wrap(data), link.now);
+            link.flush();
+            long nextWrite = link.now + 500 * MS;
+            while (link.step(nextWrite)) {}
+        }
+        assertArrayEquals(written.toByteArray(), link.b.received.toByteArray());
+        assertEquals(settled, link.a.largestData);
+        assertEquals(probes, link.a.probesSent);
+    }
+
+    @Test
+    void resendsDroppedProbeInConfirmedSizeOncePerSeqnumOnGap() {
+        ReliableStream prober = new ReliableStream(probing(1460), -600);
+        prober.write(bytes(-600, 1239), 0);
+        assertEquals(
+                List.of(data(-600, -600, false, 1200), data(600, -600, false, 39)),
+                packets(prober));
+        prober.receive(new Packet.Ack(639, false), 0);
+
+        prober.write(bytes(639, 2480), 0);
+        Packet.Data probe = new Packet.Data(639, -600, true, false, bytes(639, 1240));
+        assertEquals(
+                List.of(probe, data(1879, -600, false, 1200), data(3079, -600, false, 40)),
+                packets(prober));
+        prober.receive(new Packet.Ack(639, true), 100 * MS);
+        assertEquals(
+                List.of(data(639, -600, false, 1200), data(1839, -600, false, 40)),
+                packets(prober));
+        prober.receive(new Packet.Ack(1839, true), 200 * MS);
+        assertEquals(List.of(), packets(prober));
+
+        prober.receive(new Packet.Ack(3119, false), 300 * MS);
+        prober.write(bytes(3119, 1240), 300 * MS);
+        assertEquals(
+                List.of(data(3119, -600, false, 1200), data(4319, -600, false, 40)),
+                packets(prober));
+    }
+
+    @Test
+    void resendsRestOfProbeByTimeoutAcrossSeqnumWrapAfterFin() {
+        ReliableStream prober = new ReliableStream(probing(1460), -600);
+        prober.write(bytes(-600, 1240), 0);
+        prober.finish(0);
+        Packet.Data probe = new Packet.Data(-600, -600, true, false, bytes(-600, 1240));
+        assertEquals(List.of(probe, new Packet.Fin(640)), packets(prober));
+
+        prober.receive(new Packet.Ack(-200, false), 500 * MS);
+        prober.advance(1000 * MS);
+        assertEquals(
+                List.of(data(-200, -600, false, 800), data(600, -600, false, 40)), packets(prober));
+        prober.receive(new Packet.Ack(640, false), 1100 * MS);
+        assertTrue(prober.finished());
     }
 
     private static void writeRandom(
@@ -216,7 +289,15 @@ class ReliableStreamTest {
         assertFalse(stream.stalled());
     }
 
+    private static StreamConfig probing(int maxPayloadSize) {
+        return new StreamConfig(CONFIG.retransmitTimeout(), CONFIG.ackDelay(), maxPayloadSize);
+    }
+
     private List<Packet> packets() {
+        return packets(stream);
+    }
+
+    private static List<Packet> packets(ReliableStream stream) {
         List<Packet> packets = new ArrayList<>();
         for (var p = stream.pollPacket(); p.isPresent(); p = stream.pollPacket()) {
             packets.add(p.get());

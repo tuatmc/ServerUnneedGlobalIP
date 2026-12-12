@@ -184,7 +184,7 @@ public final class ReliableStream {
         return new Packet.Data(
                 StreamPosition.toSeqnum(segment.start()),
                 receiver.acknum(),
-                false,
+                segment.isProbe(),
                 receiver.hasGap(),
                 segment.payload());
     }
