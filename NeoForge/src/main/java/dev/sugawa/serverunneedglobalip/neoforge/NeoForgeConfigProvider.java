@@ -79,15 +79,17 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         NeoForgeConfigFile.save(file, item.name(), value);
     }
 
-    /** 1つのファイルを読む. 読めないファイルと動作中に編集されたファイルを, NeoForgeに作り直させない. */
+    /** 1つのファイルを読む. 読めないファイルと動作中に編集されたファイルを, NeoForgeに作り直させない. 補うときは権限を残す. */
     private void read(ModContainer container, ConfigType type) throws SugException {
         String name = fileName(container.getModId(), type);
         Path file = FMLPaths.CONFIGDIR.get().resolve(name);
         checkReadable(file);
 
         Map<ConfigItem<?>, ModConfigSpec.ConfigValue<?>> defined = new HashMap<>();
+        ModConfigSpec spec = define(type, defined);
+        NeoForgeConfigFile.correct(spec, file);
         // NeoForgeのサーバ用の種類は, TOPICやLANのIPを参加者に送るので使わない
-        container.registerConfig(ModConfig.Type.STARTUP, define(type, defined), name);
+        container.registerConfig(ModConfig.Type.STARTUP, spec, name);
         // removeWatchは, 同じディレクトリの他のModのファイルの監視まで止めることがある
         FileWatcher.defaultInstance().setWatch(file, () -> {});
         defined.forEach((item, value) -> values.put(item, value.get()));

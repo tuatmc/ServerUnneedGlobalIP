@@ -7,10 +7,18 @@ import com.electronwill.nightconfig.core.io.WritingException;
 import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import dev.sugawa.serverunneedglobalip.core.SugException;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigBackup;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** NeoForgeの管理を通さずに, 設定ファイルに値を書く. */
 final class NeoForgeConfigFile {
+    /** 警告の出力先. */
+    private static final Logger LOGGER = LoggerFactory.getLogger(NeoForgeConfigFile.class);
+
     /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 上書きする. */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
@@ -31,6 +39,30 @@ final class NeoForgeConfigFile {
             config.save();
         } catch (WritingException e) {
             throw new SugException(file + "に書き込めません: " + reasonOf(e), e);
+        }
+    }
+
+    /**
+     * 欠けた項目などをNeoForgeより先に直し, 権限を残して書く. NeoForgeは直したファイルを置き換えて書き, 権限をumaskどおりに戻すため. 元のファイルは.bakに残す.
+     * 書けなければ警告を出し, NeoForgeに任せる.
+     *
+     * @param spec 項目の定義
+     * @param file tomlファイル
+     * @throws SugException tomlとして読めないとき
+     */
+    static void correct(ModConfigSpec spec, Path file) throws SugException {
+        if (Files.notExists(file)) {
+            return;
+        }
+        try (CommentedFileConfig config = open(file)) {
+            load(config);
+            if (!spec.isCorrect(config)) {
+                ConfigBackup.backUp(file);
+                spec.correct(config);
+                config.save();
+            }
+        } catch (WritingException e) {
+            LOGGER.warn("{}に書き込めません: {}. NeoForgeが直します", file, reasonOf(e));
         }
     }
 

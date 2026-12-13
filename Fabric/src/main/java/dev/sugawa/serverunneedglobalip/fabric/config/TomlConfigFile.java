@@ -27,7 +27,7 @@ final class TomlConfigFile {
     /** Night Configはコメントの先頭に空白を足さないので,読みやすいよう1つ付ける. */
     private static final String COMMENT_PREFIX = " ";
 
-    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 値を書くときは上書きする. */
+    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 書くときは上書きする. */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
     /** tomlファイル. */
@@ -42,7 +42,7 @@ final class TomlConfigFile {
     }
 
     /**
-     * ファイルを読み, 欠けた項目を説明のコメント付きで足す.ファイルが無ければデフォルトの値で作る.
+     * ファイルを読み, 欠けた項目を説明のコメント付きで足す. 権限は残す.ファイルが無ければデフォルトの値で作る.
      *
      * @param file tomlファイル
      * @param items ファイルに持つ項目
@@ -50,7 +50,7 @@ final class TomlConfigFile {
      * @throws ConfigFileException ファイルを読めないとき.ファイルは書き換えない
      */
     static TomlConfigFile load(Path file, List<ConfigItem<?>> items) throws ConfigFileException {
-        try (CommentedFileConfig config = open(file, WritingMode.REPLACE_ATOMIC)) {
+        try (CommentedFileConfig config = open(file)) {
             read(config, file);
             if (addMissing(config, items)) {
                 write(config, file);
@@ -77,7 +77,7 @@ final class TomlConfigFile {
      * @throws SugException ファイルを読めないか, 書けないとき
      */
     void save(String name, Object value) throws SugException {
-        try (CommentedFileConfig config = open(file, KEEP_PERMISSIONS)) {
+        try (CommentedFileConfig config = open(file)) {
             read(config, file);
             config.set(name, value);
             config.save();
@@ -96,11 +96,11 @@ final class TomlConfigFile {
     }
 
     /** 無いファイルを空として扱うConfigを作る. */
-    private static CommentedFileConfig open(Path file, WritingMode mode) {
+    private static CommentedFileConfig open(Path file) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()
                 .preserveInsertionOrder()
-                .writingMode(mode)
+                .writingMode(KEEP_PERMISSIONS)
                 .onFileNotFound(FileNotFoundAction.READ_NOTHING)
                 .build();
     }

@@ -61,6 +61,20 @@ class TomlConfigProviderTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
+    void keepsPermissionsWhenAddingMissingItems() throws Exception {
+        Path file = directory.resolve("testmod-server.toml");
+        Files.writeString(file, "TOPIC = \"abc\"\n");
+        Set<PosixFilePermission> ownerOnly = PosixFilePermissions.fromString("rw-------");
+        Files.setPosixFilePermissions(file, ownerOnly);
+
+        loadServer();
+
+        assertTrue(Files.readString(file).contains("SUG_PORT"));
+        assertEquals(ownerOnly, Files.getPosixFilePermissions(file));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
     void savesValueAndKeepsOtherContentAndPermissions() throws Exception {
         TomlConfigProvider provider = loadServer();
         Path file = directory.resolve("testmod-server.toml");
