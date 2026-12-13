@@ -7,7 +7,7 @@ import java.nio.file.StandardCopyOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Forge系の標準と同じ名前で設定ファイルを残す. 標準と違い, 権限も写してTOPICを他のユーザーに読ませない. */
+/** Forge系の標準と同じ名前で設定ファイルを残す. Modが先に項目を補うと標準のバックアップは動かず, 標準のものはprivateで呼べないため. */
 public final class ConfigBackup {
     /** 警告の出力先. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ConfigBackup.class);
