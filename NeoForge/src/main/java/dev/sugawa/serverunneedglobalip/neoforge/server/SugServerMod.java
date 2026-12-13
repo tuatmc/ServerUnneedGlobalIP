@@ -1,6 +1,5 @@
 package dev.sugawa.serverunneedglobalip.neoforge.server;
 
-import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigType;
 import dev.sugawa.serverunneedglobalip.minecraft.server.SugServerLifecycle;
 import dev.sugawa.serverunneedglobalip.neoforge.NeoForgeConfigProvider;
@@ -19,9 +18,10 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 public final class SugServerMod {
     /** Minecraftの開始と終了に合わせて動くようにする. 終了はプレイヤーを切断した後に通知される. */
     public SugServerMod(ModContainer container) {
-        ConfigProvider config =
-                NeoForgeConfigProvider.load(container, ConfigType.COMMON, ConfigType.SERVER);
-        SugServerLifecycle lifecycle = new SugServerLifecycle(() -> config);
+        SugServerLifecycle lifecycle =
+                new SugServerLifecycle(() ->
+                        NeoForgeConfigProvider.load(
+                                container, ConfigType.COMMON, ConfigType.SERVER));
 
         IEventBus events = NeoForge.EVENT_BUS;
         events.addListener(ServerStartedEvent.class, event -> lifecycle.start(event.getServer()));
