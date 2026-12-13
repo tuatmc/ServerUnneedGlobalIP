@@ -1,6 +1,7 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
 
 import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
+import dev.sugawa.serverunneedglobalip.core.signaling.Ipv4Endpoint;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.InetSocketAddress;
 import java.util.List;

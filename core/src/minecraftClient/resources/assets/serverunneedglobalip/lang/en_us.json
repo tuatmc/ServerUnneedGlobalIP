@@ -8,6 +8,8 @@
   "serverunneedglobalip.error.server_not_found": "Couldn't find the server's information.\nCheck the address and that the server is running.",
   "serverunneedglobalip.error.no_response": "The server didn't respond.\nCheck that the server is running, then try again.",
   "serverunneedglobalip.error.signaling": "Couldn't get valid information from ntfy.\nCheck your internet connection and try again.",
+  "serverunneedglobalip.error.http_limit": "The server is receiving too many join requests.\nTry again later.",
+  "serverunneedglobalip.error.http": "Couldn't get valid information from the server over HTTPS.\nCheck that the server and its tunnel are running.",
   "serverunneedglobalip.error.invalid_address": "This address isn't valid. Check for typos.\nUse up to 43 letters, digits, - or _ before \".sug\".",
   "serverunneedglobalip.error.config": "The config file has an invalid value.\n%s",
   "serverunneedglobalip.error.unexpected": "An unexpected error occurred.\nSee the log for details."

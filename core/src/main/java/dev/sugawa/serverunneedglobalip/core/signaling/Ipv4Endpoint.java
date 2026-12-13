@@ -1,4 +1,4 @@
-package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
+package dev.sugawa.serverunneedglobalip.core.signaling;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** {@code <IPv4>:<port>}形式の変換. 名前解決はしない. */
-final class Ipv4Endpoint {
+public final class Ipv4Endpoint {
     /** 4つのオクテットとポート. */
     private static final Pattern FORMAT =
             Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3}):(\\d{1,5})");
@@ -19,12 +19,12 @@ final class Ipv4Endpoint {
     private Ipv4Endpoint() {}
 
     /** 文字列にする. */
-    static String format(InetSocketAddress endpoint) {
+    public static String format(InetSocketAddress endpoint) {
         return endpoint.getAddress().getHostAddress() + ":" + endpoint.getPort();
     }
 
     /** 文字列を読む. 正しい形式でなければ空. */
-    static Optional<InetSocketAddress> parse(String text) {
+    public static Optional<InetSocketAddress> parse(String text) {
         Matcher matcher = FORMAT.matcher(text);
         if (!matcher.matches()) {
             return Optional.empty();

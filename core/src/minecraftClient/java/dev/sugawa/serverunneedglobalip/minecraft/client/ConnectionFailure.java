@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import com.google.common.base.Throwables;
 import dev.sugawa.serverunneedglobalip.core.client.InvalidSugAddressException;
+import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.core.config.InvalidConfigException;
 import dev.sugawa.serverunneedglobalip.core.session.HelloTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
@@ -30,16 +31,17 @@ final class ConnectionFailure {
 
     private ConnectionFailure() {}
 
-    /** 利用者に見せる理由を返す. */
-    static Component describe(Exception cause) {
+    /** 利用者に見せる理由を返す. シグナリングの失敗は, Ntfyモードかで文を変える. */
+    static Component describe(String host, Exception cause) {
+        boolean ntfy = SugClient.isSugAddress(host);
         return switch (cause) {
             case UnSupportedNATException e -> reason("unsupported_nat");
             case StunConnectionFaildException e -> reason("stun");
             case HelloTimeoutException e -> reason("hello");
-            case SignalingLimitException e -> reason("signaling_limit");
+            case SignalingLimitException e -> reason(ntfy ? "signaling_limit" : "http_limit");
             case ServerInfoNotFoundException e -> reason("server_not_found");
             case ResponseTimeoutException e -> reason("no_response");
-            case SignalingException e -> reason("signaling");
+            case SignalingException e -> reason(ntfy ? "signaling" : "http");
             case InvalidConfigException e -> reason("config", e.getMessage());
             case InvalidSugAddressException e -> reason("invalid_address");
             default -> reason("unexpected");

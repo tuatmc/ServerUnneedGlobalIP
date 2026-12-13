@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
 
 import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoJson;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerSignaling;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.URI;

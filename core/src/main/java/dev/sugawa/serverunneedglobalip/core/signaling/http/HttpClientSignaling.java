@@ -1,0 +1,87 @@
+package dev.sugawa.serverunneedglobalip.core.signaling.http;
+
+import dev.sugawa.serverunneedglobalip.core.signaling.ClientSignaling;
+import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoJson;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
+import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
+import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.time.Duration;
+
+/** HTTPモードのクライアント側のシグナリング. */
+public final class HttpClientSignaling implements ClientSignaling {
+    /** serverinfoの応答を待つ時間. Ntfyモードと同じ. */
+    private static final Duration FETCH_TIMEOUT = Duration.ofSeconds(10);
+
+    /** 通信. */
+    private final HttpTransport transport;
+
+    /** サーバのURL. 末尾は/. */
+    private final URI baseUri;
+
+    /** baseUriは{@code https://<ホスト名>/}の形. */
+    public HttpClientSignaling(HttpClient http, URI baseUri) {
+        this.transport = new HttpTransport(http);
+        this.baseUri = baseUri;
+    }
+
+    /** {@code GET /serverinfo}で取得する. */
+    @Override
+    public ServerInfo fetchServerInfo() throws SignalingException {
+        HttpTransport.Reply reply =
+                transport.send(request(ServerInfoHandler.PATH).GET().build(), FETCH_TIMEOUT);
+        return switch (reply.status()) {
+            case HttpReplies.OK -> ServerInfoJson.decode(reply.body());
+            case HttpReplies.NOT_FOUND ->
+                    throw new ServerInfoNotFoundException("HTTPモードのサーバではありません");
+            default -> throw unexpected(reply);
+        };
+    }
+
+    /** {@code POST /connect}で自分のアドレスを送り, サーバのアドレスを受け取る. */
+    @Override
+    public InetSocketAddress request(InetSocketAddress self, Duration timeout)
+            throws SignalingException {
+        String body = ConnectJson.write(ConnectJson.CLIENT, self);
+        HttpRequest request =
+                request(ConnectHandler.PATH)
+                        .header("Content-Type", "application/json")
+                        .POST(BodyPublishers.ofString(body))
+                        .build();
+        HttpTransport.Reply reply = transport.send(request, timeout);
+        return switch (reply.status()) {
+            case HttpReplies.OK ->
+                    ConnectJson.read(ConnectJson.SERVER, reply.body())
+                            .orElseThrow(() -> new SignalingException("サーバのアドレスを読めません"));
+            case HttpReplies.TOO_MANY_REQUESTS ->
+                    throw new SignalingLimitException("HTTPモードのサーバの接続要求の制限に達しました");
+            case HttpReplies.SERVICE_UNAVAILABLE ->
+                    throw new ResponseTimeoutException("サーバがアドレスを返せませんでした");
+            default -> throw unexpected(reply);
+        };
+    }
+
+    /** 実行中の通信を打ち切る. */
+    @Override
+    public void close() {
+        transport.close();
+    }
+
+    /** リクエストを作り始める. Ntfyモードと同じく, 切れた接続を使い回さないようHTTP/1.1にする. */
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(baseUri.resolve(path.substring(1)))
+                .version(HttpClient.Version.HTTP_1_1)
+                .header("Accept", "application/json");
+    }
+
+    /** 想定外のステータス. */
+    private static SignalingException unexpected(HttpTransport.Reply reply) {
+        return new SignalingException("HTTPモードのサーバがエラーを返しました: HTTP " + reply.status());
+    }
+}

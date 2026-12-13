@@ -56,13 +56,13 @@ public final class ConfigManager {
      * @throws InvalidConfigException 値が不正なとき
      */
     public ServerConfig server() throws InvalidConfigException {
-        checkMode();
         return new ServerConfig(
                 topic(),
                 reader.ipv4OrEmpty(ConfigItem.SERVER_IP),
                 serverinfoInterval(),
                 reader.port(ConfigItem.SUG_PORT),
-                reader.port(ConfigItem.HTTP_PORT));
+                reader.port(ConfigItem.HTTP_PORT),
+                mode());
     }
 
     /** 検証したトピックを返す. */
@@ -91,15 +91,15 @@ public final class ConfigManager {
         return interval;
     }
 
-    /** Ntfyモードだけを許す. */
-    private void checkMode() throws InvalidConfigException {
+    /** 大文字小文字を区別して読む. */
+    private SignalingMode mode() throws InvalidConfigException {
         String mode = reader.read(ConfigItem.MODE);
-        if (MODE_HTTP.equals(mode)) {
-            throw new InvalidConfigException(
-                    ConfigItem.MODE, mode, "HTTP mode is not supported yet");
-        }
-        if (!MODE_NTFY.equals(mode)) {
-            throw new InvalidConfigException(ConfigItem.MODE, mode, "expected Ntfy or HTTP");
-        }
+        return switch (mode) {
+            case MODE_NTFY -> SignalingMode.NTFY;
+            case MODE_HTTP -> SignalingMode.HTTP;
+            default ->
+                    throw new InvalidConfigException(
+                            ConfigItem.MODE, mode, "expected Ntfy or HTTP");
+        };
     }
 }

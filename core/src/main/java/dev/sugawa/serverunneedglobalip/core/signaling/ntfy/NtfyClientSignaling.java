@@ -1,8 +1,10 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
 
 import dev.sugawa.serverunneedglobalip.core.signaling.ClientSignaling;
+import dev.sugawa.serverunneedglobalip.core.signaling.Ipv4Endpoint;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoJson;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.InetSocketAddress;

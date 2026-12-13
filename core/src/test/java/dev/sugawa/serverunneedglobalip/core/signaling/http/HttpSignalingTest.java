@@ -1,0 +1,153 @@
+package dev.sugawa.serverunneedglobalip.core.signaling.http;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.sun.net.httpserver.HttpServer;
+import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
+import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
+import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
+import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
+import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+class HttpSignalingTest {
+    private static final InetSocketAddress CLIENT = new InetSocketAddress("198.51.100.5", 50000);
+    private static final InetSocketAddress SERVER = new InetSocketAddress("203.0.113.10", 8080);
+    private static final ServerInfo INFO =
+            new ServerInfo(
+                    SERVER,
+                    new InetSocketAddress("192.168.1.10", 25565),
+                    "§aようこそ\n§7\"建築\"サーバです",
+                    new GameVersion("26.3", 777));
+    private static final Duration TIMEOUT = Duration.ofSeconds(2);
+
+    private final AtomicLong now = new AtomicLong();
+    private final HttpServerSignaling server =
+            new HttpServerSignaling(
+                    0, TIMEOUT, new RequestRateLimit(2, Duration.ofSeconds(5), now::get));
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final BlockingQueue<Consumer<ConnectRequest>> behaviors = new LinkedBlockingQueue<>();
+    private HttpClientSignaling client;
+
+    @AfterEach
+    void close() {
+        server.close();
+        http.shutdownNow();
+    }
+
+    @Test
+    void exchangesServerInfoAndAddresses() throws Exception {
+        start();
+        assertEquals(INFO, client.fetchServerInfo());
+        ServerInfo updated = new ServerInfo(SERVER, SERVER, "", new GameVersion("", 0));
+        server.publish(updated);
+        assertEquals(updated, client.fetchServerInfo());
+
+        BlockingQueue<InetSocketAddress> clients = new LinkedBlockingQueue<>();
+        behaviors.add(request -> respondLater(request, clients));
+        assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
+        assertEquals(List.of(CLIENT), List.copyOf(clients));
+    }
+
+    @Test
+    void limitsRequestsWithoutSourceAddress() throws Exception {
+        start();
+        behaviors.add(ConnectRequest::refuse);
+        assertThrows(SignalingLimitException.class, () -> client.request(CLIENT, TIMEOUT));
+        behaviors.add(ConnectRequest::fail);
+        assertThrows(ResponseTimeoutException.class, () -> client.request(CLIENT, TIMEOUT));
+
+        HttpResponse<String> limited = post("/connect", "{}");
+        assertEquals(429, limited.statusCode());
+        assertEquals("5", limited.headers().firstValue("Retry-After").orElseThrow());
+        now.addAndGet(Duration.ofSeconds(5).toNanos());
+        behaviors.add(request -> respondLater(request, new LinkedBlockingQueue<>()));
+        assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
+    }
+
+    @Test
+    void rejectsInvalidRequestsWithStatus() throws Exception {
+        start();
+        assertEquals(405, send(HttpRequest.newBuilder(uri("/connect")).GET()).statusCode());
+        assertEquals(405, post("/serverinfo", "").statusCode());
+        assertEquals(404, send(HttpRequest.newBuilder(uri("/serverinfo/x")).GET()).statusCode());
+        assertEquals(
+                413, post("/connect", "x".repeat(ConnectHandler.MAX_BODY_BYTES + 1)).statusCode());
+        assertEquals(
+                400, post("/connect", "{\"client_ip\":\"a\",\"client_port\":\"1\"}").statusCode());
+    }
+
+    @Test
+    void clientRejectsServersOtherThanHttpMode() throws Exception {
+        HttpServer other = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        byte[] page = new byte[HttpTransport.MAX_BODY_BYTES + 1];
+        other.createContext(
+                "/serverinfo",
+                exchange -> {
+                    exchange.sendResponseHeaders(200, page.length);
+                    exchange.getResponseBody().write(page);
+                    exchange.close();
+                });
+        other.start();
+        try {
+            client = new HttpClientSignaling(http, baseUri(other.getAddress()));
+            assertThrows(SignalingException.class, client::fetchServerInfo);
+            other.removeContext("/serverinfo");
+            assertThrows(ServerInfoNotFoundException.class, client::fetchServerInfo);
+        } finally {
+            other.stop(0);
+        }
+    }
+
+    private void start() throws SignalingException {
+        server.start(INFO, request -> behaviors.remove().accept(request));
+        client = new HttpClientSignaling(http, baseUri(server.address()));
+    }
+
+    /** 実物と同じく, 受け取ったスレッドとは別のスレッドで返信する. */
+    private static void respondLater(
+            ConnectRequest request, BlockingQueue<InetSocketAddress> clients) {
+        clients.add(request.client());
+        Thread.ofPlatform()
+                .start(() -> {
+                    try {
+                        request.respond(SERVER);
+                    } catch (SignalingException e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+    }
+
+    private HttpResponse<String> post(String path, String body) throws Exception {
+        return send(HttpRequest.newBuilder(uri(path)).POST(BodyPublishers.ofString(body)));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return http.send(request.build(), BodyHandlers.ofString());
+    }
+
+    private URI uri(String path) {
+        return baseUri(server.address()).resolve(path.substring(1));
+    }
+
+    private static URI baseUri(InetSocketAddress address) {
+        return URI.create("http://127.0.0.1:" + address.getPort() + "/");
+    }
+}

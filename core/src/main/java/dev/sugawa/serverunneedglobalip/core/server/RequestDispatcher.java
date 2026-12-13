@@ -40,10 +40,12 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
     public void accept(ConnectRequest request) {
         InetSocketAddress client = request.client();
         if (!clients.add(client)) {
+            request.refuse();
             return;
         }
         if (!permits.tryAcquire()) {
             clients.remove(client);
+            request.refuse();
             onFailure.accept(client, new IOException("接続要求が多すぎるため無視しました"));
             return;
         }
@@ -58,6 +60,7 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
                 connector.relay(session.get());
             }
         } catch (SugException | IOException | RuntimeException e) {
+            request.fail();
             onFailure.accept(request.client(), e);
         } finally {
             permits.release();

@@ -16,6 +16,9 @@ final class ConsoleReporter implements SugServerListener {
     /** 失敗を表示するかと, アドレスをログに出すかを決めるサーバ. */
     private final MinecraftServer minecraft;
 
+    /** HTTPモードで始めたか. */
+    private volatile boolean httpMode;
+
     ConsoleReporter(MinecraftServer minecraft) {
         this.minecraft = minecraft;
     }
@@ -28,12 +31,26 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
+    /** 待ち受けているアドレスと, 利用者が用意するトンネルを知らせる. */
+    @Override
+    public void onHttpModeStarted(InetSocketAddress listening) {
+        httpMode = true;
+        if (!isStopping()) {
+            LOGGER.info(
+                    "[ServerUnneedGlobalIP] HTTPモードで http://{}:{} を待ち受けています."
+                            + " Cloudflare Tunnelやngrokなどでこのアドレスをhttpsとして公開し,"
+                            + " 公開したホスト名 (ポートは付けない) をプレイヤーに伝えてください",
+                    listening.getAddress().getHostAddress(),
+                    listening.getPort());
+        }
+    }
+
     /** 自動でやり直すことを知らせる. */
     @Override
     public void onServerInfoFailed(Exception cause) {
         if (!isStopping()) {
             LOGGER.warn(
-                    "[ServerUnneedGlobalIP] サーバの情報をNtfyに送り直せませんでした. 自動でやり直します."
+                    "[ServerUnneedGlobalIP] サーバの情報を更新できませんでした. 自動でやり直します."
                             + " 続くときはインターネット接続を確かめてください. 理由: {}",
                     reasonOf(cause));
         }
@@ -53,7 +70,9 @@ final class ConsoleReporter implements SugServerListener {
     /** プレイヤーが参加できるようになったことを知らせる. */
     void reportStarted() {
         if (!isStopping()) {
-            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーは上のサーバアドレスで参加できます");
+            LOGGER.info(
+                    "[ServerUnneedGlobalIP] 準備ができました. プレイヤーは{}で参加できます",
+                    httpMode ? "トンネルのホスト名" : "上のサーバアドレス");
         }
     }
 
@@ -76,7 +95,7 @@ final class ConsoleReporter implements SugServerListener {
     /** 理由と対処を1つのログにまとめる. */
     private static void logStartFailure(String reason, String advice) {
         LOGGER.error(
-                "[ServerUnneedGlobalIP] 開始できなかったため, プレイヤーは.sugのアドレスで参加できません."
+                "[ServerUnneedGlobalIP] 開始できなかったため, プレイヤーはこのModを通して参加できません."
                         + " Minecraftのサーバはこのまま動きます\n  理由: {}\n  対処: {}. その後, サーバを起動し直してください",
                 reason,
                 advice);

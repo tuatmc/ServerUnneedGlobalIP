@@ -119,7 +119,7 @@ public final class ConfigItem<T> {
                     ConfigType.SERVER,
                     String.class,
                     "Ntfy",
-                    "Ntfy または HTTP (大文字小文字を区別する). 現在HTTPは未対応で, 選ぶとエラーになる");
+                    "Ntfy または HTTP (大文字小文字を区別する). HTTPはHTTP_PORTで待ち受け, 利用者が用意したトンネルでhttpsとして公開する");
 
     /** 全項目. */
     private static final List<ConfigItem<?>> ALL =

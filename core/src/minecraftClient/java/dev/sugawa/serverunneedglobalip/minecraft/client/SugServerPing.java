@@ -5,36 +5,55 @@ import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import java.io.IOException;
+import java.net.UnknownHostException;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 
-/** サーバ一覧の{@code .sug}の項目に, 取得した情報を入れる. */
+/** サーバ一覧の{@code .sug}とHTTPモードのサーバの項目に, 取得した情報を入れる. */
 public final class SugServerPing {
     private SugServerPing() {}
 
     /**
-     * {@code .sug}なら, 問い合わせて表示するまでブロックし, trueを返す. それ以外は何もしない.
+     * このModが扱うなら, 問い合わせて表示するまでブロックし, trueを返す. 通常のサーバは何もしない.
      *
-     * <p>サーバの情報を取得できなければ, バニラに×印を出させる例外を投げる.
+     * <p>{@code .sug}でサーバの情報を取得できなければ, バニラに×印を出させる例外を投げる. HTTPモードのサーバでありうるアドレスは,
+     * normalPingで通常の問い合わせも行い, どちらでもなければバニラと同じ例外を投げる.
+     *
+     * @param normalPing 同じ引数でバニラの問い合わせを行う処理. 中ではこのメソッドはfalseを返す
      */
-    public static boolean pingIfSug(ServerData data, Runnable onPongResponse) {
+    public static boolean pingIfSug(ServerData data, Runnable onPongResponse, NormalPing normalPing)
+            throws UnknownHostException {
         String host = ServerAddress.parseString(data.ip).getHost();
-        if (!SugClient.isSugAddress(host)) {
+        if (SugClient.isSugAddress(host)) {
+            ping(data, host);
+            onPongResponse.run();
+            return true;
+        }
+        if (HttpModePing.isNormalPing() || !SugClient.mayBeHttpServer(data.ip)) {
             return false;
         }
-        ping(data, host);
-        onPongResponse.run();
+        HttpModePing.ping(data, host, onPongResponse, normalPing);
         return true;
+    }
+
+    /** このModで接続するサーバか. 通常のサーバと分かっているものはfalse. */
+    public static boolean isSugServer(String host) {
+        return SugClient.isSugAddress(host) || HttpModeServers.contains(host);
     }
 
     /** 取得した情報を項目に入れる. */
     private static void ping(ServerData data, String host) {
         data.motd = Component.translatable("multiplayer.status.pinging");
         data.playerList = List.of();
-        ListedServer server = list(data, host);
+        show(data, host, list(data, host));
+    }
+
+    /** 取得した情報を, Ntfyモードと同じ形で項目に入れる. */
+    static void show(ServerData data, String host, ListedServer server) {
+        data.playerList = List.of();
         data.motd = Component.literal(server.info().motd());
         showVersion(data, server.info().version());
         server.natFailure()
@@ -57,7 +76,10 @@ public final class SugServerPing {
         } catch (SugException | IOException | RuntimeException e) {
             ConnectionFailure.log(host, e);
             data.playerList =
-                    List.of(ConnectionFailure.describe(e).copy().withStyle(ChatFormatting.RED));
+                    List.of(
+                            ConnectionFailure.describe(host, e)
+                                    .copy()
+                                    .withStyle(ChatFormatting.RED));
             throw new IllegalStateException("サーバの情報を取得できませんでした", e);
         }
     }
@@ -85,7 +107,7 @@ public final class SugServerPing {
                 Component.translatable("serverunneedglobalip.status.nat_failed")
                         .withStyle(ChatFormatting.RED);
         data.playerList =
-                ConnectionFailure.describe(cause)
+                ConnectionFailure.describe(host, cause)
                         .getString()
                         .lines()
                         .<Component>map(Component::literal)

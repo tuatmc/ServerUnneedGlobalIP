@@ -20,7 +20,7 @@ final class ServerListing {
     /** NATチェックの結果は全サーバで共用する. */
     private static final String NAT_KEY = "nat";
 
-    /** トピックごとのserverinfo. */
+    /** サーバごとのserverinfo. */
     private final RecentResults<String, ServerInfo> infos;
 
     /** NATチェックの結果. */
@@ -33,9 +33,9 @@ final class ServerListing {
 
     /** 両方の終わりを待つ. serverinfoに失敗したら, NATチェックを待たずに例外を投げる. */
     ListedServer list(
-            String topic, Callable<ServerInfo> fetchInfo, Callable<InetSocketAddress> checkNat)
+            String server, Callable<ServerInfo> fetchInfo, Callable<InetSocketAddress> checkNat)
             throws SugException, IOException {
-        Future<ServerInfo> info = infos.get(topic, fetchInfo);
+        Future<ServerInfo> info = infos.get(server, fetchInfo);
         Future<InetSocketAddress> nat = natChecks.get(NAT_KEY, checkNat);
         try {
             return new ListedServer(resultOf(info), failureOf(nat));
