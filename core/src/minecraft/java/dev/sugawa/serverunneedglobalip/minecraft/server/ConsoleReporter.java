@@ -31,6 +31,17 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
+    /** 次の起動でアドレスが変わることを知らせる. */
+    @Override
+    public void onTopicSaveFailed(Exception cause) {
+        if (!isStopping()) {
+            LOGGER.warn(
+                    "[ServerUnneedGlobalIP] 作ったTOPICを設定ファイルに書けませんでした."
+                            + " このまま続けますが, 次の起動でサーバアドレスが変わります. 理由: {}",
+                    reasonOf(cause));
+        }
+    }
+
     /** 待ち受けているアドレスと, 利用者が用意するトンネルを知らせる. */
     @Override
     public void onHttpModeStarted(InetSocketAddress listening) {

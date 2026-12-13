@@ -20,6 +20,7 @@ import java.net.Socket;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -88,6 +89,7 @@ class HttpModeTest {
         }
         assertEquals(List.of(), ntfy.bodies("serverinfo"));
         assertEquals(List.of(), List.copyOf(listener.addresses));
+        assertEquals(Map.of(), config.saved);
         assertEquals(List.of(), List.copyOf(listener.failedClients));
         assertThreadsEnd();
     }

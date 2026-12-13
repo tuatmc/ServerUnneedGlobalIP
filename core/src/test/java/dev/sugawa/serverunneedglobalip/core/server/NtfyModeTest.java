@@ -199,10 +199,12 @@ class NtfyModeTest {
     }
 
     @Test
-    void releasesEverythingWhenNtfyRejectsGeneratedTopic() throws Exception {
+    void savesGeneratedTopicAndReleasesEverythingWhenNtfyRejectsIt() throws Exception {
         config.with(ConfigItem.TOPIC, "");
         assertThrows(SignalingException.class, server(() -> "")::start);
-        assertTrue(listener.addresses.take().matches("[a-z0-9]{12}\\.sug"));
+        String address = listener.addresses.take();
+        assertTrue(address.matches("[a-z0-9]{12}\\.sug"));
+        assertEquals(address, config.saved.get(ConfigItem.TOPIC) + ".sug");
     }
 
     @Test

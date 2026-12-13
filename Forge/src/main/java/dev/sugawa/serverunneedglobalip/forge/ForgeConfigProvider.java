@@ -59,9 +59,22 @@ public final class ForgeConfigProvider implements ConfigProvider {
         return (T) values.get(item);
     }
 
+    /**
+     * 項目の値を, 項目の種類のファイルに書く.
+     *
+     * @param item 項目
+     * @param value 書く値
+     * @param <T> ファイル上の型
+     * @throws SugException tomlとして読めないか, 書けないとき
+     */
+    @Override
+    public <T> void save(ConfigItem<T> item, T value) throws SugException {
+        ForgeConfigFile.save(fileOf(item.type()), item.name(), value);
+    }
+
     /** 1つのファイルを読み, 値を取り出す. */
     private void read(ConfigType type) throws SugException {
-        Path file = FMLPaths.CONFIGDIR.get().resolve(fileName(type));
+        Path file = fileOf(type);
         Map<ConfigItem<?>, ForgeConfigSpec.ConfigValue<?>> defined = new HashMap<>();
         ForgeConfigSpec spec = define(type, defined);
         try (CommentedFileConfig config = ForgeConfigFile.read(file)) {
@@ -85,6 +98,11 @@ public final class ForgeConfigProvider implements ConfigProvider {
             ForgeConfigSpec.Builder builder, ConfigItem<?> item) {
         return builder.comment(COMMENT_PREFIX + item.description())
                 .define(item.name(), item.defaultValue(), Objects::nonNull);
+    }
+
+    /** configディレクトリにある種類のファイルを返す. */
+    private static Path fileOf(ConfigType type) {
+        return FMLPaths.CONFIGDIR.get().resolve(fileName(type));
     }
 
     /** Fabric版, NeoForge版と同じファイル名を返す. */

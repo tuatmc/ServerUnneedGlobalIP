@@ -19,6 +19,9 @@ final class ForgeConfigFile {
     /** 警告の出力先. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ForgeConfigFile.class);
 
+    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 値を書くときは上書きする. */
+    private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
+
     private ForgeConfigFile() {}
 
     /**
@@ -29,13 +32,23 @@ final class ForgeConfigFile {
      * @throws SugException tomlとして読めないとき
      */
     static CommentedFileConfig read(Path file) throws SugException {
-        CommentedFileConfig config = open(file);
-        try {
-            config.load();
-            return config;
-        } catch (ParsingException | WritingException e) {
-            config.close();
-            throw new SugException(file + "をtoml (BOMなしのUTF-8) として読めません: " + reasonOf(e), e);
+        return load(open(file, WritingMode.REPLACE_ATOMIC));
+    }
+
+    /**
+     * ファイルを読み直し, 項目の値を書く. 他の項目, コメント, 順番, 権限は残す.
+     *
+     * @param file tomlファイル
+     * @param name 項目名
+     * @param value 書く値
+     * @throws SugException tomlとして読めないか, 書けないとき
+     */
+    static void save(Path file, String name, Object value) throws SugException {
+        try (CommentedFileConfig config = load(open(file, KEEP_PERMISSIONS))) {
+            config.set(name, value);
+            config.save();
+        } catch (WritingException e) {
+            throw new SugException(file + "に書き込めません: " + reasonOf(e), e);
         }
     }
 
@@ -56,12 +69,24 @@ final class ForgeConfigFile {
         }
     }
 
+    /** ファイルを読む. 読めなければ閉じる. */
+    private static CommentedFileConfig load(CommentedFileConfig config) throws SugException {
+        try {
+            config.load();
+            return config;
+        } catch (ParsingException | WritingException e) {
+            config.close();
+            throw new SugException(
+                    config.getNioPath() + "をtoml (BOMなしのUTF-8) として読めません: " + reasonOf(e), e);
+        }
+    }
+
     /** Forgeの標準と同じ形式で, 監視と自動保存をしないConfigを作る. */
-    private static CommentedFileConfig open(Path file) {
+    private static CommentedFileConfig open(Path file, WritingMode mode) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()
                 .preserveInsertionOrder()
-                .writingMode(WritingMode.REPLACE_ATOMIC)
+                .writingMode(mode)
                 .onFileNotFound(FileNotFoundAction.READ_NOTHING)
                 .build();
     }

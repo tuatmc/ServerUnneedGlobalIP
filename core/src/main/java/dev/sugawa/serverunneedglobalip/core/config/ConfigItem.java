@@ -67,14 +67,14 @@ public final class ConfigItem<T> {
                     "100ms",
                     "DATAを受信してからACKパケットを送るまでの待ち時間. 1以上の整数と単位 (ms, s, m, h). 例: 100ms");
 
-    /** Ntfyのトピック.空のときはランダムに生成する. */
+    /** Ntfyのトピック.空のときはランダムに生成して書く. */
     public static final ConfigItem<String> TOPIC =
             new ConfigItem<>(
                     "TOPIC",
                     ConfigType.SERVER,
                     String.class,
                     "",
-                    "Ntfyのトピック. 最大43文字. 使える文字は半角英数字, _, -. 空のときは12文字の小文字英数字をランダムに生成する");
+                    "Ntfyのトピック. 最大43文字. 使える文字は半角英数字, _, -. Ntfyモードで空のときは12文字の小文字英数字をランダムに生成し, ここに書く");
 
     /** サーバのLANのIPアドレス.空のときは自動で取得する. */
     public static final ConfigItem<String> SERVER_IP =
