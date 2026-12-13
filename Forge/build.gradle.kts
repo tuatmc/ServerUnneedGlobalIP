@@ -43,6 +43,8 @@ fun Project.registerRuns() {
         register("client")
         register("server") { args("--nogui") }
     }
+    // サーバのコンソールでコマンドを入力できるようにする
+    tasks.withType<JavaExec>().configureEach { standardInput = System.`in` }
 }
 
 /** 配布用のjarでは, Mixinがマニフェストから設定を見つける. 開発時は上の起動引数で渡す. */
@@ -62,8 +64,19 @@ fun Project.fillModsToml() {
             )
         inputs.properties(properties)
         filesMatching("META-INF/mods.toml") { expand(properties) }
-        // ForgeのMixinは, 版の指定が無いとエラーを出す. 共有のファイルは他のランタイムのjarに入るので変えない
-        filesMatching("*.mixins.json") { filter { it.replace("\"required\": true,", "\"required\": true, \"minVersion\": \"0.8\",") } }
+        addMixinMinVersion()
+    }
+}
+
+/** ForgeのMixinは, 版の指定が無いとエラーを出す. 共有のファイルは他のランタイムのjarに入るので変えない. */
+fun ProcessResources.addMixinMinVersion() {
+    val anchor = "\"required\": true,"
+    filesMatching("*.mixins.json") { filter { it.replace(anchor, "$anchor \"minVersion\": \"0.8\",") } }
+    doLast {
+        val output = (this as ProcessResources).destinationDir
+        output.listFiles { file -> file.name.endsWith(".mixins.json") }!!.forEach {
+            check("\"minVersion\"" in it.readText()) { "${it.name}にminVersionを足せません. $anchor が無い" }
+        }
     }
 }
 
