@@ -235,7 +235,7 @@ flowchart TB
 - 概要
   - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedglobalip-<TOPIC>` でserverinfoを取得する
     - キャッシュにserverinfoが複数ある場合は最新のものを使う
-    - Ntfyモードではサーバアイコンを送らない.一度参加したサーバは,Minecraftが保存したアイコンが出る
+    - サーバアイコンは送らない (HTTPモードも同じ).一度参加したサーバは,Minecraftが保存したアイコンが出る
     - serverinfoを取得できないときは,MOTDの位置に理由を赤い文で表示する
     - NATチェックの失敗は,人数欄に赤い文で表示する
     - 一覧のserverinfoの取得とNATチェックの結果は,処理が終わってから10秒間,失敗も含めて使い回す
@@ -349,7 +349,34 @@ sequenceDiagram
 ```
 
 - HTTPモード
-  - 通常のMinecraftの接続と`GET /serverinfo`を同時に試し,通常の接続ができずHTTPが成功したときsugのサーバと判定する
+  - サーバは`127.0.0.1:HTTP_PORT`でHTTPを待ち受ける.利用者がCloudflare Tunnelやngrokなどのトンネルで,このアドレスをhttpsとして公開する
+    - Ntfyには何も送らない.`TOPIC`は使わない
+    - 起動時は`<TOPIC>.sug`の代わりに,待ち受けているアドレスと,トンネルで公開したホスト名をプレイヤーに伝えるよう案内する文をコンソールに出す
+  - Playerが入れるサーバアドレスは,トンネルが公開するホスト名 (ポートは付けない)
+    - クライアントは`https://<ホスト名>/` (443番ポート) に問い合わせる.証明書は通常のhttpsと同じく検証する.リダイレクトはたどらない
+    - `_minecraft._tcp`のSRVレコードは通常の接続だけに使い,HTTPの宛先には使わない
+  - サーバ一覧では,ポートの無いホスト名 (IPアドレスと`.sug`を除く) だけ,通常の接続ができなかったときにHTTPを試す
+    - 通常の接続 (`_minecraft._tcp`含む) を先に始める.5秒以内に接続できれば通常のサーバとして扱い,HTTPは送らない
+    - 接続できなかったか,5秒を過ぎても接続中なら`GET /serverinfo`を送る.成功すればsugのサーバと推定し,失敗すれば通常の接続の結果をそのまま表示する
+    - 名前を解決できないアドレスには送らない
+    - 表示はNtfyモードと同じ (MOTD,バージョン,人数は`???`,アイコンは送らない).結果は10秒間使い回す
+  - 接続では,サーバ一覧でsugのサーバと推定したホストだけをこのModで接続する.それ以外は通常の接続
+  - `GET /serverinfo`: `200`でNtfyモードと同じJSONを返す (4095バイト以下)
+  - `POST /connect`: 本文は`{"client_ip":"<client_ip>","client_port":"<client_port>"}`で,値は接続ごとのNATチェック (STUN) の結果.応答は`200`で`{"server_ip":"<server_ip>","server_port":"<server_port>"}`
+    - サーバはSTUNでグローバルのアドレスを調べてから返す.`CHECK_TIMEOUT`+5秒以内に返せなければ`503`
+    - クライアントは`CHECK_TIMEOUT`+10秒待つ.`GET /serverinfo`は10秒待つ.応答の本文は64KiBまで読む
+  - 本文はどれもUTF-8のJSON.エラーの本文は`{"error":"<理由>"}`
+  - トンネルを通るので,送信元のIPは使えない.`POST /connect`は送信元を区別せず,続けて16件,その後は5秒に1件まで受け付ける (ntfy.shの間隔と同じ)
+
+| ステータス | 意味 |
+| --- | --- |
+| `200` | 成功 |
+| `400` | `POST /connect`の本文を読めない |
+| `404` | 無いパス |
+| `405` | メソッドが違う |
+| `413` | 本文が1024バイトを超えた |
+| `429` | 受け付けの制限に達した (`Retry-After`を付ける) か,接続の確立中の要求が16件を超えた |
+| `503` | サーバがアドレスを返せなかった |
 
 ```mermaid
 sequenceDiagram
@@ -369,15 +396,15 @@ sequenceDiagram
     STUN1 -->> Server: STUN応答
     STUN2 -->> Server: STUN応答
     alt NATチェック成功
-        Server ->> ServerConsole: `Turn on HTTP mode`を表示
+        Server ->> ServerConsole: 待ち受けのアドレスとトンネルの案内を表示
     else NATチェック失敗
         Server ->> ServerConsole: エラー表示
     end
-    Server ->> HTTP_Relay: `localhost:HTTP_PORT`でHTTP待機
+    Server ->> HTTP_Relay: `127.0.0.1:HTTP_PORT`でHTTP待機
 
     Note over Player, ServerConsole: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
-    Note left of Client: 通常の接続(`_minecraft._tcp`含む)と<br>`GET /serverinfo`を同時に試し,<br>通常の接続ができず<br>HTTPが成功したとき<br>sugのサーバと推定
+    Note left of Client: 通常の接続(`_minecraft._tcp`含む)を先に試し,<br>5秒以内に接続できなければ<br>`GET /serverinfo`も試し,<br>HTTPが成功したとき<br>sugのサーバと推定
     par serverinfo取得とNATチェック 
         Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
         HTTP_Relay -->> Server: HTTPでserverinfoを要求
@@ -387,7 +414,7 @@ sequenceDiagram
     end
     STUN1 -->> Client: STUN応答
     STUN2 -->> Client: STUN応答
-    Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK <serverinfoのJSONにiconを足したもの>`)
+    Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK <serverinfoのJSON>`)
     HTTP_Relay -->> Client: HTTPでserverinfoを返す
 
     Note over Player, Server: サーバに接続
@@ -428,13 +455,18 @@ sequenceDiagram
 - IPv4のみ対応する
   - IPv6は今後の機能
 - シンメトリックNATやUDPが通らない回線は非対応 (エラーにする)
-- Ntfyモードではサーバアイコンを送らない (一度参加したサーバは,Minecraftが保存したアイコンが出る)
+- サーバアイコンは送らない (一度参加したサーバは,Minecraftが保存したアイコンが出る)
   - 初めてのサーバのアイコン表示は今後の機能
 - 専用サーバだけに対応する
   - LANに公開したシングルプレイは非対応
 - `server.properties`の`server-ip`を,未設定 (全アドレス) と`127.0.0.1`以外にしたサーバは非対応
 - Ntfyモードではトピックを知っている人にサーバとクライアントのグローバルIPが見える
-  - 避けたい場合はHTTPモードを使う
+  - 避けたい場合はHTTPモードを使う.HTTPモードでは,ホスト名を知っている人にはサーバのグローバルIPだけが見え,クライアントのアドレスはサーバにだけ送られる
+- HTTPモードのサーバには,サーバ一覧から参加する
+  - 一覧でsugのサーバと推定していないホストへの直接接続,`--quickPlayMultiplayer`,転送は,通常の接続になる
+  - トンネルが通常の接続 (25565番ポート) に応答しないと,一覧に出るまで5秒かかる
+  - 通常のサーバに5秒以内に接続できないとき (止まっているときなど) は,ポートの無いホスト名なら,そのホストの443番ポートに`GET /serverinfo`を1回送る
+- HTTPモードのサーバは,トンネルを通る`POST /connect`を送信元で区別できない.第三者が送り続けると,制限によって他のプレイヤーも参加できなくなることがある
 - Ntfyの送信数の制限に達した場合はエラーにする
 - WAN側に届いた新しいパケットを落とさないNAT (ファイアウォールの無いLinuxのルータなど) の後ろのクライアントは参加できない
   - サーバのHELLOパケットが先に届くと,NATがクライアントに別のポートを割り当てるため
@@ -613,8 +645,8 @@ sequenceDiagram
 | `ACK_DELAY` | `100ms` | `COMMON` | DATAを受信してからACKパケットを送るまでの待ち時間 |
 | `TOPIC` | `""` | `SERVER` | Ntfyのトピック.最大43文字.空のときは12文字の小文字英数字をランダムに生成する |
 | `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
-| `SERVERINFO_INTERVAL` | `10h` | `SERVER` | serverinfoを再送する間隔.Ntfyのキャッシュ(12時間)より短くする |
+| `SERVERINFO_INTERVAL` | `10h` | `SERVER` | serverinfoを再送する間隔.Ntfyのキャッシュ(12時間)より短くする.HTTPモードでは返すserverinfoを更新する間隔 |
 | `SUG_PORT` | `8080` | `SERVER` | UDP hole punchingに使うUDPのポート |
-| `HTTP_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート |
-| `Mode` | `Ntfy` | `SERVER` | NtfyモードかHTTPモードかを切り替える(`Ntfy`/`HTTP`) |
+| `HTTP_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受ける`127.0.0.1`のTCPのポート |
+| `Mode` | `Ntfy` | `SERVER` | NtfyモードかHTTPモードかを切り替える(`Ntfy`/`HTTP`).大文字小文字を区別する |
 
