@@ -68,7 +68,8 @@ class HttpModeTest {
                                 () -> "motd",
                                 VERSION,
                                 listener,
-                                ntfy.uri())) {
+                                ntfy.uri(),
+                                client -> true)) {
             translation = nat::translate;
             server.start();
             InetSocketAddress listening = listener.httpListening.take();

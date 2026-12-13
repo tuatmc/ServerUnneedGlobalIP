@@ -223,7 +223,14 @@ class NtfyModeTest {
     }
 
     private SugServer server(Supplier<String> motd) {
-        return new SugServer(config, minecraft.getLocalPort(), motd, VERSION, listener, ntfy.uri());
+        return new SugServer(
+                config,
+                minecraft.getLocalPort(),
+                motd,
+                VERSION,
+                listener,
+                ntfy.uri(),
+                client -> true);
     }
 
     /** tryの途中で閉じる. */

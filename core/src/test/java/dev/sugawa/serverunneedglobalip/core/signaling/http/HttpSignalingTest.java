@@ -45,7 +45,7 @@ class HttpSignalingTest {
                     0,
                     TIMEOUT,
                     new RequestRateLimit(2, Duration.ofSeconds(5), now::get),
-                    new HandlerThreads(1, 4, Duration.ofMillis(300)));
+                    new HandlerThreads(1, 4, Duration.ofSeconds(1)));
     private final HttpClient http = HttpClient.newHttpClient();
     private final BlockingQueue<Consumer<ConnectRequest>> behaviors = new LinkedBlockingQueue<>();
     private HttpClientSignaling client;
@@ -101,7 +101,7 @@ class HttpSignalingTest {
                                     .getBytes());
             assertEquals(INFO, client.fetchServerInfo());
         }
-        behaviors.add(request -> respondAfter(request, Duration.ofMillis(500)));
+        behaviors.add(request -> respondAfter(request, Duration.ofMillis(1200)));
         assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
     }
 
