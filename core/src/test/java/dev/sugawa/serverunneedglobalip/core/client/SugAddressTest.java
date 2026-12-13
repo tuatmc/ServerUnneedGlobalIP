@@ -23,4 +23,25 @@ class SugAddressTest {
             assertThrows(InvalidSugAddressException.class, () -> SugAddress.topic(host));
         }
     }
+
+    @Test
+    void triesHttpOnlyForHostNamesWithoutPort() {
+        for (String address : List.of("abc.trycloudflare.com", "x-1.ngrok-free.app", "a.b.")) {
+            assertTrue(SugClient.mayBeHttpServer(address), address);
+        }
+        for (String address :
+                List.of(
+                        "example.com:25565",
+                        "203.0.113.1",
+                        "localhost",
+                        "topic.sug",
+                        "[::1]",
+                        "a..b",
+                        "-a.com",
+                        "a.com/x",
+                        "user@a.com",
+                        "")) {
+            assertFalse(SugClient.mayBeHttpServer(address), address);
+        }
+    }
 }

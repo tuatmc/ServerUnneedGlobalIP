@@ -8,6 +8,8 @@
   "serverunneedglobalip.error.server_not_found": "サーバーの情報が見つかりませんでした。\nアドレスが正しいか、サーバーが起動中か確認してください。",
   "serverunneedglobalip.error.no_response": "サーバーから応答がありませんでした。\nサーバーが起動中か確認して、もう一度試してください。",
   "serverunneedglobalip.error.signaling": "Ntfyから正しい情報を得られませんでした。\nインターネット接続を確認して、もう一度試してください。",
+  "serverunneedglobalip.error.http_limit": "サーバーへの参加の要求が多すぎます。\n時間をおいて試してください。",
+  "serverunneedglobalip.error.http": "HTTPSでサーバーから正しい情報を得られませんでした。\nサーバーとトンネルが動いているか確認してください。",
   "serverunneedglobalip.error.invalid_address": "アドレスの形式が正しくありません。入力を確認してください。\n「.sug」の前は、英数字と-と_で43文字までです。",
   "serverunneedglobalip.error.config": "設定ファイルの値が正しくありません。\n%s",
   "serverunneedglobalip.error.unexpected": "予期しないエラーが起きました。\n詳しくはログを確認してください。"

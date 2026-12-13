@@ -41,7 +41,6 @@ class ConfigManagerTest {
     @CsvSource({
         "TOPIC,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "TOPIC,bad topic",
-        "Mode,HTTP",
         "Mode,other",
         "SERVER_IP,300.1.1.1",
         "SERVERINFO_INTERVAL,12h",

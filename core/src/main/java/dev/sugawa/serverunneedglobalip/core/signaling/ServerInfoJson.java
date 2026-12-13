@@ -1,20 +1,17 @@
-package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
+package dev.sugawa.serverunneedglobalip.core.signaling;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
-import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
-import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** serverinfoの本文の変換. */
-final class ServerInfoJson {
-    /** 本文の上限. 4096バイト以上は添付ファイルに変わる. */
-    static final int MAX_BYTES = 4095;
+public final class ServerInfoJson {
+    /** 本文の上限. Ntfyでは4096バイト以上が添付ファイルに変わる. HTTPモードも同じ表示にするため共通にする. */
+    public static final int MAX_BYTES = 4095;
 
     /** 装飾コードの先頭の文字. */
     private static final char FORMATTING_PREFIX = '§';
@@ -25,7 +22,7 @@ final class ServerInfoJson {
     private ServerInfoJson() {}
 
     /** 本文にする. 上限を超えるときはMOTDの末尾を削る. */
-    static String encode(ServerInfo info) throws SignalingException {
+    public static String encode(ServerInfo info) throws SignalingException {
         String json = toJson(info, info.motd());
         if (fits(json)) {
             return json;
@@ -34,12 +31,12 @@ final class ServerInfoJson {
         if (!fits(shortened)) {
             throw new SignalingException("serverinfoが" + MAX_BYTES + "バイトに収まりません");
         }
-        LOGGER.warn("MOTDが長いため, 末尾を削ってNtfyに送ります");
+        LOGGER.warn("MOTDが長いため, 末尾を削って送ります");
         return shortened;
     }
 
     /** 本文を読む. */
-    static ServerInfo decode(String body) throws SignalingException {
+    public static ServerInfo decode(String body) throws SignalingException {
         try {
             JsonObject json = JsonParser.parseString(body).getAsJsonObject();
             return new ServerInfo(

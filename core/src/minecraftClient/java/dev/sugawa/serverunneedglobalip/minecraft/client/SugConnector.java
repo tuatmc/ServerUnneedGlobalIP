@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** {@code .sug}のサーバへの1回の接続. 中断した後は, 結果が出ても接続もエラーの表示もしない. */
+/** このModで接続するサーバへの1回の接続. 中断した後は, 結果が出ても接続もエラーの表示もしない. */
 public final class SugConnector {
     /** ロガー. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SugConnector.class);
@@ -87,7 +87,7 @@ public final class SugConnector {
     /** 失敗を知らせる. */
     private void fail(Exception cause) {
         if (runUnlessCancelled(() -> ConnectionFailure.log(host, cause))) {
-            Component reason = ConnectionFailure.describe(cause);
+            Component reason = ConnectionFailure.describe(host, cause);
             renderThread.execute(() -> runUnlessCancelled(() -> onFailed.accept(reason)));
         }
     }

@@ -1,13 +1,10 @@
-package dev.sugawa.serverunneedglobalip.core.signaling.ntfy;
+package dev.sugawa.serverunneedglobalip.core.signaling;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
-import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
-import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;

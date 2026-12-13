@@ -93,6 +93,29 @@ class ServerListingTest {
         assertEquals(1, checks.get());
     }
 
+    @Test
+    void checksNatOnlyAfterServerInfoForHttpMode() throws Exception {
+        Callable<InetSocketAddress> check =
+                () -> {
+                    checks.incrementAndGet();
+                    return GLOBAL;
+                };
+        assertThrows(
+                SignalingException.class,
+                () ->
+                        listing.listAfterInfo(
+                                "a",
+                                () -> {
+                                    throw new SignalingException("test");
+                                },
+                                check));
+        assertEquals(0, checks.get());
+        assertEquals(
+                new ListedServer(INFO, Optional.empty()),
+                listing.listAfterInfo("b", () -> INFO, check));
+        assertEquals(1, checks.get());
+    }
+
     private Exception failureOf(
             String topic, Callable<ServerInfo> fetch, Callable<InetSocketAddress> check) {
         return assertThrows(SignalingException.class, () -> listing.list(topic, fetch, check));

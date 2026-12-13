@@ -1,6 +1,5 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client.mixin;
 
-import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.minecraft.client.SugServerPing;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
@@ -13,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** {@code .sug}の項目から測っていないpingを消し, 失敗の理由を出す. */
+/** このModで接続する項目から測っていないpingを消し, 失敗の理由を出す. */
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 abstract class OnlineServerEntryMixin {
     /** 表示するサーバ. */
@@ -25,7 +24,7 @@ abstract class OnlineServerEntryMixin {
     /** 問い合わせに成功したときのpingを消す. 他の状態のアイコンは残す. */
     @Inject(method = "refreshStatus", at = @At("TAIL"))
     private void showSugStatus(CallbackInfo info) {
-        if (!SugClient.isSugAddress(ServerAddress.parseString(serverData.ip).getHost())) {
+        if (!SugServerPing.isSugServer(ServerAddress.parseString(serverData.ip).getHost())) {
             return;
         }
         SugServerPing.showFailure(serverData);
