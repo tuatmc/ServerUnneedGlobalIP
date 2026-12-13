@@ -41,21 +41,21 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 
 ### サーバを建てる人
 
-1. Modを入れたサーバを1回起動して止めます.`config` フォルダに設定ファイルができます
-2. `config/serverunneedglobalip-server.toml` の `TOPIC` に,推測されにくい文字列を書きます (下の「`TOPIC` を秘密にする」を参照)
-   - 使える文字は半角英数字,`_`,`-` で,43文字までです
-   - 例: Linuxなら `openssl rand -hex 16` で32文字の文字列を作れます
-3. サーバを起動します
-4. コンソールに次の行が出たら準備ができています
+1. Modを入れたサーバを起動します
+2. コンソールに次の行が出たら準備ができています
 
 ```
 [ServerUnneedGlobalIP] サーバアドレス: <TOPIC>.sug
 [ServerUnneedGlobalIP] 準備ができました. プレイヤーは上のサーバアドレスで参加できます
 ```
 
-5. `<TOPIC>.sug` を,参加するプレイヤーにだけ伝えます
+3. `<TOPIC>.sug` を,参加するプレイヤーにだけ伝えます
 
-- `TOPIC` が空のままだと,起動のたびにランダムな12文字が作られ,アドレスが変わります
+- `TOPIC` が空のときは,ランダムな12文字を作って `config/serverunneedglobalip-server.toml` の `TOPIC` に書きます.次の起動からも同じアドレスになります
+  - 書けなかったときは,コンソールに警告を出して,作った `TOPIC` で始めます.この場合は次の起動でアドレスが変わります
+- 好きな文字列にするときやアドレスを変えるときは,`TOPIC` を書き換えて起動し直します (下の「`TOPIC` を秘密にする」を参照)
+  - 使える文字は半角英数字,`_`,`-` で,43文字までです
+  - 例: Linuxなら `openssl rand -hex 16` で32文字の文字列を作れます
 - `server.properties` の `server-ip` は,空か `127.0.0.1` にしてください.それ以外では始まりません
 
 ### 参加する人
@@ -139,7 +139,7 @@ ngrok http http://127.0.0.1:8080
 
 | 名前 | ファイル | 標準の値 | 説明 |
 | --- | --- | --- | --- |
-| `TOPIC` | server | `""` | Ntfyのトピック.アドレスは `<TOPIC>.sug` になる.空のときは起動のたびにランダムに作る |
+| `TOPIC` | server | `""` | Ntfyのトピック.アドレスは `<TOPIC>.sug` になる.空のときはランダムに作って書く |
 | `Mode` | server | `Ntfy` | `Ntfy` か `HTTP` |
 | `HTTP_PORT` | server | `8080` | HTTPモードで待ち受ける `127.0.0.1` のTCPのポート |
 | `SUG_PORT` | server | `8080` | UDP hole punchingに使うUDPのポート.ルータでの開放は不要 |

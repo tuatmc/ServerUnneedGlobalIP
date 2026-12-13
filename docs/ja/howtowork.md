@@ -157,6 +157,8 @@ flowchart TB
       - 最大の長さが64文字なのでプレフィックスを考慮して最大43文字まで
     - 設定されていない場合はランダムな文字列を生成
       - urlなので12文字の小文字英数字
+      - 生成したトピックは設定ファイルの`TOPIC`に書き,次の起動からも同じアドレスにする
+      - 書けなければ警告を出し,生成したトピックで続ける.この場合は次の起動でアドレスが変わる
     - NtfyにMotd等のserverinfoとサーバのLANのIPとポートを送信
       - サーバアイコンは送らない (Ntfyのメッセージは4096バイトまでのため.今後の機能)
       - tagsで`serverinfo`をつける
@@ -183,7 +185,7 @@ flowchart TB
 flowchart TB
     A((開始)) --> B{TOPICが設定されているか}
     B -->|Yes| C[TOPICを使用] --> E[TOPICでserverinfoを通知]
-    B -->|No| D[ランダムな文字列を生成] --> E
+    B -->|No| D[ランダムな文字列を生成] --> G[設定ファイルのTOPICに書く] --> E
     E --> F[クライアントの通知を待つ]
     
 ```
@@ -659,7 +661,7 @@ sequenceDiagram
 | `HELLO_COUNT` | `3` | `COMMON` | HELLOパケットの送信回数 |
 | `RETRANSMIT_TIMEOUT` | `1s` | `COMMON` | 再送タイムアウト |
 | `ACK_DELAY` | `100ms` | `COMMON` | DATAを受信してからACKパケットを送るまでの待ち時間 |
-| `TOPIC` | `""` | `SERVER` | Ntfyのトピック.最大43文字.空のときは12文字の小文字英数字をランダムに生成する |
+| `TOPIC` | `""` | `SERVER` | Ntfyのトピック.最大43文字.Ntfyモードで空のときは12文字の小文字英数字をランダムに生成し,設定ファイルに書く |
 | `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
 | `SERVERINFO_INTERVAL` | `10h` | `SERVER` | serverinfoを再送する間隔.Ntfyのキャッシュ(12時間)より短くする.HTTPモードでは返すserverinfoを更新する間隔 |
 | `SUG_PORT` | `8080` | `SERVER` | UDP hole punchingに使うUDPのポート |

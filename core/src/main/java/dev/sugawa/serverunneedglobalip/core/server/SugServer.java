@@ -164,11 +164,22 @@ public final class SugServer implements Closeable {
 
     /** トピックを決めて知らせ, Ntfyとの通信を用意する. */
     private ServerSignaling openNtfy(ServerConfig server) throws IOException {
-        String topic = server.topic().isEmpty() ? TopicGenerator.generate() : server.topic();
+        String topic = server.topic().isEmpty() ? generateTopic() : server.topic();
         listener.onAddressDecided(topic + ADDRESS_SUFFIX);
         HttpClient http = HttpClient.newHttpClient();
         signaling.add(http::shutdownNow);
         return signaling.add(new NtfyServerSignaling(http, ntfyUri, topic));
+    }
+
+    /** トピックを作り, 次の起動でも同じアドレスになるよう設定ファイルに書く. 書けなくても作ったトピックで続ける. */
+    private String generateTopic() {
+        String topic = TopicGenerator.generate();
+        try {
+            config.saveTopic(topic);
+        } catch (SugException | RuntimeException e) {
+            listener.onTopicSaveFailed(e);
+        }
+        return topic;
     }
 
     /** HTTPの待ち受けを用意する. Ntfyとは通信しない. */

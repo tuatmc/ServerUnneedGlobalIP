@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.config;
 
+import dev.sugawa.serverunneedglobalip.core.SugException;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
@@ -20,6 +21,9 @@ public final class ConfigManager {
     /** HTTPモードの値. */
     private static final String MODE_HTTP = "HTTP";
 
+    /** 値の取得元と書き込み先. */
+    private final ConfigProvider provider;
+
     /** 値の取得元. */
     private final ConfigReader reader;
 
@@ -29,6 +33,7 @@ public final class ConfigManager {
      * @param provider ランタイムが渡すConfigProvider
      */
     public ConfigManager(ConfigProvider provider) {
+        this.provider = provider;
         this.reader = new ConfigReader(provider);
     }
 
@@ -63,6 +68,16 @@ public final class ConfigManager {
                 reader.port(ConfigItem.SUG_PORT),
                 reader.port(ConfigItem.HTTP_PORT),
                 mode());
+    }
+
+    /**
+     * トピックを設定ファイルに書く.
+     *
+     * @param topic 書くトピック
+     * @throws SugException 書けないとき
+     */
+    public void saveTopic(String topic) throws SugException {
+        provider.save(ConfigItem.TOPIC, topic);
     }
 
     /** 検証したトピックを返す. */

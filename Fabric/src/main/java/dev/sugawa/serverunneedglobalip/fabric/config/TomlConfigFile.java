@@ -8,6 +8,7 @@ import com.electronwill.nightconfig.core.io.ParsingException;
 import com.electronwill.nightconfig.core.io.WritingException;
 import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
+import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,10 +27,17 @@ final class TomlConfigFile {
     /** Night Configはコメントの先頭に空白を足さないので,読みやすいよう1つ付ける. */
     private static final String COMMENT_PREFIX = " ";
 
+    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 値を書くときは上書きする. */
+    private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
+
+    /** tomlファイル. */
+    private final Path file;
+
     /** 項目名から値への対応. */
     private final Map<String, Object> values;
 
-    private TomlConfigFile(Map<String, Object> values) {
+    private TomlConfigFile(Path file, Map<String, Object> values) {
+        this.file = file;
         this.values = values;
     }
 
@@ -42,12 +50,12 @@ final class TomlConfigFile {
      * @throws ConfigFileException ファイルを読めないとき.ファイルは書き換えない
      */
     static TomlConfigFile load(Path file, List<ConfigItem<?>> items) throws ConfigFileException {
-        try (CommentedFileConfig config = open(file)) {
+        try (CommentedFileConfig config = open(file, WritingMode.REPLACE_ATOMIC)) {
             read(config, file);
             if (addMissing(config, items)) {
                 write(config, file);
             }
-            return new TomlConfigFile(copyValues(config));
+            return new TomlConfigFile(file, copyValues(config));
         }
     }
 
@@ -61,6 +69,23 @@ final class TomlConfigFile {
         return values.get(name);
     }
 
+    /**
+     * ファイルを読み直し, 項目の値を書く. 他の項目, コメント, 順番, 権限は残す. 読み込み後の値は変えない.
+     *
+     * @param name 項目名
+     * @param value 書く値
+     * @throws SugException ファイルを読めないか, 書けないとき
+     */
+    void save(String name, Object value) throws SugException {
+        try (CommentedFileConfig config = open(file, KEEP_PERMISSIONS)) {
+            read(config, file);
+            config.set(name, value);
+            config.save();
+        } catch (WritingException e) {
+            throw new SugException(file + "に書き込めません: " + reasonOf(e), e);
+        }
+    }
+
     /** 項目名と値を取り出す. */
     private static Map<String, Object> copyValues(CommentedConfig config) {
         Map<String, Object> values = new HashMap<>();
@@ -71,11 +96,11 @@ final class TomlConfigFile {
     }
 
     /** 無いファイルを空として扱うConfigを作る. */
-    private static CommentedFileConfig open(Path file) {
+    private static CommentedFileConfig open(Path file, WritingMode mode) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()
                 .preserveInsertionOrder()
-                .writingMode(WritingMode.REPLACE_ATOMIC)
+                .writingMode(mode)
                 .onFileNotFound(FileNotFoundAction.READ_NOTHING)
                 .build();
     }

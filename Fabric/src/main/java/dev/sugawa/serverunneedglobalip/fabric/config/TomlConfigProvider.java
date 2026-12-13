@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.fabric.config;
 
+import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigType;
@@ -52,6 +53,19 @@ public final class TomlConfigProvider implements ConfigProvider {
     public <T> T get(ConfigItem<T> item) {
         TomlConfigFile file = files.get(item.type());
         return file == null ? null : (T) file.get(item.name());
+    }
+
+    /**
+     * 項目の値を, 項目の種類のファイルに書く.
+     *
+     * @param item 項目
+     * @param value 書く値
+     * @param <T> ファイル上の型
+     * @throws SugException ファイルを読めないか, 書けないとき
+     */
+    @Override
+    public <T> void save(ConfigItem<T> item, T value) throws SugException {
+        files.get(item.type()).save(item.name(), value);
     }
 
     /** 種類の項目を返す. */

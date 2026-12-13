@@ -65,6 +65,20 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         return (T) values.get(item);
     }
 
+    /**
+     * 項目の値を, 項目の種類のファイルに書く. 読み込み後の値は変えない.
+     *
+     * @param item 項目
+     * @param value 書く値
+     * @param <T> ファイル上の型
+     * @throws SugException tomlとして読めないか, 書けないとき
+     */
+    @Override
+    public <T> void save(ConfigItem<T> item, T value) throws SugException {
+        Path file = FMLPaths.CONFIGDIR.get().resolve(fileName(SugMod.MOD_ID, item.type()));
+        NeoForgeConfigFile.save(file, item.name(), value);
+    }
+
     /** 1つのファイルを読む. 読めないファイルと動作中に編集されたファイルを, NeoForgeに作り直させない. */
     private void read(ModContainer container, ConfigType type) throws SugException {
         String name = fileName(container.getModId(), type);

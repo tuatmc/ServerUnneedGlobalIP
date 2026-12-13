@@ -107,6 +107,8 @@ mise run test
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
   - tomlライブラリをFabric版のjarに組み込む
+- `TOPIC`を作ったときは,どのランタイムでもNight Configでファイルを読み直し,`TOPIC`だけを変えて書く
+  - 権限を変えないよう,置き換えずに上書きする.書式はNight Configが整える
 - どのランタイムでも,tomlとして読めないファイルは書き換えない
   - サーバは,理由と対処を表示してServerUnneedGlobalIPを始めない.Minecraftは動き続ける
   - クライアントは,エラーをログに出してデフォルトの値を使う

@@ -11,7 +11,12 @@ import dev.sugawa.serverunneedglobalip.core.config.ConfigType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class TomlConfigProviderTest {
@@ -52,6 +57,24 @@ class TomlConfigProviderTest {
         assertTrue(content.contains("CHECK_TIMEOUT"));
         assertTrue(content.contains("# " + ConfigItem.CHECK_TIMEOUT.description()));
         assertFalse(content.contains(ConfigItem.STUN1.description()));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void savesValueAndKeepsOtherContentAndPermissions() throws Exception {
+        TomlConfigProvider provider = loadServer();
+        Path file = directory.resolve("testmod-server.toml");
+        String edited = "# keep me\n" + Files.readString(file) + "UNKNOWN = 1\n";
+        Files.writeString(file, edited.replace("SUG_PORT = 8080", "SUG_PORT = 9000"));
+        Set<PosixFilePermission> ownerOnly = PosixFilePermissions.fromString("rw-------");
+        Files.setPosixFilePermissions(file, ownerOnly);
+        String before = Files.readString(file);
+
+        provider.save(ConfigItem.TOPIC, "abc");
+
+        assertEquals(before.replace("TOPIC = \"\"", "TOPIC = \"abc\""), Files.readString(file));
+        assertEquals(ownerOnly, Files.getPosixFilePermissions(file));
+        assertEquals("abc", new ConfigManager(loadServer()).server().topic());
     }
 
     @Test

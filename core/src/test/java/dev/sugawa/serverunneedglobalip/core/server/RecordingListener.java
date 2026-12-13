@@ -17,6 +17,11 @@ final class RecordingListener implements SugServerListener {
     }
 
     @Override
+    public void onTopicSaveFailed(Exception cause) {
+        throw new AssertionError(cause);
+    }
+
+    @Override
     public void onHttpModeStarted(InetSocketAddress listening) {
         httpListening.add(listening);
     }
