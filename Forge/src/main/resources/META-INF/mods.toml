@@ -1,6 +1,6 @@
 modLoader = "javafml"
 loaderVersion = "[${loader},)"
-license = "All Rights Reserved"
+license = "MIT"
 
 [[mods]]
 modId = "serverunneedglobalip"
