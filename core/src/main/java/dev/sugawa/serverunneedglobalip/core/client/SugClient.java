@@ -75,12 +75,16 @@ public final class SugClient implements Closeable {
     /**
      * サーバ一覧に表示するものを, serverinfoの取得とNATチェックが両方終わるまでブロックして返す.
      *
-     * <p>結果は失敗も含め, 終わってから10秒間使い回す. serverinfoを取得できなければ, NATチェックを待たずに例外を投げる.
+     * <p>結果は失敗も含め, 終わってから10秒間使い回す. serverinfoを取得できなければ, NATチェックを待たずに例外を投げる. HTTPモードでは,
+     * serverinfoを取得できてからNATチェックを始める.
      *
      * <p>呼び出したスレッドをinterruptすると中断できる. 始めた問い合わせは, 同じ結果を待つ他の呼び出しのために, それぞれの制限時間まで続ける.
      */
     public ListedServer list(String host) throws SugException, IOException {
-        return listing.list(listingKey(host), () -> fetchServerInfo(host), this::checkNat);
+        String key = listingKey(host);
+        return isSugAddress(host)
+                ? listing.list(key, () -> fetchServerInfo(host), this::checkNat)
+                : listing.listAfterInfo(key, () -> fetchServerInfo(host), this::checkNat);
     }
 
     /**

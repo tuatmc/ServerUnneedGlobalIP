@@ -12,6 +12,7 @@ import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundExceptio
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -41,7 +42,10 @@ class HttpSignalingTest {
     private final AtomicLong now = new AtomicLong();
     private final HttpServerSignaling server =
             new HttpServerSignaling(
-                    0, TIMEOUT, new RequestRateLimit(2, Duration.ofSeconds(5), now::get));
+                    0,
+                    TIMEOUT,
+                    new RequestRateLimit(2, Duration.ofSeconds(5), now::get),
+                    new HandlerThreads(1, 4, Duration.ofMillis(300)));
     private final HttpClient http = HttpClient.newHttpClient();
     private final BlockingQueue<Consumer<ConnectRequest>> behaviors = new LinkedBlockingQueue<>();
     private HttpClientSignaling client;
@@ -83,6 +87,25 @@ class HttpSignalingTest {
     }
 
     @Test
+    void slowRequestsDoNotHoldTheOnlyThread() throws Exception {
+        start();
+        try (Socket partialHeader = new Socket("127.0.0.1", server.address().getPort());
+                Socket missingBody = new Socket("127.0.0.1", server.address().getPort())) {
+            partialHeader
+                    .getOutputStream()
+                    .write("GET /serverinfo HTTP/1.1\r\nHost: x\r\nX-".getBytes());
+            missingBody
+                    .getOutputStream()
+                    .write(
+                            "GET /serverinfo HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n\r\n"
+                                    .getBytes());
+            assertEquals(INFO, client.fetchServerInfo());
+        }
+        behaviors.add(request -> respondAfter(request, Duration.ofMillis(500)));
+        assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
+    }
+
+    @Test
     void rejectsInvalidRequestsWithStatus() throws Exception {
         start();
         assertEquals(405, send(HttpRequest.newBuilder(uri("/connect")).GET()).statusCode());
@@ -119,6 +142,19 @@ class HttpSignalingTest {
     private void start() throws SignalingException {
         server.start(INFO, request -> behaviors.remove().accept(request));
         client = new HttpClientSignaling(http, baseUri(server.address()));
+    }
+
+    /** 要求を読み終えた後の待ちは, 読み込みの時間の上限より長くてよい. */
+    private static void respondAfter(ConnectRequest request, Duration delay) {
+        Thread.ofPlatform()
+                .start(() -> {
+                    try {
+                        Thread.sleep(delay);
+                        request.respond(SERVER);
+                    } catch (InterruptedException | SignalingException e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
     }
 
     /** 実物と同じく, 受け取ったスレッドとは別のスレッドで返信する. */

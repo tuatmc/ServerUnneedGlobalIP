@@ -17,6 +17,9 @@ final class ConnectHandler implements HttpHandler {
     /** パス. */
     static final String PATH = "/connect";
 
+    /** サーバのアドレスを待った後, 応答を書き終えるまでの余裕. */
+    private static final Duration REPLY_MARGIN = Duration.ofSeconds(5);
+
     /** 本文の上限. 正しい要求は100バイトに満たない. */
     static final int MAX_BODY_BYTES = 1024;
 
@@ -80,6 +83,7 @@ final class ConnectHandler implements HttpHandler {
             HttpReplies.sendError(exchange, HttpReplies.BAD_REQUEST, "invalid client address");
             return;
         }
+        HandlerThreads.extendCurrent(responseTimeout.plus(REPLY_MARGIN));
         reply(exchange, process(client.get()));
     }
 

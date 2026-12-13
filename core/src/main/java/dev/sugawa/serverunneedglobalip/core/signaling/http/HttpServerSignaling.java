@@ -8,14 +8,18 @@ import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /** HTTPモードのサーバ側のシグナリング. 127.0.0.1だけで待ち受ける. Ntfyには何も送らない. */
 public final class HttpServerSignaling implements ServerSignaling {
-    /** 応答に使うスレッドの数. 接続要求は応答まで最長でresponseTimeoutかかる. */
+    /** 応答に使うスレッドの数. */
     private static final int HANDLER_THREADS = 32;
+
+    /** スレッドを待つ要求の上限. 超えた接続はすぐ閉じる. */
+    private static final int QUEUED_REQUESTS = 32;
+
+    /** 要求を読み終えるまでにスレッドを使える時間. 遅い要求でスレッドを占有させない. */
+    static final Duration READ_LIMIT = Duration.ofSeconds(5);
 
     /** 待ち受けるアドレス. */
     private final InetSocketAddress address;
@@ -35,21 +39,30 @@ public final class HttpServerSignaling implements ServerSignaling {
     /** 接続要求の応答. 始める前はnull. */
     private ConnectHandler connect;
 
-    /** 応答のスレッド. 始める前はnull. */
-    private ExecutorService handlers;
+    /** 応答のスレッド. */
+    private final HandlerThreads handlers;
 
     /** 閉じたか. */
     private boolean closed;
 
     /** responseTimeoutはサーバのSTUNの制限時間より長くする. */
     public HttpServerSignaling(int port, Duration responseTimeout) {
-        this(port, responseTimeout, RequestRateLimit.standard());
+        this(
+                port,
+                responseTimeout,
+                RequestRateLimit.standard(),
+                new HandlerThreads(HANDLER_THREADS, QUEUED_REQUESTS, READ_LIMIT));
     }
 
-    HttpServerSignaling(int port, Duration responseTimeout, RequestRateLimit rateLimit) {
+    HttpServerSignaling(
+            int port,
+            Duration responseTimeout,
+            RequestRateLimit rateLimit,
+            HandlerThreads handlers) {
         this.address = new InetSocketAddress("127.0.0.1", port);
         this.responseTimeout = responseTimeout;
         this.rateLimit = rateLimit;
+        this.handlers = handlers;
     }
 
     /** 待ち受けを始める. */
@@ -61,10 +74,6 @@ public final class HttpServerSignaling implements ServerSignaling {
         }
         serverInfo.update(info);
         connect = new ConnectHandler(onRequest, rateLimit, responseTimeout);
-        handlers =
-                Executors.newFixedThreadPool(
-                        HANDLER_THREADS,
-                        Thread.ofPlatform().name("sug-http-", 0).daemon().factory());
         server = bind();
         server.createContext(ServerInfoHandler.PATH, serverInfo);
         server.createContext(ConnectHandler.PATH, connect);
@@ -87,12 +96,12 @@ public final class HttpServerSignaling implements ServerSignaling {
     @Override
     public synchronized void close() {
         closed = true;
+        handlers.close();
         if (server == null) {
             return;
         }
         connect.failAll();
         server.stop(0);
-        handlers.shutdown();
         server = null;
     }
 
@@ -101,7 +110,7 @@ public final class HttpServerSignaling implements ServerSignaling {
         try {
             return HttpServer.create(address, 0);
         } catch (IOException e) {
-            handlers.shutdown();
+            handlers.close();
             throw new HttpPortUnavailableException(
                     "HTTP_PORT (" + address.getPort() + ") で待ち受けられません: " + e.getMessage(), e);
         }
