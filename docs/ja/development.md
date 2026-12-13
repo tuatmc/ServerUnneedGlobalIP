@@ -82,7 +82,7 @@ mise run test
 ## ライセンス
 
 - 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
-- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0
+- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 4つのjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
 
 ## 実装方針
 

@@ -8,6 +8,7 @@ subprojects {
             apply(from = rootProject.file("gradle/mod.gradle.kts"))
             registerMod()
             includeNightConfig()
+            includeNightConfigLicense()
             fillModJson()
         }
     }
@@ -28,6 +29,10 @@ fun Project.includeNightConfig() {
             "include"(it)
         }
     }
+}
+
+fun Project.includeNightConfigLicense() {
+    tasks.named<Jar>("jar") { from(rootProject.file("Fabric/licenses")) { into("licenses") } }
 }
 
 fun Project.fillModJson() {
