@@ -79,6 +79,11 @@ mise run test
 - Modのランタイムの新しいバージョンがでたらrenovateでPRを作る
   - ビルドが通らなければそのrenovateが作ってきたPRのブランチで作業する
 
+## ライセンス
+
+- 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
+- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0
+
 ## 実装方針
 
 ### 名前空間

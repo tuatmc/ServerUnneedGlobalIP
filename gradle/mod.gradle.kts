@@ -8,6 +8,7 @@ configure<BasePluginExtension> {
 
 readSharedSources()
 embedCore()
+includeLicense()
 
 fun readSharedSources() {
     val sourceSets = the<SourceSetContainer>()
@@ -42,4 +43,8 @@ fun embedCore() {
     tasks.named<Jar>("jar") {
         from(zipTree(embed.elements.map { it.single() })) { exclude("META-INF/MANIFEST.MF") }
     }
+}
+
+fun includeLicense() {
+    tasks.named<Jar>("jar") { from(rootProject.file("LICENSE")) }
 }
