@@ -36,7 +36,7 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 種類のtomlファイルをconfigディレクトリから読む. 無いファイルと欠けた項目はNeoForgeが補う.
+     * 種類のtomlファイルをconfigディレクトリから読む. 無いファイルはNeoForgeが作り, 欠けた項目はこのModが先に補う.
      *
      * @param container このMod
      * @param types 読む種類. サーバはCOMMONとSERVER, クライアントはCOMMON
