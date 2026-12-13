@@ -110,7 +110,7 @@ public final class ConfigItem<T> {
                     ConfigType.SERVER,
                     Integer.class,
                     8080,
-                    "HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート. 1から65535");
+                    "HTTPモードでHTTPを待ち受ける127.0.0.1のTCPのポート. 1から65535");
 
     /** NtfyモードかHTTPモードか. */
     public static final ConfigItem<String> MODE =
