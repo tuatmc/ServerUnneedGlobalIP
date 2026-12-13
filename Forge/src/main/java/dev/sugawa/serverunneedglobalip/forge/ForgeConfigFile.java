@@ -7,10 +7,10 @@ import com.electronwill.nightconfig.core.io.WritingException;
 import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import dev.sugawa.serverunneedglobalip.core.SugException;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigBackup;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ConfigFileTypeHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,7 +19,7 @@ final class ForgeConfigFile {
     /** 警告の出力先. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ForgeConfigFile.class);
 
-    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 値を書くときは上書きする. */
+    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 書くときは上書きする. */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
     private ForgeConfigFile() {}
@@ -32,7 +32,7 @@ final class ForgeConfigFile {
      * @throws SugException tomlとして読めないとき
      */
     static CommentedFileConfig read(Path file) throws SugException {
-        return load(open(file, WritingMode.REPLACE_ATOMIC));
+        return load(open(file));
     }
 
     /**
@@ -44,7 +44,7 @@ final class ForgeConfigFile {
      * @throws SugException tomlとして読めないか, 書けないとき
      */
     static void save(Path file, String name, Object value) throws SugException {
-        try (CommentedFileConfig config = load(open(file, KEEP_PERMISSIONS))) {
+        try (CommentedFileConfig config = load(open(file))) {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
@@ -53,14 +53,14 @@ final class ForgeConfigFile {
     }
 
     /**
-     * 欠けた項目などをForgeConfigSpecで直し, 直したらファイルに書く. 元のファイルは.bakに残す. 書けなければ警告を出して続ける.
+     * 欠けた項目などをForgeConfigSpecで直し, 直したら権限を残してファイルに書く. 元のファイルは.bakに残す. 書けなければ警告を出して続ける.
      *
      * @param spec 項目の定義
      * @param config 読んだ内容
      */
     static void correct(ForgeConfigSpec spec, CommentedFileConfig config) {
         if (Files.exists(config.getNioPath()) && !spec.isCorrect(config)) {
-            ConfigFileTypeHandler.backUpConfig(config);
+            ConfigBackup.backUp(config.getNioPath());
         }
         try {
             spec.setConfig(config);
@@ -82,11 +82,11 @@ final class ForgeConfigFile {
     }
 
     /** Forgeの標準と同じ形式で, 監視と自動保存をしないConfigを作る. */
-    private static CommentedFileConfig open(Path file, WritingMode mode) {
+    private static CommentedFileConfig open(Path file) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()
                 .preserveInsertionOrder()
-                .writingMode(mode)
+                .writingMode(KEEP_PERMISSIONS)
                 .onFileNotFound(FileNotFoundAction.READ_NOTHING)
                 .build();
     }
