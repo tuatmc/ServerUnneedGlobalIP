@@ -21,6 +21,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Minecraftサーバを, グローバルIPアドレス無しで公開する. 1つにつき1回だけ起動できる. */
@@ -52,6 +53,9 @@ public final class SugServer implements Closeable {
     /** 使うNtfy. */
     private final URI ntfyUri;
 
+    /** HELLOを送ってよいクライアントのアドレスか. */
+    private final Predicate<InetSocketAddress> reachableClient;
+
     /** プレイヤーの実際のIP. */
     private final PlayerAddresses playerAddresses = new PlayerAddresses();
 
@@ -71,7 +75,7 @@ public final class SugServer implements Closeable {
             Supplier<String> motd,
             GameVersion version,
             SugServerListener listener) {
-        this(config, minecraftPort, motd, version, listener, NTFY_URI);
+        this(config, minecraftPort, motd, version, listener, NTFY_URI, GlobalUnicast::contains);
     }
 
     SugServer(
@@ -80,13 +84,15 @@ public final class SugServer implements Closeable {
             Supplier<String> motd,
             GameVersion version,
             SugServerListener listener,
-            URI ntfyUri) {
+            URI ntfyUri,
+            Predicate<InetSocketAddress> reachableClient) {
         this.config = new ConfigManager(config);
         this.minecraftPort = minecraftPort;
         this.motd = motd;
         this.version = version;
         this.listener = listener;
         this.ntfyUri = ntfyUri;
+        this.reachableClient = reachableClient;
     }
 
     /** NATチェックとserverinfoの送信が終わるまでブロックする. 失敗したら閉じるので, やり直すときは作り直す. */
@@ -133,7 +139,8 @@ public final class SugServer implements Closeable {
         PlayerConnector connector =
                 new PlayerConnector(nat, sessions, minecraftPort, playerAddresses);
         published.start(
-                infos.create(global), new RequestDispatcher(connector, this::notifyConnectFailed));
+                infos.create(global),
+                new RequestDispatcher(connector, this::notifyConnectFailed, reachableClient));
         if (published instanceof HttpServerSignaling http) {
             listener.onHttpModeStarted(http.address());
         }

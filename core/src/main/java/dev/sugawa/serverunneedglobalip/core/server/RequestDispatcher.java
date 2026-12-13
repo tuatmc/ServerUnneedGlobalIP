@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** requestを1件ごとに別のスレッドで処理する. */
 final class RequestDispatcher implements Consumer<ConnectRequest> {
@@ -29,16 +30,27 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
     /** 失敗の通知先. */
     private final BiConsumer<InetSocketAddress, Exception> onFailure;
 
+    /** HELLOを送ってよいクライアントのアドレスか. */
+    private final Predicate<InetSocketAddress> reachableClient;
+
     RequestDispatcher(
-            PlayerConnector connector, BiConsumer<InetSocketAddress, Exception> onFailure) {
+            PlayerConnector connector,
+            BiConsumer<InetSocketAddress, Exception> onFailure,
+            Predicate<InetSocketAddress> reachableClient) {
         this.connector = connector;
         this.onFailure = onFailure;
+        this.reachableClient = reachableClient;
     }
 
-    /** 処理を始める. 処理中か接続中のクライアントからの要求は無視する. */
+    /** 処理を始める. 届かないアドレスと, 処理中か接続中のクライアントからの要求は無視する. */
     @Override
     public void accept(ConnectRequest request) {
         InetSocketAddress client = request.client();
+        if (!reachableClient.test(client)) {
+            request.refuse();
+            onFailure.accept(client, new IOException("申告されたアドレスがグローバルなIPv4でないため無視しました"));
+            return;
+        }
         if (!clients.add(client)) {
             request.refuse();
             return;

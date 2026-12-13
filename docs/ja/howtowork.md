@@ -197,6 +197,11 @@ flowchart TB
     - Idleで再び送るのはグローバルIPが変わった場合に対応するため
     - `request`のbodyには`<client_ip>:<client_port>`の形式で通知される
   - 接続の確立中のrequestは同時に16件まで受け付け,超えた分は捨てる (中継中のプレイヤーは数えない)
+  - `<client_ip>`がグローバルなユニキャストのIPv4でないrequestは,返信もHELLOパケットも送らずに捨てる.トピックを知る第三者に,LANや無関係の宛先へHELLOパケットを送らせないため
+    - 捨てるのはプライベート (`10.0.0.0/8`,`172.16.0.0/12`,`192.168.0.0/16`),CGNAT (`100.64.0.0/10`),ループバック,リンクローカル,マルチキャスト,`0.0.0.0/8`,`240.0.0.0/4` (ブロードキャストを含む),ドキュメント用などIANAの特殊用途の範囲.STUNはNATの外側のアドレスを返すので,正しいクライアントがこれらを送ることは無い
+    - 同じLANのクライアントも`<client_ip>`はグローバルIP (サーバと同じ) なので受け付ける.LANのアドレスはserverinfoの`server_lan`でクライアントだけが使い,サーバはrequestのLANのアドレスを使わない
+    - 捨てたことは接続の失敗としてログに出す (`server.properties`の`log-ips`が`true`のときだけアドレスを付ける)
+  - `<client_port>`が0のrequestは,形式の誤りとしてログに出さずに捨てる
 - 変数
   - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
   - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
@@ -205,7 +210,9 @@ flowchart TB
 flowchart TB
     A((Ntfyのrequest通知受信)) --> B{Modの通信か}
     B -->|No| C[無視]
-    B -->|Yes| D[STUNでサーバのパブリックIPとポートを取得] --> E[Ntfyにresponse通知を送信] --> F[requestのクライアントのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
+    B -->|Yes| J{client_ipがグローバルなIPv4か}
+    J -->|No| C
+    J -->|Yes| D[STUNでサーバのパブリックIPとポートを取得] --> E[Ntfyにresponse通知を送信] --> F[requestのクライアントのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
     G -->|Yes| H[クライアントと接続成功]
     G -->|No| I[接続失敗]
 ```
@@ -365,6 +372,7 @@ sequenceDiagram
   - `GET /serverinfo`: `200`でNtfyモードと同じJSONを返す (4095バイト以下)
   - `POST /connect`: 本文は`{"client_ip":"<client_ip>","client_port":"<client_port>"}`で,値は接続ごとのNATチェック (STUN) の結果.応答は`200`で`{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - サーバはSTUNでグローバルのアドレスを調べてから返す.`CHECK_TIMEOUT`+5秒以内に返せなければ`503`
+    - `client_ip`がグローバルなユニキャストのIPv4でなければ,Ntfyモードと同じくHELLOパケットを送らずに`429`を返す
     - クライアントは`CHECK_TIMEOUT`+10秒待つ.`GET /serverinfo`は10秒待つ.応答の本文は64KiBまで読む
   - 本文はどれもUTF-8のJSON.エラーの本文は`{"error":"<理由>"}`
   - 応答のスレッドは32本.スレッドを待つ要求は32件までで,超えた接続はすぐ閉じる
@@ -374,11 +382,11 @@ sequenceDiagram
 | ステータス | 意味 |
 | --- | --- |
 | `200` | 成功 |
-| `400` | `POST /connect`の本文を読めない |
+| `400` | `POST /connect`の本文を読めない (`client_port`が0を含む) |
 | `404` | 無いパス |
 | `405` | メソッドが違う |
 | `413` | 本文が1024バイトを超えた |
-| `429` | 受け付けの制限に達した (`Retry-After`を付ける) か,接続の確立中の要求が16件を超えたか,同じクライアント (IPとポート) の要求を処理中か接続中 |
+| `429` | 受け付けの制限に達した (`Retry-After`を付ける) か,接続の確立中の要求が16件を超えたか,同じクライアント (IPとポート) の要求を処理中か接続中か,`client_ip`がグローバルなユニキャストのIPv4でない |
 | `503` | サーバがアドレスを返せなかった |
 
 ```mermaid

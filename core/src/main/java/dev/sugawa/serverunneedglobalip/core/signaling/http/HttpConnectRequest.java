@@ -17,7 +17,7 @@ final class HttpConnectRequest implements ConnectRequest {
     /** サーバのアドレスを返す. */
     record Responded(InetSocketAddress server) implements Outcome {}
 
-    /** 混雑か重複で受け付けなかった. */
+    /** 混雑か重複か届かないアドレスのため受け付けなかった. */
     record Refused() implements Outcome {}
 
     /** 返信する前に失敗したか, 期限を過ぎた. */
