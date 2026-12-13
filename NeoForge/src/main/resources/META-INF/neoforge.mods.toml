@@ -1,0 +1,27 @@
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "serverunneedglobalip"
+version = "${version}"
+displayName = "ServerUnneedGlobalIP"
+description = "グローバルIP不要なMinecraftサーバを構築するためのMod"
+
+[[mixins]]
+config = "serverunneedglobalip.mixins.json"
+
+[[mixins]]
+config = "serverunneedglobalip.client.mixins.json"
+
+[[dependencies.serverunneedglobalip]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.serverunneedglobalip]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

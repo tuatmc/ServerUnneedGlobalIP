@@ -39,15 +39,17 @@ mise run test
 | --- | --- |
 | `core/src/main` | Minecraftに触れないコード |
 | `core/src/minecraft`, `core/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
-| `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース |
-| `<ランタイム>/<バージョン>/src` | バージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `core/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース.`client`はクライアント用 |
+| `<ランタイム>/<バージョン>/src` | バージョンで違う,ランタイムに触れるコード |
 
 - バージョンで違うコードは小さいクラスに分け,中身が同じバージョンがあってもそれぞれに置く
   - mixinは,引数の型や数が違うものだけを各バージョンに置く
+- 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
 - 共有するコードはJava 21の構文で書く
 - 共有するコードのテストは,重複して実行しないように`Fabric/26.3`だけに置く
 - 整形と検査は,ファイルがある`core`,ランタイム,バージョンのモジュールで1回だけ行う
-- Minecraft,Fabric API,Fabric Loaderの版は`gradle/libs.versions.toml`にバージョンごとに書く
+- Minecraft,Fabric API,Fabric Loader,NeoForgeの版は`gradle/libs.versions.toml`にバージョンごとに書く
 
 ## 対応バージョン
 
@@ -61,7 +63,7 @@ mise run test
 | .. | 26.2 | 予定 |
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
-| NeoForge | 26.3 | 予定 |
+| NeoForge | 26.3 | 済み |
 | .. | 26.2 | 予定 |
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
@@ -95,13 +97,19 @@ mise run test
   - coreはConfigプロバイダーを通して値を取得する
 - Forge,NeoForge
   - それぞれの標準のConfig機能でConfigプロバイダーを実装する
+  - NeoForgeでは,サーバの設定をプレイヤーに送らないように,サーバ用の種類 (`SERVER`.26.3では`SYNCED`) を使わない
+  - NeoForgeでは,tomlとして読めないファイルと動作中に編集されたファイルを標準の機能に作り直させず,起動時に読んだ値を使い続ける
+  - NeoForgeの標準の動作で,欠けた項目などを補うときに,未知の項目と利用者が書いたコメントは消える.元のファイルは`.bak`に残る
 - Fabric
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
   - tomlライブラリをFabric版のjarに組み込む
+- どのランタイムでも,tomlとして読めないファイルは書き換えない
+  - サーバは,理由と対処を表示してServerUnneedGlobalIPを始めない.Minecraftは動き続ける
+  - クライアントは,エラーをログに出してデフォルトの値を使う
 
 | 種類 | ファイル名 | 場所 |
 | --- | --- | --- |
 | `CLIENT` | `<modid>-client.toml` | `config` |
 | `COMMON` | `<modid>-common.toml` | `config` |
-| `SERVER` | `<modid>-server.toml` | NeoForgeは`config` (ワールドの`serverconfig`にあればそちらを優先).Forgeはワールドの`serverconfig`.FabricはNeoForgeに合わせて`config` |
+| `SERVER` | `<modid>-server.toml` | NeoForgeとFabricは`config`.Forgeはワールドの`serverconfig` |
