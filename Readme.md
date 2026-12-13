@@ -2,6 +2,10 @@
 
 グローバルIP不要なMinecraftサーバを構築するためのMod
 
+## 使い方
+
+導入,サーバの建て方,参加の仕方,設定は [docs/ja/usage.md](docs/ja/usage.md) を参照する.
+
 ## 開発環境の構築
 
 開発は [mise](https://mise.jdx.dev/) を使って行う.
