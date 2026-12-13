@@ -1,0 +1,81 @@
+import net.minecraftforge.gradle.ForgeGradleExtension
+import net.minecraftforge.gradle.MinecraftExtensionForProject
+import net.minecraftforge.gradle.shadow.net.minecraftforge.gradleutils.shared.ToolsExtension
+
+val mixinConfigs = listOf("serverunneedglobalip.mixins.json", "serverunneedglobalip.client.mixins.json")
+
+subprojects {
+    pluginManager.withPlugin("net.minecraftforge.gradle") {
+        apply(from = rootProject.file("gradle/mod.gradle.kts"))
+        addRepositories()
+        addForge()
+        launchOnProjectJava()
+        registerRuns()
+        enableMixins()
+        fillModsToml()
+    }
+}
+
+fun Project.addRepositories() {
+    val minecraft = the<MinecraftExtensionForProject>()
+    val forgeGradle = the<ForgeGradleExtension>()
+    repositories {
+        minecraft.mavenizer(this)
+        maven(forgeGradle.forgeMaven)
+        maven(forgeGradle.minecraftLibsMaven)
+    }
+}
+
+fun Project.addForge() {
+    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${forgeVersion()}")
+    dependencies { "implementation"(forge) }
+}
+
+/** ForgeGradleは起動用のツールにJava 8を探すので, Minecraftと同じJavaを渡す. 渡さないとJava 8が無い環境で起動のタスクを作れない. */
+fun Project.launchOnProjectJava() {
+    val launcher = the<JavaToolchainService>().launcherFor(the<JavaPluginExtension>().toolchain)
+    the<ToolsExtension>().configure("slimelauncher") { javaLauncher = launcher }
+}
+
+fun Project.registerRuns() {
+    the<MinecraftExtensionForProject>().runs {
+        configureEach { args(mixinConfigs.map { "--mixin.config=$it" }) }
+        register("client")
+        register("server") { args("--nogui") }
+    }
+}
+
+/** 配布用のjarでは, Mixinがマニフェストから設定を見つける. 開発時は上の起動引数で渡す. */
+fun Project.enableMixins() {
+    tasks.named<Jar>("jar") { manifest.attributes("MixinConfigs" to mixinConfigs.joinToString(",")) }
+}
+
+fun Project.fillModsToml() {
+    tasks.named<ProcessResources>("processResources") {
+        val forge = forgeVersion()
+        val properties =
+            mapOf(
+                "version" to project.version,
+                "minecraft" to compatibleVersions(project.name),
+                "forge" to forge,
+                "loader" to forge.substringBefore("."),
+            )
+        inputs.properties(properties)
+        filesMatching("META-INF/mods.toml") { expand(properties) }
+        // ForgeのMixinは, 版の指定が無いとエラーを出す. 共有のファイルは他のランタイムのjarに入るので変えない
+        filesMatching("*.mixins.json") { filter { it.replace("\"required\": true,", "\"required\": true, \"minVersion\": \"0.8\",") } }
+    }
+}
+
+/** gradle/libs.versions.tomlの, このMinecraftのバージョン用のForgeの版. */
+fun Project.forgeVersion(): String {
+    val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
+    return catalog.findVersion("forge-mc${name.replace(".", "")}").get().requiredVersion
+}
+
+/** NeoForge版と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
+fun compatibleVersions(minecraft: String): String {
+    if (minecraft.startsWith("1.")) return "[$minecraft]"
+    val (year, drop) = minecraft.split(".").map(String::toInt)
+    return "[$minecraft,$year.${drop + 1})"
+}

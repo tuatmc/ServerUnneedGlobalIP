@@ -49,7 +49,7 @@ mise run test
 - 共有するコードはJava 21の構文で書く
 - 共有するコードのテストは,重複して実行しないように`Fabric/26.3`だけに置く
 - 整形と検査は,ファイルがある`core`,ランタイム,バージョンのモジュールで1回だけ行う
-- Minecraft,Fabric API,Fabric Loader,NeoForgeの版は`gradle/libs.versions.toml`にバージョンごとに書く
+- Minecraft,Fabric API,Fabric Loader,Forge,NeoForgeの版は`gradle/libs.versions.toml`にバージョンごとに書く
 
 ## 対応バージョン
 
@@ -59,7 +59,7 @@ mise run test
 | .. | 26.2 | 済み |
 | .. | 26.1.2 | 済み |
 | .. | 1.21.1 | 済み |
-| Forge | 26.3 | 予定 |
+| Forge | 26.3 | 済み |
 | .. | 26.2 | 予定 |
 | .. | 26.1.2 | 予定 |
 | .. | 1.21.1 | 予定 |
@@ -100,6 +100,9 @@ mise run test
   - NeoForgeでは,サーバの設定をプレイヤーに送らないように,サーバ用の種類 (`SERVER`.26.3では`SYNCED`) を使わない
   - NeoForgeでは,tomlとして読めないファイルと動作中に編集されたファイルを標準の機能に作り直させず,起動時に読んだ値を使い続ける
   - NeoForgeの標準の動作で,欠けた項目などを補うときに,未知の項目と利用者が書いたコメントは消える.元のファイルは`.bak`に残る
+  - Forgeでは,標準のConfigの定義 (`ForgeConfigSpec`) でファイルを1回だけ読み,Forgeの管理には登録しない
+    - 登録すると,動作中の編集で読み直されて書き換わり,停止時にも書き戻される.参加先のサーバにも値を変えられる
+    - 欠けた項目などを補う動作はNeoForgeと同じで,元のファイルは`.bak`に残る
 - Fabric
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
@@ -112,4 +115,4 @@ mise run test
 | --- | --- | --- |
 | `CLIENT` | `<modid>-client.toml` | `config` |
 | `COMMON` | `<modid>-common.toml` | `config` |
-| `SERVER` | `<modid>-server.toml` | NeoForgeとFabricは`config`.Forgeはワールドの`serverconfig` |
+| `SERVER` | `<modid>-server.toml` | `config` |
