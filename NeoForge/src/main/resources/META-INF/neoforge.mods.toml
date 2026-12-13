@@ -1,3 +1,6 @@
+# この2つが必須なのは1.21.1だけ
+modLoader = "javafml"
+loaderVersion = "[4,)"
 license = "All Rights Reserved"
 
 [[mods]]
