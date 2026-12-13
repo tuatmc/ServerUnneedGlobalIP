@@ -40,12 +40,7 @@ class HttpSignalingTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(2);
 
     private final AtomicLong now = new AtomicLong();
-    private final HttpServerSignaling server =
-            new HttpServerSignaling(
-                    0,
-                    TIMEOUT,
-                    new RequestRateLimit(2, Duration.ofSeconds(5), now::get),
-                    new HandlerThreads(1, 4, Duration.ofSeconds(1)));
+    private HttpServerSignaling server = newServer(Duration.ofSeconds(5));
     private final HttpClient http = HttpClient.newHttpClient();
     private final BlockingQueue<Consumer<ConnectRequest>> behaviors = new LinkedBlockingQueue<>();
     private HttpClientSignaling client;
@@ -88,6 +83,8 @@ class HttpSignalingTest {
 
     @Test
     void slowRequestsDoNotHoldTheOnlyThread() throws Exception {
+        server.close();
+        server = newServer(Duration.ofMillis(500));
         start();
         try (Socket partialHeader = new Socket("127.0.0.1", server.address().getPort());
                 Socket missingBody = new Socket("127.0.0.1", server.address().getPort())) {
@@ -101,7 +98,7 @@ class HttpSignalingTest {
                                     .getBytes());
             assertEquals(INFO, client.fetchServerInfo());
         }
-        behaviors.add(request -> respondAfter(request, Duration.ofMillis(1200)));
+        behaviors.add(request -> respondAfter(request, Duration.ofMillis(700)));
         assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
     }
 
@@ -137,6 +134,15 @@ class HttpSignalingTest {
         } finally {
             other.stop(0);
         }
+    }
+
+    /** 1スレッドで, 1件の要求がスレッドを使える時間をhandlerLimitにしたサーバ. */
+    private HttpServerSignaling newServer(Duration handlerLimit) {
+        return new HttpServerSignaling(
+                0,
+                TIMEOUT,
+                new RequestRateLimit(2, Duration.ofSeconds(5), now::get),
+                new HandlerThreads(1, 4, handlerLimit));
     }
 
     private void start() throws SignalingException {

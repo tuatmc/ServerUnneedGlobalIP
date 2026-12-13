@@ -28,10 +28,9 @@ final class GlobalUnicast {
 
     private GlobalUnicast() {}
 
-    /** グローバルなユニキャストのIPv4で, ポートが0でないか. */
+    /** グローバルなユニキャストのIPv4か. */
     static boolean contains(InetSocketAddress endpoint) {
         return endpoint.getAddress() instanceof Inet4Address address
-                && endpoint.getPort() != 0
                 && NOT_GLOBAL.stream().noneMatch(block -> block.contains(toInt(address)));
     }
 

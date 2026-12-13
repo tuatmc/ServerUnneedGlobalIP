@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class GlobalUnicastTest {
     @Test
-    void acceptsOnlyGlobalUnicastIpv4WithPort() {
+    void acceptsOnlyGlobalUnicastIpv4() {
         Map<String, Boolean> table =
                 Map.ofEntries(
                         Map.entry("0.0.0.0:1", false),
@@ -34,7 +34,6 @@ class GlobalUnicastTest {
                         Map.entry("240.0.0.1:1", false),
                         Map.entry("255.255.255.255:1", false),
                         Map.entry("[2001:4860::8888]:1", false),
-                        Map.entry("8.8.8.8:0", false),
                         Map.entry("1.0.0.1:1", true),
                         Map.entry("8.8.8.8:65535", true),
                         Map.entry("9.255.255.255:1", true),
