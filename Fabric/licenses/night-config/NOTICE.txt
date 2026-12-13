@@ -1,0 +1,11 @@
+This jar includes night-config (core and toml) 3.9.0 as nested jars (Jar-in-Jar).
+The libraries are unmodified.
+
+night-config is licensed under the GNU Lesser General Public License, version 3 (LGPL-3.0).
+Upstream: https://github.com/TheElectronWill/night-config
+
+The full texts of the licenses are in this directory:
+- LGPL-3.0.txt
+- GPL-3.0.txt
+
+The nested jars can be replaced with another build of night-config.
