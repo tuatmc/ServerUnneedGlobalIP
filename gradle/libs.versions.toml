@@ -9,6 +9,8 @@ fabric-loader-mc2612 = "0.20.1"
 fabric-loader-mc262 = "0.20.1"
 fabric-loader-mc263 = "0.20.1"
 fabric-loom = "1.20.2"
+forge-gradle = "7.0.42"
+forge-mc263 = "66.1.11"
 google-java-format = "2.0.0"
 gson = "2.10.1"
 junit = "6.1.3"
@@ -49,5 +51,6 @@ slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 [plugins]
 fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
 fabric-loom-remap = { id = "net.fabricmc.fabric-loom-remap", version.ref = "fabric-loom" }
+forge-gradle = { id = "net.minecraftforge.gradle", version.ref = "forge-gradle" }
 neoforge-moddev = { id = "net.neoforged.moddev", version.ref = "neoforge-moddev" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

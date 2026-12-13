@@ -2,6 +2,7 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         maven("https://maven.fabricmc.net/")
+        maven("https://maven.minecraftforge.net/")
     }
 }
 
@@ -12,6 +13,7 @@ include(":Fabric:26.3")
 include(":Fabric:26.2")
 include(":Fabric:26.1.2")
 include(":Fabric:1.21.1")
+include(":Forge:26.3")
 include(":NeoForge:26.3")
 include(":NeoForge:26.2")
 include(":NeoForge:26.1.2")
