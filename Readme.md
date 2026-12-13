@@ -6,6 +6,8 @@
 
 導入,サーバの建て方,参加の仕方,設定は [docs/ja/usage.md](docs/ja/usage.md) を参照する.
 
+Ntfyモード (標準) を使うには,グローバルIPが公開されることを理解し,[ntfyの利用規約](https://docs.ntfy.sh/terms/)に同意する必要がある.同意できない場合はHTTPモードを使う.
+
 ## 開発環境の構築
 
 開発は [mise](https://mise.jdx.dev/) を使って行う.
