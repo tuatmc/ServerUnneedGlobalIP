@@ -38,3 +38,11 @@ mise run setup
 - `mise run setup`: 開発に必要なセットアップを行う
 
 そのほかのコマンドなど,詳細は [docs/ja/development.md](docs/ja/development.md) を参照する.
+
+## ライセンス
+
+- 本体は MIT License で,[LICENSE](LICENSE) を参照する
+- jarに同封するライブラリは,それぞれのライセンスに従う
+  - jsch (BSD系): 全文は [licenses/jsch/](licenses/jsch/) を参照する
+  - night-config (LGPL-3.0,Fabric版だけが同封する): 全文は [Fabric/licenses/night-config/](Fabric/licenses/night-config/) を参照する
+- 同じ全文が,jarの `licenses/` にも入っている
