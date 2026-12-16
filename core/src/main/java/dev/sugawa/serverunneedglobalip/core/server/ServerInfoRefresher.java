@@ -11,9 +11,6 @@ import java.util.function.Consumer;
 
 /** serverinfoを一定の間隔で更新する. 失敗しても次の回でやり直す. */
 final class ServerInfoRefresher implements Closeable {
-    /** 失敗したときにやり直すまでの時間. 標準の10時間を待つと, 12時間でキャッシュから消えるため短くする. */
-    private static final Duration RETRY_DELAY = Duration.ofMinutes(10);
-
     /** STUNで止まることがあるので, パケットの再送のタイマーと分ける. */
     private final ScheduledThreadPoolExecutor timer = createTimer();
 

@@ -320,17 +320,14 @@ sequenceDiagram
     Note over Player, ServerConsole: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
     Note left of Client: 通常の接続(`_minecraft._tcp`含む)を先に試し,<br>5秒以内に接続できなければ<br>`GET /serverinfo`も試し,<br>HTTPが成功したとき<br>sugのサーバと推定.<br>NATチェックはHTTPの成功後
-    par serverinfo取得とNATチェック 
-        Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
-        HTTP_Relay -->> Server: HTTPでserverinfoを要求
-    and
-        Client ->> STUN1: STUN要求
-        Client ->> STUN2: STUN要求
-    end
-    STUN1 -->> Client: STUN応答
-    STUN2 -->> Client: STUN応答
+    Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
+    HTTP_Relay -->> Server: HTTPでserverinfoを要求
     Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK <serverinfoのJSON>`)
     HTTP_Relay -->> Client: HTTPでserverinfoを返す
+    Client ->> STUN1: STUN要求
+    Client ->> STUN2: STUN要求
+    STUN1 -->> Client: STUN応答
+    STUN2 -->> Client: STUN応答
 
     Note over Player, Server: サーバに接続
     Player ->> Client: サーバに接続を選択
