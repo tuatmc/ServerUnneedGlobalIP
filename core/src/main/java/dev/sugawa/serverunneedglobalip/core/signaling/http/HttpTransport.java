@@ -17,8 +17,8 @@ import java.util.concurrent.TimeoutException;
 
 /** 本文の大きさと, 本文までを含めた時間を制限して送る. 別のスレッドから打ち切れる. */
 final class HttpTransport implements Closeable {
-    /** 応答の本文の上限. 長いMOTDを含むserverinfoも収まる. */
-    static final int MAX_BODY_BYTES = 64 * 1024;
+    /** 応答の本文の上限. Minecraftが返せる最大 (32767文字) のstatusを含むserverinfoも収まる. */
+    static final int MAX_BODY_BYTES = 128 * 1024;
 
     /** HTTPクライアント. リダイレクトはたどらない. */
     private final HttpClient http;

@@ -7,7 +7,7 @@ import dev.sugawa.serverunneedglobalip.core.session.Role;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import dev.sugawa.serverunneedglobalip.core.session.SessionConfig;
 import dev.sugawa.serverunneedglobalip.core.session.SessionManager;
-import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpClientSignaling;
 import dev.sugawa.serverunneedglobalip.core.stun.NatChecker;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
@@ -70,13 +70,13 @@ final class ClientConnection implements Closeable {
         try {
             InetSocketAddress self = checkNat();
             notifySafely(onNatChecked);
-            ServerInfo info = signaling.fetchServerInfo();
-            if (isSameNetwork(self, info.global())) {
-                return info.lan();
+            ServerAddresses addresses = signaling.fetchServerInfo().addresses();
+            if (isSameNetwork(self, addresses.global())) {
+                return addresses.lan();
             }
             InetSocketAddress server = signaling.request(self, responseTimeout);
             if (isSameNetwork(self, server)) {
-                return info.lan();
+                return addresses.lan();
             }
             InetSocketAddress destination = startRelay(server);
             relaying = true;

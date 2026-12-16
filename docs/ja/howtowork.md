@@ -180,12 +180,14 @@ flowchart TB
 - 概要
   - `127.0.0.1:HTTP_PORT`でHTTPを待ち受け,serverinfoと接続要求に答える
     - serverinfoはサーバ一覧に出すサーバの情報.`GET /serverinfo`で次のJSONをUTF-8で返す
-      - `{"server":"<server_ip>:<server_port>","server_lan":"<server_lan_ip>:<server_lan_port>","motd":"<motd>","version":{"name":"<version>","protocol":<protocol>}}`
-      - `motd`は装飾(`§`)と改行を含めてそのまま返す
-      - `server`と`server_lan`は必須.知らないキーは無視する
-      - サーバ名と人数,サーバアイコンは返さない
+      - `{"server":"<server_ip>:<server_port>","server_lan":"<server_lan_ip>:<server_lan_port>","status":{...}}`
+      - `status`は,通常の問い合わせでMinecraftが返すJSONと同じもの.MOTD,人数,参加者の名前とUUID (最大12人),バージョン,サーバアイコンと,ローダーが足すMODの情報が入る
+        - 要求のたびにMinecraftから読む.Minecraftは5秒ごとに作り直す
+        - 32767文字 (通常の問い合わせの上限) を超えるときは,サーバアイコンだけを除く.それでも超えるときは`status`を入れない.警告は最初の1回だけ出す
+        - `server.properties`の`enable-status`が`false`のときも入れない.`hide-online-players`が`true`なら,参加者の名前とUUIDは入らない
+      - `server`と`server_lan`は必須.`status`は無くてもよい.知らないキーは無視する
     - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
-    - Idle中も`SERVERINFO_INTERVAL`ごとに,STUNで調べたアドレスとMOTDに更新する
+    - Idle中も`SERVERINFO_INTERVAL`ごとに,アドレスをSTUNで調べて更新する
       - 失敗したら警告を出し,次の回でやり直す
   - HTTPのステータスや制限は,シーケンスの節を参照
   - SRV_USモードでは,続けて鍵を用意し,srv.usにつなぐ (下の「srv.usへの接続」)
@@ -193,7 +195,7 @@ flowchart TB
   - `MODE` : 公開する方法 (default: `SRV_US`)
   - `HTTP_PORT` : HTTPを待ち受けるTCPのポート (default: `8080`)
   - `SERVER_IP` : サーバのLANのIPアドレス (default: `""`)
-  - `SERVERINFO_INTERVAL` : serverinfoを更新する間隔 (default: `10m`)
+  - `SERVERINFO_INTERVAL` : serverinfoのアドレスを更新する間隔 (default: `10m`)
 
 ```mermaid
 flowchart TB
@@ -296,14 +298,21 @@ flowchart TB
 
 - 概要
   - サーバのアドレスがポートの無いホスト名で,通常の接続ができなかったときに,`https://<ホスト名>/serverinfo`でserverinfoを取得する
-    - サーバアイコンは送られない.一度参加したサーバは,Minecraftが保存したアイコンが出る
+    - `status`は,Minecraftが通常の問い合わせの応答を処理するのと同じコードに渡す.ping以外は,同じサーバに通常の接続をしたときと同じ表示になる
+      - 人数,人数に重ねたときの参加者名,MOTD,サーバアイコンが出る
+      - `protocol`が違えば,人数の代わりに赤いバージョン名と,非互換のアイコンが出る
+      - MODの互換性は,ローダーが通常の一覧で出すものだけが出る.このModは判定しない
+        - Forge 1.21.1: 互換か非互換の印と,理由の説明
+        - Forge 26.3,26.2,26.1.2: 理由の説明だけ
+        - Fabric 26.3: 必須と宣言したMODが合わないときの,赤いバージョン名と非互換のアイコン
+        - NeoForgeと,Fabric 26.2,26.1.2,1.21.1: 無し
+    - `status`が無いか読めないときは,人数を`???`と表示する.参加はできる
     - serverinfoを取得できないときは,通常の接続の結果をそのまま表示する
-    - NATチェックの失敗は,人数欄に赤い文で表示する
+    - NATチェックの失敗は,人数欄に赤い文で表示する.重ねたときの説明には,理由,人数,参加者名の順に並べる
+      - `protocol`も違うときは,赤いバージョン名を優先する
     - 一覧のserverinfoの取得とNATチェックの結果は,処理が終わってから10秒間,失敗も含めて使い回す
       - 使い回すのは一覧の表示だけで,接続時のNATチェックは毎回行う
     - サーバ一覧の名前はプレイヤーが付けたものを使う
-    - `protocol`が違うときは,通常のサーバと同じくバージョンの違いを表示する
-    - 人数は`???`と表示する
 
 ```mermaid
 flowchart TB
@@ -349,13 +358,13 @@ flowchart TB
     - 接続できなかったか,5秒を過ぎても接続中なら`GET /serverinfo`を送る.成功すればsugのサーバと推定し,失敗すれば通常の接続の結果をそのまま表示する
     - 名前を解決できないアドレスには送らない
     - `GET /serverinfo`が成功してから,NATチェック (STUN) を始める.このModのサーバか分からない相手のために,STUNに問い合わせない
-    - 表示するのはMOTDとバージョンで,人数は`???`になる.結果は10秒間使い回す
+    - ping以外を,通常のサーバと同じように表示する.結果は10秒間使い回す
   - 接続では,サーバ一覧でsugのサーバと推定したホストだけをこのModで接続する.それ以外は通常の接続
   - `GET /serverinfo`: `200`でserverinfoのJSONを返す
   - `POST /connect`: 本文は`{"client_ip":"<client_ip>","client_port":"<client_port>"}`で,値は接続ごとのNATチェック (STUN) の結果.応答は`200`で`{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - サーバはSTUNでグローバルのアドレスを調べてから返す.`CHECK_TIMEOUT`+5秒以内に返せなければ`503`
     - `client_ip`がグローバルなユニキャストのIPv4でなければ,HELLOパケットを送らずに`429`を返す
-    - クライアントは`CHECK_TIMEOUT`+10秒待つ.`GET /serverinfo`は10秒待つ.応答の本文は64KiBまで読む
+    - クライアントは`CHECK_TIMEOUT`+10秒待つ.`GET /serverinfo`は10秒待つ.応答の本文は128KiBまで読む
   - 本文はどれもUTF-8のJSON.エラーの本文は`{"error":"<理由>"}`
   - 応答のスレッドは32本.スレッドを待つ要求は32件までで,超えた接続はすぐ閉じる
   - 1件の要求がスレッドを使える時間は,要求を読み終えるまで5秒,`POST /connect`は読み終えてから`CHECK_TIMEOUT`+10秒.過ぎたら接続を閉じる (途中までのヘッダや,届かない本文でスレッドを占有させない)
@@ -451,12 +460,10 @@ sequenceDiagram
 - IPv4のみ対応する
   - IPv6は今後の機能
 - シンメトリックNATやUDPが通らない回線は非対応 (エラーにする)
-- サーバアイコンは送らない (一度参加したサーバは,Minecraftが保存したアイコンが出る)
-  - 初めてのサーバのアイコン表示は今後の機能
 - 専用サーバだけに対応する
   - LANに公開したシングルプレイは非対応
 - `server.properties`の`server-ip`を,未設定 (全アドレス) と`127.0.0.1`以外にしたサーバは非対応
-- ホスト名を知っている人には,serverinfoに入るもの (サーバのグローバルIPとポート,LANのIPとMinecraftのポート,MOTD,バージョン) が見える
+- ホスト名を知っている人には,serverinfoに入るもの (サーバのグローバルIPとポート,LANのIPとMinecraftのポート,`status`の中身) が見える
   - srv.usかトンネルの運営者にも見える
   - クライアントのアドレスは,サーバと,srv.usかトンネルの運営者に見える
 - ホスト名を秘密にできるのは,SRV_USモードでは,自動で作った鍵を登録せず,`.pub`も渡していないときだけ
@@ -481,7 +488,7 @@ sequenceDiagram
 - 送信間隔の調整は行わない
   - 参加直後など送信が集中したとき,細い回線ではパケットロスが増えることがある
   - 今後の機能
-- サーバ一覧に人数とpingを表示しない
+- サーバ一覧にpingを表示しない
 
 ## プロトコル
 
@@ -648,7 +655,7 @@ sequenceDiagram
 | `RETRANSMIT_TIMEOUT` | `1s` | `COMMON` | 再送タイムアウト |
 | `ACK_DELAY` | `100ms` | `COMMON` | DATAを受信してからACKパケットを送るまでの待ち時間 |
 | `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
-| `SERVERINFO_INTERVAL` | `10m` | `SERVER` | serverinfoを更新する間隔 |
+| `SERVERINFO_INTERVAL` | `10m` | `SERVER` | serverinfoのアドレスを更新する間隔 |
 | `SUG_PORT` | `8080` | `SERVER` | UDP hole punchingに使うUDPのポート |
 | `HTTP_PORT` | `8080` | `SERVER` | HTTPを待ち受ける`127.0.0.1`のTCPのポート |
 | `MODE` | `SRV_US` | `SERVER` | サーバを公開する方法.`SRV_US`か`HTTP`.大文字小文字を区別する |

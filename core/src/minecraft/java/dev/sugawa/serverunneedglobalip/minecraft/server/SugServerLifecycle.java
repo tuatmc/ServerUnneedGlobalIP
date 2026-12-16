@@ -3,12 +3,10 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import dev.sugawa.serverunneedglobalip.core.server.SugServer;
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
-import net.minecraft.SharedConstants;
 import net.minecraft.server.MinecraftServer;
 
 /** 専用サーバの開始と終了に合わせて{@link SugServer}を動かす. メソッドはMinecraftのサーバのスレッドから呼ぶ. */
@@ -75,8 +73,7 @@ public final class SugServerLifecycle {
                 config,
                 gameDirectory,
                 port,
-                minecraft::getMotd,
-                new GameVersion(minecraft.getServerVersion(), SharedConstants.getProtocolVersion()),
+                new ServerListStatus(minecraft, console)::read,
                 console);
     }
 

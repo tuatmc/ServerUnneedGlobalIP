@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.sun.net.httpserver.HttpServer;
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
@@ -20,6 +20,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicLong;
@@ -30,15 +31,17 @@ import org.junit.jupiter.api.Test;
 class HttpSignalingTest {
     private static final InetSocketAddress CLIENT = new InetSocketAddress("198.51.100.5", 50000);
     private static final InetSocketAddress SERVER = new InetSocketAddress("203.0.113.10", 8080);
-    private static final ServerInfo INFO =
-            new ServerInfo(
-                    SERVER,
-                    new InetSocketAddress("192.168.1.10", 25565),
-                    "§aようこそ\n§7\"建築\"サーバです",
-                    new GameVersion("26.3", 777));
+    private static final ServerAddresses ADDRESSES =
+            new ServerAddresses(SERVER, new InetSocketAddress("192.168.1.10", 25565));
+
+    /** Minecraftが返せる最大の32767文字. UTF-8で約98KB. */
+    private static final Optional<String> LARGEST_STATUS =
+            Optional.of("{\"a\":\"" + "あ".repeat(32767 - 8) + "\"}");
+
     private static final Duration TIMEOUT = Duration.ofSeconds(2);
 
     private final AtomicLong now = new AtomicLong();
+    private volatile Optional<String> status = Optional.empty();
     private HttpServerSignaling server = newServer(Duration.ofSeconds(5));
     private final HttpClient http = HttpClient.newHttpClient();
     private final BlockingQueue<Consumer<HttpConnectRequest>> behaviors =
@@ -54,10 +57,11 @@ class HttpSignalingTest {
     @Test
     void exchangesServerInfoAndAddresses() throws Exception {
         start();
-        assertEquals(INFO, client.fetchServerInfo());
-        ServerInfo updated = new ServerInfo(SERVER, SERVER, "", new GameVersion("", 0));
+        assertEquals(new ServerInfo(ADDRESSES, Optional.empty()), client.fetchServerInfo());
+        ServerAddresses updated = new ServerAddresses(SERVER, SERVER);
         server.publish(updated);
-        assertEquals(updated, client.fetchServerInfo());
+        status = LARGEST_STATUS;
+        assertEquals(new ServerInfo(updated, LARGEST_STATUS), client.fetchServerInfo());
 
         BlockingQueue<InetSocketAddress> clients = new LinkedBlockingQueue<>();
         behaviors.add(request -> respondLater(request, clients));
@@ -96,7 +100,7 @@ class HttpSignalingTest {
                     .write(
                             "GET /serverinfo HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n\r\n"
                                     .getBytes());
-            assertEquals(INFO, client.fetchServerInfo());
+            assertEquals(ADDRESSES, client.fetchServerInfo().addresses());
         }
         behaviors.add(request -> respondAfter(request, Duration.ofMillis(700)));
         assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
@@ -141,12 +145,13 @@ class HttpSignalingTest {
         return new HttpServerSignaling(
                 0,
                 TIMEOUT,
+                () -> status,
                 new RequestRateLimit(2, Duration.ofSeconds(5), now::get),
                 new HandlerThreads(1, 4, handlerLimit));
     }
 
     private void start() throws SignalingException {
-        server.start(INFO, request -> behaviors.remove().accept(request));
+        server.start(ADDRESSES, request -> behaviors.remove().accept(request));
         client = new HttpClientSignaling(http, baseUri(server.address()));
     }
 

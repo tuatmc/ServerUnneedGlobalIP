@@ -127,6 +127,29 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
+    /** アイコンを除いて送ることと, 小さくすれば出ることを知らせる. */
+    void reportIconOmitted() {
+        if (!isStopping()) {
+            LOGGER.warn(
+                    "[ServerUnneedGlobalIP] The server list information exceeds {} characters, so"
+                            + " the server icon is not shown in the server list. Make"
+                            + " server-icon.png smaller (64x64, about 23 KB or less), then restart"
+                            + " the server",
+                    ServerListStatus.MAX_LENGTH);
+        }
+    }
+
+    /** 一覧に何も出せないが, 参加はできることを知らせる. */
+    void reportStatusOmitted() {
+        if (!isStopping()) {
+            LOGGER.warn(
+                    "[ServerUnneedGlobalIP] The server list information exceeds {} characters even"
+                            + " without the server icon, so the MOTD, version and player count are"
+                            + " not shown in the server list. Players can still join",
+                    ServerListStatus.MAX_LENGTH);
+        }
+    }
+
     /** 始められなかった理由と対処を知らせる. */
     void reportStartFailure(Exception cause) {
         if (isStopping()) {

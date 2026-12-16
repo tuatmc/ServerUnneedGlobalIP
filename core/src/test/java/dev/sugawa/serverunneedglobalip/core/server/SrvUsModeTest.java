@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsAddresses;
 import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsListener;
 import dev.sugawa.serverunneedglobalip.core.srvus.SshKey;
@@ -17,6 +16,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
@@ -86,8 +86,7 @@ class SrvUsModeTest {
                 config,
                 new SrvUsMode(gameDirectory, config, tunnel, listener),
                 25565,
-                () -> "motd",
-                new GameVersion("26.3", 777),
+                Optional::empty,
                 listener,
                 client -> true);
     }

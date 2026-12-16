@@ -83,7 +83,7 @@ public final class ConfigItem<T> {
                     ConfigType.SERVER,
                     String.class,
                     "10m",
-                    "サーバの情報 (アドレスとMOTD) を更新する間隔. 1以上の整数と単位 (ms, s, m, h). 例: 10m");
+                    "サーバの情報のうち, アドレスを更新する間隔. 1以上の整数と単位 (ms, s, m, h). 例: 10m");
 
     /** UDP hole punchingに使うUDPのポート. */
     public static final ConfigItem<Integer> SUG_PORT =
