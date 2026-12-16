@@ -21,7 +21,7 @@ public final class ConfigFileFailure {
             return e.getCause().toString();
         }
         return e instanceof ParsingException
-                ? KEY_MATERIAL.matcher(e.getMessage()).replaceAll("(省略)")
+                ? KEY_MATERIAL.matcher(e.getMessage()).replaceAll("(omitted)")
                 : e.getMessage();
     }
 }

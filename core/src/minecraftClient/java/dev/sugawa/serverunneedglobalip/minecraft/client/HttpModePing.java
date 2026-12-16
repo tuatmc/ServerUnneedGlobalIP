@@ -92,7 +92,7 @@ final class HttpModePing {
         try {
             return Optional.of(SugClientHolder.get().list(host));
         } catch (SugException | IOException | RuntimeException e) {
-            LOGGER.debug("{}はHTTPモードのサーバとして答えませんでした: {}", host, e.toString());
+            LOGGER.debug("{} did not respond as an HTTP mode server: {}", host, e.toString());
             return Optional.empty();
         }
     }

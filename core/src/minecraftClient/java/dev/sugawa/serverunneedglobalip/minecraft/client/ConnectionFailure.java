@@ -48,9 +48,11 @@ final class ConnectionFailure {
     static void log(String host, Exception cause) {
         if (cause instanceof RuntimeException) {
             String trace = Throwables.getStackTraceAsString(cause);
-            LOGGER.error("{}の処理中に想定外のエラーが起きました: {}", host, withoutIpAddresses(trace));
+            LOGGER.error(
+                    "Unexpected error while processing {}: {}", host, withoutIpAddresses(trace));
         } else {
-            LOGGER.warn("{}との通信に失敗しました: {}", host, withoutIpAddresses(causesOf(cause)));
+            LOGGER.warn(
+                    "Failed to communicate with {}: {}", host, withoutIpAddresses(causesOf(cause)));
         }
     }
 
@@ -58,7 +60,7 @@ final class ConnectionFailure {
     private static String causesOf(Exception cause) {
         return Throwables.getCausalChain(cause).stream()
                 .map(Throwable::toString)
-                .collect(Collectors.joining(", 原因: "))
+                .collect(Collectors.joining(", caused by: "))
                 .replaceAll("\\p{Cntrl}", " ");
     }
 

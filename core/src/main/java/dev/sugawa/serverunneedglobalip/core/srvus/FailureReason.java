@@ -17,7 +17,9 @@ final class FailureReason {
     /** 原因があれば原因の文を使う. */
     static String of(Exception failure) {
         if (failure instanceof JSchSessionDisconnectException disconnect) {
-            return "srv.usが接続を断りました (SSHの理由コード: " + disconnect.getReasonCode() + ")";
+            return "srv.us refused the connection (SSH reason code: "
+                    + disconnect.getReasonCode()
+                    + ")";
         }
         Throwable cause = failure.getCause() == null ? failure : failure.getCause();
         String text = cause instanceof JSchException ? cause.getMessage() : cause.toString();

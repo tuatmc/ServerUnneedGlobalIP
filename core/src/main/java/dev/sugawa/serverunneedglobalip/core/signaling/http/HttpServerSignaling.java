@@ -68,7 +68,7 @@ public final class HttpServerSignaling implements Closeable {
     public synchronized void start(ServerInfo info, Consumer<HttpConnectRequest> onRequest)
             throws SignalingException {
         if (closed || server != null) {
-            throw new SignalingException("HTTPの待ち受けは既に閉じたか, 始めています");
+            throw new SignalingException("The HTTP listener is already closed or started");
         }
         serverInfo.update(info);
         connect = new ConnectHandler(onRequest, rateLimit, responseTimeout);
@@ -109,7 +109,8 @@ public final class HttpServerSignaling implements Closeable {
         } catch (IOException e) {
             handlers.close();
             throw new HttpPortUnavailableException(
-                    "HTTP_PORT (" + address.getPort() + ") で待ち受けられません: " + e.getMessage(), e);
+                    "Could not listen on HTTP_PORT (" + address.getPort() + "): " + e.getMessage(),
+                    e);
         }
     }
 }

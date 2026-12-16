@@ -97,7 +97,7 @@ fun ProcessResources.addMixinMinVersion() {
     doLast {
         val output = (this as ProcessResources).destinationDir
         output.listFiles { file -> file.name.endsWith(".mixins.json") }!!.forEach {
-            check("\"minVersion\"" in it.readText()) { "${it.name}にminVersionを足せません. $anchor が無い" }
+            check("\"minVersion\"" in it.readText()) { "Could not add minVersion to ${it.name}: $anchor not found" }
         }
     }
 }

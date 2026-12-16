@@ -76,7 +76,7 @@ final class HttpSockets implements SocketFactory, Closeable {
     /** 数える. */
     private synchronized void add(Socket socket) throws IOException {
         if (closed || sockets.size() >= MAX_SOCKETS) {
-            throw new IOException("これ以上接続できません");
+            throw new IOException("No more connections can be accepted");
         }
         sockets.add(socket);
     }
@@ -128,7 +128,7 @@ final class HttpSockets implements SocketFactory, Closeable {
         @Override
         public void write(byte[] bytes, int offset, int length) throws IOException {
             if (length > remaining) {
-                throw new IOException("1つの接続で受け取る量の上限を超えました");
+                throw new IOException("The receive limit of one connection was exceeded");
             }
             remaining -= length;
             out.write(bytes, offset, length);

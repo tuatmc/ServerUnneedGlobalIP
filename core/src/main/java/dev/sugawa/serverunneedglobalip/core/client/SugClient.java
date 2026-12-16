@@ -126,7 +126,7 @@ public final class SugClient implements Closeable {
             }
         }
         connection.close();
-        throw new IOException("既に閉じられています");
+        throw new IOException("Already closed");
     }
 
     /** 閉じた接続を忘れる. */

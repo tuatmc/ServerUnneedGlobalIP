@@ -14,15 +14,16 @@ public final class StunServerResolver {
     public static InetSocketAddress resolve(String server) throws StunConnectionFaildException {
         int separator = server.lastIndexOf(':');
         if (separator <= 0) {
-            throw new StunConnectionFaildException("STUNサーバのアドレスが正しくありません: " + server);
+            throw new StunConnectionFaildException("Invalid STUN server address: " + server);
         }
         try {
             int port = Integer.parseInt(server.substring(separator + 1));
             return new InetSocketAddress(resolveIpv4(server.substring(0, separator)), port);
         } catch (IllegalArgumentException e) {
-            throw new StunConnectionFaildException("STUNサーバのアドレスが正しくありません: " + server, e);
+            throw new StunConnectionFaildException("Invalid STUN server address: " + server, e);
         } catch (UnknownHostException e) {
-            throw new StunConnectionFaildException("STUNサーバの名前解決に失敗しました: " + server, e);
+            throw new StunConnectionFaildException(
+                    "Could not resolve the STUN server name: " + server, e);
         }
     }
 

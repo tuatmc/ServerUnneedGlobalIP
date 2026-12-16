@@ -83,7 +83,8 @@ final class TomlConfigFile {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
-            throw new SugException(file + "に書き込めません: " + ConfigFileFailure.reasonOf(e), e);
+            throw new SugException(
+                    file + " could not be written: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 

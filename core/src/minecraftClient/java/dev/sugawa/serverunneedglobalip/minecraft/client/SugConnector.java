@@ -109,7 +109,7 @@ public final class SugConnector {
         try {
             new Socket(destination.getAddress(), destination.getPort()).close();
         } catch (IOException e) {
-            LOGGER.debug("中継は既に閉じています", e);
+            LOGGER.debug("The relay is already closed", e);
         }
     }
 }

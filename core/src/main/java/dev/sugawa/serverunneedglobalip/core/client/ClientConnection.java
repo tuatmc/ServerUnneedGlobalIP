@@ -93,7 +93,7 @@ final class ClientConnection implements Closeable {
         try {
             onNatChecked.run();
         } catch (RuntimeException e) {
-            LOGGER.warn("NATチェックの完了の通知に失敗しました", e);
+            LOGGER.warn("Failed to notify the completion of the NAT check", e);
         }
     }
 
@@ -117,7 +117,7 @@ final class ClientConnection implements Closeable {
         try {
             endpoint.close();
         } catch (IOException e) {
-            LOGGER.warn("UDPソケットを閉じられませんでした", e);
+            LOGGER.warn("Failed to close the UDP socket", e);
         }
         onClosed.accept(this);
     }

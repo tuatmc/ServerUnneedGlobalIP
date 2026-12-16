@@ -95,6 +95,10 @@ mise run test
 
 - `serverunneedglobalip`
 
+### 文言
+
+- 警告とエラーのログ (debugも) と例外の文言は英語で書く.画面の文は `lang/` にMinecraftの言語ごとに書く
+
 ### Config
 
 - 項目の一覧とデフォルトの値は [howtowork.md](howtowork.md#config) を参照

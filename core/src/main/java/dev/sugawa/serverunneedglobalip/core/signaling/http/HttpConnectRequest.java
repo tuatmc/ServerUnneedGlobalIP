@@ -40,7 +40,8 @@ public final class HttpConnectRequest {
     /** 待っているHTTPの応答で返す. 期限を過ぎていれば失敗する. */
     public void respond(InetSocketAddress server) throws SignalingException {
         if (!outcome.complete(new Responded(server))) {
-            throw new SignalingException("HTTPの応答の期限を過ぎたため, 返信できませんでした");
+            throw new SignalingException(
+                    "Could not reply because the HTTP response deadline has passed");
         }
     }
 

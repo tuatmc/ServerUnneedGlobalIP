@@ -49,7 +49,8 @@ final class ForgeConfigFile {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
-            throw new SugException(file + "に書き込めません: " + ConfigFileFailure.reasonOf(e), e);
+            throw new SugException(
+                    file + " could not be written: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 
@@ -67,7 +68,7 @@ final class ForgeConfigFile {
             spec.setConfig(config);
         } catch (WritingException e) {
             LOGGER.warn(
-                    "{}に書き込めません: {}. 読めた値とデフォルトの値で続けます",
+                    "{} could not be written: {}. Continuing with the values read and the defaults.",
                     config.getNioPath(),
                     ConfigFileFailure.reasonOf(e));
         }
@@ -82,7 +83,7 @@ final class ForgeConfigFile {
             config.close();
             throw new SugException(
                     config.getNioPath()
-                            + "をtoml (BOMなしのUTF-8) として読めません: "
+                            + " could not be read as TOML (UTF-8 without BOM): "
                             + ConfigFileFailure.reasonOf(e),
                     e);
         }

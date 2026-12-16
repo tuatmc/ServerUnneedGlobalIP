@@ -106,7 +106,7 @@ public final class SrvUsTunnel implements Closeable {
             long openedAt = System.nanoTime();
             reportConnected(addresses);
             connection.awaitDisconnected();
-            reportDisconnected(new SrvUsException("接続が切れました"));
+            reportDisconnected(new SrvUsException("The connection was lost"));
             return Duration.ofNanos(System.nanoTime() - openedAt);
         } catch (HostKeyMismatchException e) {
             throw e;

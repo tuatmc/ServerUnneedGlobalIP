@@ -50,7 +50,8 @@ final class LimitedBody implements BodySubscriber<String> {
             }
             if (received.size() + buffer.remaining() > maxBytes) {
                 subscription.cancel();
-                body.completeExceptionally(new IOException("応答の本文が" + maxBytes + "バイトを超えています"));
+                body.completeExceptionally(
+                        new IOException("The response body exceeds " + maxBytes + " bytes"));
                 return;
             }
             byte[] bytes = new byte[buffer.remaining()];

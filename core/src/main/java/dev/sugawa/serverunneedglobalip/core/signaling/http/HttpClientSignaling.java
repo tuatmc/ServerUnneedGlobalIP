@@ -38,7 +38,7 @@ public final class HttpClientSignaling implements Closeable {
         return switch (reply.status()) {
             case HttpReplies.OK -> ServerInfoJson.decode(reply.body());
             case HttpReplies.NOT_FOUND ->
-                    throw new ServerInfoNotFoundException("HTTPモードのサーバではありません");
+                    throw new ServerInfoNotFoundException("Not an HTTP mode server");
             default -> throw unexpected(reply);
         };
     }
@@ -56,11 +56,13 @@ public final class HttpClientSignaling implements Closeable {
         return switch (reply.status()) {
             case HttpReplies.OK ->
                     ConnectJson.read(ConnectJson.SERVER, reply.body())
-                            .orElseThrow(() -> new SignalingException("サーバのアドレスを読めません"));
+                            .orElseThrow(() ->
+                                    new SignalingException("Could not read the server address"));
             case HttpReplies.TOO_MANY_REQUESTS ->
-                    throw new SignalingLimitException("HTTPモードのサーバの接続要求の制限に達しました");
+                    throw new SignalingLimitException(
+                            "Reached the connection request limit of the HTTP mode server");
             case HttpReplies.SERVICE_UNAVAILABLE ->
-                    throw new ResponseTimeoutException("サーバがアドレスを返せませんでした");
+                    throw new ResponseTimeoutException("The server could not return its address");
             default -> throw unexpected(reply);
         };
     }
@@ -80,6 +82,7 @@ public final class HttpClientSignaling implements Closeable {
 
     /** 想定外のステータス. */
     private static SignalingException unexpected(HttpTransport.Reply reply) {
-        return new SignalingException("HTTPモードのサーバがエラーを返しました: HTTP " + reply.status());
+        return new SignalingException(
+                "The HTTP mode server returned an error: HTTP " + reply.status());
     }
 }

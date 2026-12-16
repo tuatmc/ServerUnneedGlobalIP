@@ -49,14 +49,17 @@ final class HttpTransport implements Closeable {
             HttpResponse<String> response = exchange.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
             return new Reply(response.statusCode(), response.body());
         } catch (TimeoutException e) {
-            throw new ResponseTimeoutException("HTTPモードのサーバから応答がありません");
+            throw new ResponseTimeoutException("No response from the HTTP mode server");
         } catch (ExecutionException e) {
-            throw new SignalingException("HTTPモードのサーバと通信できません: " + e.getCause(), e.getCause());
+            throw new SignalingException(
+                    "Could not communicate with the HTTP mode server: " + e.getCause(),
+                    e.getCause());
         } catch (CancellationException e) {
-            throw new SignalingException("HTTPモードのサーバとの通信を打ち切りました", e);
+            throw new SignalingException("Communication with the HTTP mode server was canceled", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SignalingException("HTTPモードのサーバとの通信が中断されました", e);
+            throw new SignalingException(
+                    "Communication with the HTTP mode server was interrupted", e);
         } finally {
             exchange.cancel(true);
             running.remove(exchange);

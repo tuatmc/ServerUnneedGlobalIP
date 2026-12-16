@@ -45,7 +45,8 @@ public final class SshKeyStore {
     /** 秘密鍵の中身を貼ったKEYを断る. パスとして扱うと, エラーの文を通してログに出る. */
     private static void requirePath(String key) throws SshKeyException {
         if (key.contains("\n") || key.contains("\r") || key.contains("PRIVATE KEY")) {
-            throw new SshKeyException("KEYには秘密鍵の中身ではなく, 秘密鍵のファイルのパスを書いてください");
+            throw new SshKeyException(
+                    "Set KEY to the path of the private key file, not the contents of the key");
         }
     }
 
@@ -77,7 +78,11 @@ public final class SshKeyStore {
         try {
             return gameDirectory.resolve(key).normalize();
         } catch (InvalidPathException e) {
-            throw new SshKeyException("KEYをパスとして読めません: " + key + ". 秘密鍵のファイルのパスに直してください", e);
+            throw new SshKeyException(
+                    "KEY cannot be read as a path: "
+                            + key
+                            + ". Set KEY to the path of the private key file",
+                    e);
         }
     }
 

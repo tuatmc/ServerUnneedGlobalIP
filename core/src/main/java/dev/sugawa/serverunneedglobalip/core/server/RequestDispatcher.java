@@ -48,7 +48,11 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
         InetSocketAddress client = request.client();
         if (!reachableClient.test(client)) {
             request.refuse();
-            onFailure.accept(client, new IOException("申告されたアドレスがグローバルなIPv4でないため無視しました"));
+            onFailure.accept(
+                    client,
+                    new IOException(
+                            "Ignored the request because the reported address is not a global"
+                                    + " IPv4 address"));
             return;
         }
         if (!clients.add(client)) {
@@ -58,7 +62,10 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
         if (!permits.tryAcquire()) {
             clients.remove(client);
             request.refuse();
-            onFailure.accept(client, new IOException("接続要求が多すぎるため無視しました"));
+            onFailure.accept(
+                    client,
+                    new IOException(
+                            "Ignored the request because there are too many connection requests"));
             return;
         }
         Thread.ofPlatform().name("sug-request").daemon().start(() -> process(request));

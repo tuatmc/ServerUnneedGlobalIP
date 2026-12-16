@@ -71,7 +71,7 @@ class SshKeyStoreTest {
         Files.createDirectories(defaultDirectory);
         Path file = Files.writeString(defaultDirectory.resolve("ed25519"), "broken");
 
-        assertRejected("", "読めません");
+        assertRejected("", "cannot be read");
         assertEquals("broken", Files.readString(file));
     }
 
@@ -81,7 +81,7 @@ class SshKeyStoreTest {
         generate().writeOpenSSHv1PrivateKey(content, "pass".getBytes(StandardCharsets.UTF_8), 1);
         Files.write(gameDirectory.resolve("id"), content.toByteArray());
 
-        assertRejected("id", "パスワード");
+        assertRejected("id", "passphrase");
     }
 
     @Test
@@ -96,13 +96,13 @@ class SshKeyStoreTest {
         assertSameKey(key, store.prepare("id", SshKeyType.ED25519));
 
         generate().writePublicKey(publicFile.toString(), "comment");
-        assertRejected("id", "合いません");
-        assertRejected("id.pub", "秘密鍵ではありません");
+        assertRejected("id", "does not match");
+        assertRejected("id.pub", "is not a private key");
     }
 
     @Test
     void doesNotRevealPastedPrivateKey() {
-        String message = "KEYには秘密鍵の中身ではなく, 秘密鍵のファイルのパスを書いてください";
+        String message = "Set KEY to the path of the private key file, not the contents of the key";
 
         assertEquals(message, rejectionOf("-----BEGIN OPENSSH PRIVATE KEY----- c2VjcmV0"));
         assertEquals(message, rejectionOf("c2VjcmV0\nc2VjcmV0\n"));

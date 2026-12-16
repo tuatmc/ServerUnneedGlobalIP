@@ -40,7 +40,8 @@ final class ServerListing {
             return new ListedServer(info, failureOf(natChecks.get(NAT_KEY, checkNat)));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            InterruptedIOException interrupted = new InterruptedIOException("サーバの情報の取得が中断されました");
+            InterruptedIOException interrupted =
+                    new InterruptedIOException("Getting the server's information was interrupted");
             interrupted.initCause(e);
             throw interrupted;
         }

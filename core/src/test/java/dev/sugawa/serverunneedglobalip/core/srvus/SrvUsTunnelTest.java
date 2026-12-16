@@ -52,13 +52,13 @@ class SrvUsTunnelTest {
         first.succeed(FIRST);
         assertEquals("published: " + FIRST.hosts(), events.take());
         first.close();
-        assertEquals("disconnected: 接続が切れました", events.take());
+        assertEquals("disconnected: The connection was lost", events.take());
 
         FakeConnection again = opening.take();
         again.succeed(FIRST);
         assertEquals("reconnected", events.take());
         again.close();
-        assertEquals("disconnected: 接続が切れました", events.take());
+        assertEquals("disconnected: The connection was lost", events.take());
 
         opening.take().succeed(SECOND);
         assertEquals("published: " + SECOND.hosts(), events.take());

@@ -38,7 +38,7 @@ final class TcpRelay {
     static void start(Session session, Socket socket) throws IOException {
         if (!session.attach(socket)) {
             socket.close();
-            throw new IOException("セッションは既に切断されています");
+            throw new IOException("The session is already disconnected");
         }
         TcpRelay relay = new TcpRelay(session, socket);
         Thread reader =
@@ -58,7 +58,7 @@ final class TcpRelay {
                 session.write(ByteBuffer.wrap(Arrays.copyOf(buffer, size)));
             }
         } catch (IOException e) {
-            LOGGER.debug("TCPの読み取りを終えます: {}", session.peer(), e);
+            LOGGER.debug("Stopped reading from TCP: {}", session.peer(), e);
         } finally {
             session.finish();
         }
@@ -72,7 +72,7 @@ final class TcpRelay {
             socket.shutdownOutput();
             reader.join(LINGER);
         } catch (IOException e) {
-            LOGGER.debug("TCPへの書き込みを終えます: {}", session.peer(), e);
+            LOGGER.debug("Stopped writing to TCP: {}", session.peer(), e);
             discardUntilClosed();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

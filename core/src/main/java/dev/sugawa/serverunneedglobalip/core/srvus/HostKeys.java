@@ -39,7 +39,11 @@ final class HostKeys {
             return new HostKeys(jsch, file);
         } catch (IOException | JSchException e) {
             throw new SrvUsException(
-                    "srv.usのホスト鍵のファイル" + file + "を使えません. ファイルとディレクトリの権限を確かめてください. 理由: " + e, e);
+                    "Could not use the srv.us host key file "
+                            + file
+                            + ". Check the permissions of the file and its directory. Reason: "
+                            + e,
+                    e);
         }
     }
 
@@ -56,8 +60,8 @@ final class HostKeys {
             LOGGER.info("srv.usのホスト鍵を保存しました. {} {} ({})", key.getType(), fingerprint, file);
         } else {
             LOGGER.warn(
-                    "srv.usのホスト鍵を{}に保存できませんでした. 次の起動では, 鍵が変わっても気づけません."
-                            + " ファイルの権限と空き容量を確かめてください. {} {}",
+                    "Could not save the srv.us host key to {}. A changed key will go unnoticed on the"
+                            + " next start. Check the file permissions and free space. {} {}",
                     file,
                     key.getType(),
                     fingerprint);
@@ -67,10 +71,11 @@ final class HostKeys {
     /** 鍵が合わなかったときの例外を作る. */
     HostKeyMismatchException mismatch() {
         return new HostKeyMismatchException(
-                "srv.usのホスト鍵が前と違うため, 接続をやめました. 通信を盗み見られている可能性があります."
-                        + " srv.usが鍵を変えたと確かめられたときだけ, "
+                "The srv.us host key differs from the saved one, so the connection was stopped."
+                        + " Someone may be eavesdropping on the connection. Only if you have"
+                        + " confirmed that srv.us changed its key, delete "
                         + file
-                        + " を消してサーバを起動し直してください");
+                        + " and restart the server");
     }
 
     /** srv.usの鍵. */

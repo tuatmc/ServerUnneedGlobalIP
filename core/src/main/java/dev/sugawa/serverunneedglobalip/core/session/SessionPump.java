@@ -94,7 +94,7 @@ final class SessionPump {
         try {
             endpoint.send(PacketCodec.encode(packet), peer);
         } catch (IOException e) {
-            LOGGER.debug("UDPの送信に失敗しました: {}", peer, e);
+            LOGGER.debug("Failed to send a UDP packet to {}", peer, e);
         }
     }
 
