@@ -4,6 +4,7 @@ subprojects {
     pluginManager.withPlugin("net.neoforged.moddev") {
         apply(from = rootProject.file("gradle/mod.gradle.kts"))
         registerMod()
+        includeJsch()
         registerRuns()
         fillModsToml()
     }
@@ -12,6 +13,13 @@ subprojects {
 fun Project.registerMod() {
     val main = the<SourceSetContainer>()["main"]
     the<NeoForgeExtension>().mods.register("serverunneedglobalip") { sourceSet(main) }
+}
+
+fun Project.includeJsch() {
+    dependencies {
+        "implementation"(rootProject.libs.jsch)
+        "jarJar"(rootProject.libs.jsch)
+    }
 }
 
 fun Project.registerRuns() {

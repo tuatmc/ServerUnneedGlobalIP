@@ -1,0 +1,16 @@
+{
+  "jars": [
+    {
+      "identifier": {
+        "group": "com.github.mwiede",
+        "artifact": "jsch"
+      },
+      "version": {
+        "range": "[${version},)",
+        "artifactVersion": "${version}"
+      },
+      "path": "META-INF/jarjar/jsch-${version}.jar",
+      "isObfuscated": false
+    }
+  ]
+}

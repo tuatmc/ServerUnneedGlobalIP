@@ -8,7 +8,7 @@ configure<BasePluginExtension> {
 
 readSharedSources()
 embedCore()
-includeLicense()
+includeLicenses()
 
 fun readSharedSources() {
     val sourceSets = the<SourceSetContainer>()
@@ -45,6 +45,9 @@ fun embedCore() {
     }
 }
 
-fun includeLicense() {
-    tasks.named<Jar>("jar") { from(rootProject.file("LICENSE")) }
+fun includeLicenses() {
+    tasks.named<Jar>("jar") {
+        from(rootProject.file("LICENSE"))
+        from(rootProject.file("licenses")) { into("licenses") }
+    }
 }

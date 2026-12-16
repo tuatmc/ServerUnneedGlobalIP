@@ -11,4 +11,7 @@ neoForge {
 }
 
 // 1.21.1のNeoForgeは, 開発時にクラスパスのMod以外のjarをModに見せない
-dependencies { "additionalRuntimeClasspath"(project(":core")) }
+dependencies {
+    "additionalRuntimeClasspath"(project(":core"))
+    "additionalRuntimeClasspath"(libs.jsch)
+}

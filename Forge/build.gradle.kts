@@ -9,6 +9,7 @@ subprojects {
         apply(from = rootProject.file("gradle/mod.gradle.kts"))
         addRepositories()
         addForge()
+        includeJsch()
         launchOnProjectJava()
         registerRuns()
         enableMixins()
@@ -29,6 +30,27 @@ fun Project.addRepositories() {
 fun Project.addForge() {
     val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${forgeVersion()}")
     dependencies { "implementation"(forge) }
+}
+
+/** ForgeGradleのJar-in-Jarは別名のjarを作り, 同封していない元のjarも残すので, 自分で入れる. */
+fun Project.includeJsch() {
+    val embedJsch =
+        configurations.create("embedJsch") {
+            isCanBeConsumed = false
+            isTransitive = false
+        }
+    dependencies {
+        "implementation"(rootProject.libs.jsch)
+        embedJsch(rootProject.libs.jsch)
+    }
+    val version = rootProject.libs.versions.jsch.get()
+    tasks.named<Jar>("jar") {
+        from(embedJsch) { into("META-INF/jarjar") }
+        from(rootProject.file("Forge/jarjar/metadata.json")) {
+            into("META-INF/jarjar")
+            expand("version" to version)
+        }
+    }
 }
 
 /** ForgeGradleは起動用のツールにJava 8を探すので, Minecraftと同じJavaを渡す. 渡さないとJava 8が無い環境で起動のタスクを作れない. */
