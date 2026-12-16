@@ -2,7 +2,9 @@
 
 ## 開発環境
 
-- miseで整える
+- [mise](https://mise.jdx.dev/getting-started.html) で整える
+  - macOS,Linux: `curl -fsSL https://mise.run | sh`
+  - Windows (PowerShell): `irm https://mise.run/powershell | iex`
   - Windowsでも実行できるように `run_windows` を使う
 
 ```
@@ -15,6 +17,7 @@ mise run build [runtime:version]
 mise run test
 ```
 
+- `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
 - `mise run build`は,指定がなければすべてをビルドする
   - 指定するとそのバージョンだけをビルドし,共有するソースの整形と検査はしない
