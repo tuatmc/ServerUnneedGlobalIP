@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.server;
 
+import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import java.util.Map;
@@ -8,6 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /** 指定した値だけを返す設定. */
 final class TestConfig implements ConfigProvider {
     private final Map<ConfigItem<?>, Object> values = new ConcurrentHashMap<>();
+
+    boolean readOnly;
 
     <T> TestConfig with(ConfigItem<T> item, T value) {
         values.put(item, value);
@@ -18,5 +21,13 @@ final class TestConfig implements ConfigProvider {
     @SuppressWarnings("unchecked")
     public <T> T get(ConfigItem<T> item) {
         return (T) values.get(item);
+    }
+
+    @Override
+    public <T> void save(ConfigItem<T> item, T value) throws SugException {
+        if (readOnly) {
+            throw new SugException("read only");
+        }
+        with(item, value);
     }
 }

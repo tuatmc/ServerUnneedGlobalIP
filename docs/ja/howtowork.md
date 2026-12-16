@@ -559,6 +559,9 @@ sequenceDiagram
 | `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
 | `SERVERINFO_INTERVAL` | `10m` | `SERVER` | serverinfoを更新する間隔 |
 | `SUG_PORT` | `8080` | `SERVER` | UDP hole punchingに使うUDPのポート |
-| `HTTP_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受ける`127.0.0.1`のTCPのポート |
-| `MODE` | `HTTP` | `SERVER` | サーバを公開する方法.`HTTP`だけ.大文字小文字を区別する |
+| `HTTP_PORT` | `8080` | `SERVER` | HTTPを待ち受ける`127.0.0.1`のTCPのポート |
+| `MODE` | `SRV_US` | `SERVER` | サーバを公開する方法.`SRV_US`か`HTTP`.大文字小文字を区別する |
+| `KEY` | `""` | `SERVER` | `SRV_US`モードで使うSSHの秘密鍵のファイル.相対パスはサーバのディレクトリから.空のときは`./config/ServerUnneedGlobalIP/`に作り,そのパスを書き込む |
+| `GITHUBLAB_USER` | `""` | `SERVER` | `KEY`の公開鍵を登録したGitHubかGitLabのユーザー名.空でもよい |
+| `GENERATE_KEY_TYPE` | `ED25519` | `SERVER` | `KEY`が空のときに作る鍵の種類.`ED25519`,`ECDSA`,`RSA`.大文字小文字を区別する |
 

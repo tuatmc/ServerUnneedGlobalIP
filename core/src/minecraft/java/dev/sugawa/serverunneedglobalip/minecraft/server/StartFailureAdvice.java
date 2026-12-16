@@ -2,6 +2,8 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpPortUnavailableException;
+import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsException;
+import dev.sugawa.serverunneedglobalip.core.srvus.SshKeyException;
 import dev.sugawa.serverunneedglobalip.core.stun.StunConnectionFaildException;
 import dev.sugawa.serverunneedglobalip.core.stun.UnSupportedNATException;
 import java.io.IOException;
@@ -9,6 +11,9 @@ import java.net.BindException;
 
 /** 始められなかったときに, サーバの管理者がすること. */
 final class StartFailureAdvice {
+    /** 理由の文に対処が書いてあるとき. */
+    private static final String FOLLOW_REASON = "理由に書いてあるとおりにしてください";
+
     private StartFailureAdvice() {}
 
     /** 例外の型で選ぶ. 上に無いSugExceptionは, 設定ファイルの誤りだけ. */
@@ -19,6 +24,8 @@ final class StartFailureAdvice {
                     "インターネット接続と, ファイアウォールがUDPを止めていないかを確かめてください."
                             + " 直らなければ, 設定のSTUN1とSTUN2を別のSTUNサーバに変えてください";
             case HttpPortUnavailableException e -> "設定のHTTP_PORTを, 他のプログラムが使っていないTCPのポートに変えてください";
+            case SshKeyException e -> FOLLOW_REASON;
+            case SrvUsException e -> FOLLOW_REASON;
             case SugException e ->
                     "設定ファイル (serverunneedglobalip-common.tomlか"
                             + "serverunneedglobalip-server.toml) を直してください";

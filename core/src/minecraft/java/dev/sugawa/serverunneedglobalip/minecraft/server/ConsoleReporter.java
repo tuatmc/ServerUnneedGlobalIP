@@ -2,8 +2,11 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.server.SugServerListener;
+import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsAddresses;
+import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsException;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.List;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +33,70 @@ final class ConsoleReporter implements SugServerListener {
                             + " 公開したホスト名 (ポートは付けない) をプレイヤーに伝えてください",
                     listening.getAddress().getHostAddress(),
                     listening.getPort());
+            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーはトンネルのホスト名で参加できます");
+        }
+    }
+
+    /** プレイヤーに伝えるアドレスを知らせる. */
+    @Override
+    public void onPublished(SrvUsAddresses addresses) {
+        if (!isStopping()) {
+            LOGGER.info("[ServerUnneedGlobalIP] サーバアドレス: {}", describe(addresses.hosts()));
+            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーは上のサーバアドレスで参加できます");
+        }
+    }
+
+    /** ユーザー名の誤りと鍵の登録の確かめ方を知らせる. */
+    @Override
+    public void onUserNameMissing(String key) {
+        if (!isStopping()) {
+            LOGGER.warn(
+                    "[ServerUnneedGlobalIP] GITHUBLAB_USERの名前のアドレスは付きませんでした."
+                            + " 今は上のアドレスで参加できます. ユーザー名が正しいかと, KEYの公開鍵 ({}.pub) を"
+                            + "GitHubかGitLabに登録したかを確かめて, サーバを起動し直してください."
+                            + " 正しければ, srv.usが登録を確かめられなかった可能性があるので, 時間をおいてください."
+                            + " GitLabのユーザー名に . か _ があると使えません",
+                    key);
+        }
+    }
+
+    /** 前と同じアドレスで参加できることを知らせる. */
+    @Override
+    public void onReconnected() {
+        if (!isStopping()) {
+            LOGGER.info("[ServerUnneedGlobalIP] srv.usにつなぎ直しました");
+        }
+    }
+
+    /** 自動でつなぎ直すことを知らせる. */
+    @Override
+    public void onDisconnected(SrvUsException cause) {
+        if (!isStopping()) {
+            LOGGER.warn(
+                    "[ServerUnneedGlobalIP] srv.usにつながりません. 自動でつなぎ直します."
+                            + " 続くときは, インターネット接続と,"
+                            + " TCPの22番ポートへの通信が止められていないかを確かめてください. 理由: {}",
+                    reasonOf(cause));
+        }
+    }
+
+    /** つなぎ直さないことと, 対処を知らせる. */
+    @Override
+    public void onHostKeyMismatch(SrvUsException cause) {
+        if (!isStopping()) {
+            LOGGER.error("[ServerUnneedGlobalIP] {}", reasonOf(cause));
+        }
+    }
+
+    /** 次の起動で使う鍵を知らせる. */
+    @Override
+    public void onKeySaveFailed(String key, Exception cause) {
+        if (!isStopping()) {
+            LOGGER.warn(
+                    "[ServerUnneedGlobalIP] 設定ファイルのKEYに {} を書けませんでした. このまま続けます."
+                            + " GENERATE_KEY_TYPEを変えなければ, 次の起動でも同じ鍵を使います. 理由: {}",
+                    key,
+                    reasonOf(cause));
         }
     }
 
@@ -55,13 +122,6 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** プレイヤーが参加できるようになったことを知らせる. */
-    void reportStarted() {
-        if (!isStopping()) {
-            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーはトンネルのホスト名で参加できます");
-        }
-    }
-
     /** 始められなかった理由と対処を知らせる. */
     void reportStartFailure(Exception cause) {
         if (isStopping()) {
@@ -76,6 +136,12 @@ final class ConsoleReporter implements SugServerListener {
     /** 中継できないserver-ipを知らせる. */
     void reportUnsupportedServerIp() {
         logStartFailure("server.propertiesのserver-ipに特定のIPアドレスが設定されています", "server-ipを空にしてください");
+    }
+
+    /** 1つ目を案内し, 残りは括弧に入れる. */
+    private static String describe(List<String> hosts) {
+        String others = String.join(", ", hosts.subList(1, hosts.size()));
+        return hosts.getFirst() + (others.isEmpty() ? "" : " (" + others + " でも参加できます)");
     }
 
     /** 理由と対処を1つのログにまとめる. */

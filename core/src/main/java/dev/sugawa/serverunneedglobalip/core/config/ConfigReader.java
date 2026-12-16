@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.config;
 
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -102,6 +103,19 @@ final class ConfigReader {
             throw new InvalidConfigException(item, value, "expected an IPv4 address or empty");
         }
         return value;
+    }
+
+    /** 列挙の名前を, 大文字小文字を区別して読む. */
+    <E extends Enum<E>> E oneOf(ConfigItem<String> item, Class<E> type)
+            throws InvalidConfigException {
+        String value = read(item);
+        E[] constants = type.getEnumConstants();
+        return Arrays.stream(constants)
+                .filter(constant -> constant.name().equals(value))
+                .findFirst()
+                .orElseThrow(() ->
+                        new InvalidConfigException(
+                                item, value, "expected one of " + Arrays.toString(constants)));
     }
 
     /** 数値と単位をDurationにする. */
