@@ -20,7 +20,9 @@ final class StartFailureAdvice {
     static String of(Exception cause) {
         return switch (cause) {
             case UnSupportedNATException e ->
-                    "Change the NAT type of your router to cone NAT, or use a different network";
+                    "Change SUG_PORT in the config to another UDP port."
+                            + " If that does not help, change the NAT type of your router to cone"
+                            + " NAT, or use a different network";
             case StunConnectionFaildException e ->
                     "Check your internet connection and that a firewall is not blocking UDP."
                             + " If that does not help, change STUN1 and STUN2 in the config to other"
