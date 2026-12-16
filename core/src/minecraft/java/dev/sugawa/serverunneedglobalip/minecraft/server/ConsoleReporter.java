@@ -48,15 +48,15 @@ final class ConsoleReporter implements SugServerListener {
 
     /** ユーザー名の誤りと鍵の登録の確かめ方を知らせる. */
     @Override
-    public void onUserNameMissing(String key) {
+    public void onUserNameMissing(String user, String key) {
         if (!isStopping()) {
             LOGGER.warn(
                     "[ServerUnneedGlobalIP] GITHUBLAB_USERの名前のアドレスは付きませんでした."
                             + " 今は上のアドレスで参加できます. ユーザー名が正しいかと, KEYの公開鍵 ({}.pub) を"
                             + "GitHubかGitLabに登録したかを確かめて, サーバを起動し直してください."
-                            + " 正しければ, srv.usが登録を確かめられなかった可能性があるので, 時間をおいてください."
-                            + " GitLabのユーザー名に . か _ があると使えません",
-                    key);
+                            + " 正しければ, srv.usが登録を確かめられなかった可能性があるので, 時間をおいて起動し直してください{}",
+                    key,
+                    unusableUserNameNote(user));
         }
     }
 
@@ -136,6 +136,12 @@ final class ConsoleReporter implements SugServerListener {
     /** 中継できないserver-ipを知らせる. */
     void reportUnsupportedServerIp() {
         logStartFailure("server.propertiesのserver-ipに特定のIPアドレスが設定されています", "server-ipを空にしてください");
+    }
+
+    /** アドレスが付くことのないGitLabのユーザー名なら, そのことを書いた文. 使える名前なら空. */
+    private static String unusableUserNameNote(String user) {
+        boolean unusable = user.contains(".") || user.contains("_");
+        return unusable ? ". GitLabのユーザー名に . か _ があると使えません" : "";
     }
 
     /** 1つ目を案内し, 残りは括弧に入れる. */

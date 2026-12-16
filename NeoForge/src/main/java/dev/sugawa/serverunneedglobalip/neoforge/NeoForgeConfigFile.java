@@ -8,6 +8,7 @@ import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigBackup;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigFileFailure;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -38,7 +39,7 @@ final class NeoForgeConfigFile {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
-            throw new SugException(file + "に書き込めません: " + reasonOf(e), e);
+            throw new SugException(file + "に書き込めません: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 
@@ -62,7 +63,7 @@ final class NeoForgeConfigFile {
                 config.save();
             }
         } catch (WritingException e) {
-            LOGGER.warn("{}に書き込めません: {}. NeoForgeが直します", file, reasonOf(e));
+            LOGGER.warn("{}に書き込めません: {}. NeoForgeが直します", file, ConfigFileFailure.reasonOf(e));
         }
     }
 
@@ -72,7 +73,10 @@ final class NeoForgeConfigFile {
             config.load();
         } catch (ParsingException e) {
             throw new SugException(
-                    config.getNioPath() + "をtoml (BOMなしのUTF-8) として読めません: " + reasonOf(e), e);
+                    config.getNioPath()
+                            + "をtoml (BOMなしのUTF-8) として読めません: "
+                            + ConfigFileFailure.reasonOf(e),
+                    e);
         }
     }
 
@@ -84,10 +88,5 @@ final class NeoForgeConfigFile {
                 .writingMode(KEEP_PERMISSIONS)
                 .onFileNotFound(FileNotFoundAction.READ_NOTHING)
                 .build();
-    }
-
-    /** 原因があれば原因の内容を, 無ければ例外のメッセージを返す. */
-    private static String reasonOf(RuntimeException e) {
-        return e.getCause() == null ? e.getMessage() : e.getCause().toString();
     }
 }

@@ -7,6 +7,7 @@ import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigType;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigFileFailure;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -103,7 +104,8 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         try (Reader reader = Files.newBufferedReader(file)) {
             new TomlParser().parse(reader);
         } catch (IOException | ParsingException e) {
-            throw new SugException(file + "をtoml (BOMなしのUTF-8) として読めません: " + e.getMessage(), e);
+            throw new SugException(
+                    file + "をtoml (BOMなしのUTF-8) として読めません: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 

@@ -106,6 +106,16 @@ class TomlConfigProviderTest {
     }
 
     @Test
+    void doesNotRevealPastedPrivateKey() throws IOException {
+        String secret = "c2VjcmV0".repeat(8);
+        Files.writeString(directory.resolve("testmod-server.toml"), "KEY = \"" + secret + "\n\"\n");
+
+        ConfigFileException e = assertThrows(ConfigFileException.class, this::loadServer);
+
+        assertFalse(e.getMessage().contains("c2VjcmV0"));
+    }
+
+    @Test
     void continuesWithDefaultsWhenFileCannotBeWritten() throws Exception {
         Path notDirectory = Files.writeString(directory.resolve("config"), "");
 

@@ -39,8 +39,8 @@ final class RecordingListener implements SugServerListener {
     }
 
     @Override
-    public void onUserNameMissing(String key) {
-        srvUsEvents.add("user name missing: " + key);
+    public void onUserNameMissing(String user, String key) {
+        srvUsEvents.add("user name missing: " + user + " " + key);
     }
 
     @Override

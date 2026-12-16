@@ -76,7 +76,7 @@ class SrvUsModeTest {
                 List.of(
                         "key not saved: " + KEY,
                         "published: " + HASH_ONLY,
-                        "user name missing: " + KEY,
+                        "user name missing: user " + KEY,
                         "published: " + WITH_USER),
                 List.copyOf(listener.srvUsEvents));
     }

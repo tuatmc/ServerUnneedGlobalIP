@@ -48,6 +48,6 @@ record SrvUsMode(
 
     /** ユーザー名を設定したときだけ, その名前のアドレスが付いたかを確かめる. */
     private SrvUsListener tunnelListener(String user, String key) {
-        return user.isEmpty() ? listener : new UserNameCheck(listener, key);
+        return user.isEmpty() ? listener : new UserNameCheck(listener, user, key);
     }
 }

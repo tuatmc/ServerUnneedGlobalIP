@@ -13,8 +13,8 @@ public interface SugServerListener extends SrvUsListener {
     /** 使う鍵のパスを設定のKEYに書けなかった. このまま続ける. */
     void onKeySaveFailed(String key, Exception cause);
 
-    /** srv.usで公開したが, GITHUBLAB_USERの名前のアドレスが付かなかった. keyは設定のKEY. */
-    void onUserNameMissing(String key);
+    /** srv.usで公開したが, GITHUBLAB_USERの名前のアドレスが付かなかった. userは設定のGITHUBLAB_USER, keyは設定のKEY. */
+    void onUserNameMissing(String user, String key);
 
     /** serverinfoを更新できなかった. 時間をおいて自動でやり直す. */
     void onServerInfoFailed(Exception cause);

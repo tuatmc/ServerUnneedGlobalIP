@@ -10,6 +10,7 @@ import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigFileFailure;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,7 +83,7 @@ final class TomlConfigFile {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
-            throw new SugException(file + "に書き込めません: " + reasonOf(e), e);
+            throw new SugException(file + "に書き込めません: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 
@@ -110,13 +111,8 @@ final class TomlConfigFile {
         try {
             config.load();
         } catch (ParsingException | WritingException e) {
-            throw new ConfigFileException(file, reasonOf(e), e);
+            throw new ConfigFileException(file, ConfigFileFailure.reasonOf(e), e);
         }
-    }
-
-    /** 原因があれば原因の内容を, 無ければ例外のメッセージを返す. */
-    private static String reasonOf(RuntimeException e) {
-        return e.getCause() == null ? e.getMessage() : e.getCause().toString();
     }
 
     /** 欠けた項目をデフォルトの値で足す. */

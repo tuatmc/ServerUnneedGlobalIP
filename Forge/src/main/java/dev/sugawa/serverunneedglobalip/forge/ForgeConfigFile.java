@@ -8,6 +8,7 @@ import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigBackup;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigFileFailure;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -48,7 +49,7 @@ final class ForgeConfigFile {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
-            throw new SugException(file + "に書き込めません: " + reasonOf(e), e);
+            throw new SugException(file + "に書き込めません: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 
@@ -65,7 +66,10 @@ final class ForgeConfigFile {
         try {
             spec.setConfig(config);
         } catch (WritingException e) {
-            LOGGER.warn("{}に書き込めません: {}. 読めた値とデフォルトの値で続けます", config.getNioPath(), reasonOf(e));
+            LOGGER.warn(
+                    "{}に書き込めません: {}. 読めた値とデフォルトの値で続けます",
+                    config.getNioPath(),
+                    ConfigFileFailure.reasonOf(e));
         }
     }
 
@@ -77,7 +81,10 @@ final class ForgeConfigFile {
         } catch (ParsingException | WritingException e) {
             config.close();
             throw new SugException(
-                    config.getNioPath() + "をtoml (BOMなしのUTF-8) として読めません: " + reasonOf(e), e);
+                    config.getNioPath()
+                            + "をtoml (BOMなしのUTF-8) として読めません: "
+                            + ConfigFileFailure.reasonOf(e),
+                    e);
         }
     }
 
@@ -89,10 +96,5 @@ final class ForgeConfigFile {
                 .writingMode(KEEP_PERMISSIONS)
                 .onFileNotFound(FileNotFoundAction.READ_NOTHING)
                 .build();
-    }
-
-    /** 原因があれば原因の内容を, 無ければ例外のメッセージを返す. */
-    private static String reasonOf(RuntimeException e) {
-        return e.getCause() == null ? e.getMessage() : e.getCause().toString();
     }
 }

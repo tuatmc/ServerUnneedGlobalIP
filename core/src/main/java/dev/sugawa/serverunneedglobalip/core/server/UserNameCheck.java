@@ -8,15 +8,16 @@ import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsListener;
  * 通知をそのまま渡し, ユーザー名のアドレスが付かなければ, 公開の後に知らせる.
  *
  * @param listener 通知先
+ * @param user 設定のGITHUBLAB_USER
  * @param key 設定のKEY
  */
-record UserNameCheck(SugServerListener listener, String key) implements SrvUsListener {
+record UserNameCheck(SugServerListener listener, String user, String key) implements SrvUsListener {
     /** 公開を知らせ, アドレスを確かめる. */
     @Override
     public void onPublished(SrvUsAddresses addresses) {
         listener.onPublished(addresses);
         if (!addresses.hasUserName()) {
-            listener.onUserNameMissing(key);
+            listener.onUserNameMissing(user, key);
         }
     }
 

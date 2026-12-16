@@ -120,7 +120,7 @@ public final class ConfigItem<T> {
                     String.class,
                     "",
                     "SRV_USモードで使うSSHの秘密鍵のファイル. パスワード付きの鍵は使えない."
-                            + " 空のときは作り, ここに書く. 相対パスはサーバのディレクトリから."
+                            + " 空のときは作り, ここに書く. 相対パスはサーバのディレクトリから. 区切りは /."
                             + " 例: ./config/ServerUnneedGlobalIP/ed25519");
 
     /** KEYの公開鍵を登録したGitHubかGitLabのユーザー名. */
