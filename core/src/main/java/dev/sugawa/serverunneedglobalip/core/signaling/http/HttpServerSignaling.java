@@ -1,17 +1,16 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
 import com.sun.net.httpserver.HttpServer;
-import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
-import dev.sugawa.serverunneedglobalip.core.signaling.ServerSignaling;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
+import java.io.Closeable;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.function.Consumer;
 
-/** HTTPモードのサーバ側のシグナリング. 127.0.0.1だけで待ち受ける. Ntfyには何も送らない. */
-public final class HttpServerSignaling implements ServerSignaling {
+/** HTTPモードのサーバ側のシグナリング. 127.0.0.1だけで待ち受ける. */
+public final class HttpServerSignaling implements Closeable {
     /** 応答に使うスレッドの数. */
     private static final int HANDLER_THREADS = 32;
 
@@ -65,9 +64,8 @@ public final class HttpServerSignaling implements ServerSignaling {
         this.handlers = handlers;
     }
 
-    /** 待ち受けを始める. */
-    @Override
-    public synchronized void start(ServerInfo info, Consumer<ConnectRequest> onRequest)
+    /** 待ち受けを始める. onRequestは応答のスレッドで呼ぶので, ブロックしてはいけない. */
+    public synchronized void start(ServerInfo info, Consumer<HttpConnectRequest> onRequest)
             throws SignalingException {
         if (closed || server != null) {
             throw new SignalingException("HTTPの待ち受けは既に閉じたか, 始めています");
@@ -82,8 +80,7 @@ public final class HttpServerSignaling implements ServerSignaling {
     }
 
     /** 返すserverinfoを変える. */
-    @Override
-    public void publish(ServerInfo info) throws SignalingException {
+    public void publish(ServerInfo info) {
         serverInfo.update(info);
     }
 

@@ -3,10 +3,8 @@ package dev.sugawa.serverunneedglobalip.core.client;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigManager;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
-import dev.sugawa.serverunneedglobalip.core.signaling.ClientSignaling;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpClientSignaling;
-import dev.sugawa.serverunneedglobalip.core.signaling.ntfy.NtfyClientSignaling;
 import java.io.Closeable;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -17,25 +15,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * {@code <TOPIC>.sug}のサーバと, HTTPモードのサーバの情報を取得し, 接続する. どのメソッドも複数のスレッドから同時に呼べる.
- *
- * <p>{@code .sug}で終わるホストはNtfyモード, それ以外はHTTPモードのサーバとして扱う.
- */
+/** HTTPモードのサーバの情報を取得し, 接続する. どのメソッドも複数のスレッドから同時に呼べる. */
 public final class SugClient implements Closeable {
-    /** 標準のNtfy. */
-    private static final URI NTFY_URI = URI.create("https://ntfy.sh");
-
     /** 設定. */
     private final ConfigManager config;
-
-    /** 使うNtfy. */
-    private final URI ntfyUri;
 
     /** HTTPモードのサーバのホスト名から, 問い合わせ先のURLを作る. */
     private final Function<String, URI> httpBaseUri;
 
-    /** Ntfyとの通信. */
+    /** サーバとの通信. */
     private final HttpClient http = HttpClient.newHttpClient();
 
     /** サーバ一覧の問い合わせ. */
@@ -49,18 +37,12 @@ public final class SugClient implements Closeable {
 
     /** 設定は使うたびに読む. */
     public SugClient(ConfigProvider config) {
-        this(config, NTFY_URI, SugClient::httpsBaseUri);
+        this(config, SugClient::httpsBaseUri);
     }
 
-    SugClient(ConfigProvider config, URI ntfyUri, Function<String, URI> httpBaseUri) {
+    SugClient(ConfigProvider config, Function<String, URI> httpBaseUri) {
         this.config = new ConfigManager(config);
-        this.ntfyUri = ntfyUri;
         this.httpBaseUri = httpBaseUri;
-    }
-
-    /** Ntfyモードのアドレスか. hostはポートを含まない. */
-    public static boolean isSugAddress(String host) {
-        return SugAddress.matches(host);
     }
 
     /**
@@ -75,16 +57,13 @@ public final class SugClient implements Closeable {
     /**
      * サーバ一覧に表示するものを, serverinfoの取得とNATチェックが両方終わるまでブロックして返す.
      *
-     * <p>結果は失敗も含め, 終わってから10秒間使い回す. serverinfoを取得できなければ, NATチェックを待たずに例外を投げる. HTTPモードでは,
-     * serverinfoを取得できてからNATチェックを始める.
+     * <p>結果は失敗も含め, 終わってから10秒間使い回す. serverinfoを取得できてからNATチェックを始め, 取得できなければ例外を投げる.
      *
      * <p>呼び出したスレッドをinterruptすると中断できる. 始めた問い合わせは, 同じ結果を待つ他の呼び出しのために, それぞれの制限時間まで続ける.
      */
     public ListedServer list(String host) throws SugException, IOException {
-        String key = listingKey(host);
-        return isSugAddress(host)
-                ? listing.list(key, () -> fetchServerInfo(host), this::checkNat)
-                : listing.listAfterInfo(key, () -> fetchServerInfo(host), this::checkNat);
+        return listing.list(
+                HttpServerAddress.host(host), () -> fetchServerInfo(host), this::checkNat);
     }
 
     /**
@@ -96,7 +75,7 @@ public final class SugClient implements Closeable {
      */
     public InetSocketAddress connect(String host, Runnable onNatChecked)
             throws SugException, IOException {
-        try (ClientSignaling signaling = openSignaling(host)) {
+        try (HttpClientSignaling signaling = openSignaling(host)) {
             return openConnection().connect(signaling, onNatChecked);
         }
     }
@@ -115,7 +94,7 @@ public final class SugClient implements Closeable {
 
     /** 最新のserverinfoを取得する. */
     private ServerInfo fetchServerInfo(String host) throws SugException {
-        try (ClientSignaling signaling = openSignaling(host)) {
+        try (HttpClientSignaling signaling = openSignaling(host)) {
             return signaling.fetchServerInfo();
         }
     }
@@ -127,19 +106,9 @@ public final class SugClient implements Closeable {
         }
     }
 
-    /** モードに合った通信を用意する. */
-    private ClientSignaling openSignaling(String host) throws InvalidSugAddressException {
-        if (isSugAddress(host)) {
-            return new NtfyClientSignaling(http, ntfyUri, SugAddress.topic(host));
-        }
+    /** サーバとの通信を用意する. */
+    private HttpClientSignaling openSignaling(String host) {
         return new HttpClientSignaling(http, httpBaseUri.apply(HttpServerAddress.host(host)));
-    }
-
-    /** 一覧の結果を使い回す単位. モードが違えば別にする. */
-    private static String listingKey(String host) throws InvalidSugAddressException {
-        return isSugAddress(host)
-                ? "ntfy:" + SugAddress.topic(host)
-                : "https:" + HttpServerAddress.host(host);
     }
 
     /** 実際のトンネルに問い合わせるURL. */

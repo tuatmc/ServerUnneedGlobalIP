@@ -6,7 +6,7 @@ import dev.sugawa.serverunneedglobalip.core.relay.ServerRelay;
 import dev.sugawa.serverunneedglobalip.core.session.Role;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import dev.sugawa.serverunneedglobalip.core.session.SessionManager;
-import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
+import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpConnectRequest;
 import dev.sugawa.serverunneedglobalip.core.stun.NatChecker;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -24,7 +24,7 @@ record PlayerConnector(
         NatChecker nat, SessionManager sessions, int minecraftPort, PlayerAddresses addresses) {
 
     /** 今のグローバルのアドレスを返信し, hole punchingで接続する. 同じLANのクライアントは直接つなぐので空. */
-    Optional<Session> connect(ConnectRequest request) throws SugException, IOException {
+    Optional<Session> connect(HttpConnectRequest request) throws SugException, IOException {
         InetSocketAddress global = nat.check();
         request.respond(global);
         if (global.getAddress().equals(request.client().getAddress())) {

@@ -2,7 +2,6 @@ package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
-import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +23,7 @@ final class ConnectHandler implements HttpHandler {
     static final int MAX_BODY_BYTES = 1024;
 
     /** 要求の渡し先. */
-    private final Consumer<ConnectRequest> onRequest;
+    private final Consumer<HttpConnectRequest> onRequest;
 
     /** 受け付ける数の制限. */
     private final RequestRateLimit rateLimit;
@@ -39,7 +38,7 @@ final class ConnectHandler implements HttpHandler {
     private volatile boolean closed;
 
     ConnectHandler(
-            Consumer<ConnectRequest> onRequest,
+            Consumer<HttpConnectRequest> onRequest,
             RequestRateLimit rateLimit,
             Duration responseTimeout) {
         this.onRequest = onRequest;

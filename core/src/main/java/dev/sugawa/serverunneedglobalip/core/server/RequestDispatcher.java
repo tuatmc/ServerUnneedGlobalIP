@@ -2,7 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.server;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
-import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
+import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpConnectRequest;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.Optional;
@@ -14,8 +14,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** requestを1件ごとに別のスレッドで処理する. */
-final class RequestDispatcher implements Consumer<ConnectRequest> {
-    /** 同時に処理する上限. トピックを知る第三者がrequestを送り続けても, スレッドとSTUNの問い合わせを増やさない. */
+final class RequestDispatcher implements Consumer<HttpConnectRequest> {
+    /** 同時に処理する上限. ホスト名を知る第三者がrequestを送り続けても, スレッドとSTUNの問い合わせを増やさない. */
     static final int MAX_CONCURRENT = 16;
 
     /** 残りの処理できる数. */
@@ -44,7 +44,7 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
 
     /** 処理を始める. 届かないアドレスと, 処理中か接続中のクライアントからの要求は無視する. */
     @Override
-    public void accept(ConnectRequest request) {
+    public void accept(HttpConnectRequest request) {
         InetSocketAddress client = request.client();
         if (!reachableClient.test(client)) {
             request.refuse();
@@ -65,7 +65,7 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
     }
 
     /** 中継を始めるか, 中継が要らないと分かるか, 失敗するまで処理する. */
-    private void process(ConnectRequest request) {
+    private void process(HttpConnectRequest request) {
         try {
             Optional<Session> session = connect(request);
             if (session.isPresent()) {
@@ -80,7 +80,7 @@ final class RequestDispatcher implements Consumer<ConnectRequest> {
     }
 
     /** 接続する. セッションが無いか破棄されたら, 同じクライアントを再び受け付ける. */
-    private Optional<Session> connect(ConnectRequest request) throws SugException, IOException {
+    private Optional<Session> connect(HttpConnectRequest request) throws SugException, IOException {
         InetSocketAddress client = request.client();
         try {
             Optional<Session> session = connector.connect(request);

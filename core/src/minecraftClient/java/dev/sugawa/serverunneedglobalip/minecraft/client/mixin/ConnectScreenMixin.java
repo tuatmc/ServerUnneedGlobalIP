@@ -1,8 +1,8 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client.mixin;
 
+import dev.sugawa.serverunneedglobalip.minecraft.client.HttpModeServers;
 import dev.sugawa.serverunneedglobalip.minecraft.client.ScreenSwitcher;
 import dev.sugawa.serverunneedglobalip.minecraft.client.SugConnector;
-import dev.sugawa.serverunneedglobalip.minecraft.client.SugServerPing;
 import java.net.InetSocketAddress;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** {@code .sug}か, サーバ一覧でHTTPモードと分かったサーバなら, バニラの接続の前に接続先を用意する. */
+/** サーバ一覧でHTTPモードと分かったサーバなら, バニラの接続の前に接続先を用意する. */
 @Mixin(ConnectScreen.class)
 abstract class ConnectScreenMixin extends Screen {
     /** 戻り先の画面. */
@@ -57,7 +57,7 @@ abstract class ConnectScreenMixin extends Screen {
             ServerData server,
             TransferState transfer,
             CallbackInfo info) {
-        if (!SugServerPing.isSugServer(address.getHost())) {
+        if (!HttpModeServers.contains(address.getHost())) {
             return;
         }
         info.cancel();

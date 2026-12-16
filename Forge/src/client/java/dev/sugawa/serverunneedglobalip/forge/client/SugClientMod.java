@@ -17,7 +17,7 @@ public final class SugClientMod {
 
     private SugClientMod() {}
 
-    /** 設定を読み, {@code .sug}のサーバに接続できるようにする. */
+    /** 設定を読み, このModを入れたサーバに接続できるようにする. */
     public static void initialize() {
         SugClientHolder.initialize(new SugClient(loadConfig()));
     }

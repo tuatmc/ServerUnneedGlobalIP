@@ -1,12 +1,12 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
-import dev.sugawa.serverunneedglobalip.core.signaling.ClientSignaling;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoJson;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoNotFoundException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingLimitException;
+import java.io.Closeable;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -15,8 +15,8 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
 
 /** HTTPモードのクライアント側のシグナリング. */
-public final class HttpClientSignaling implements ClientSignaling {
-    /** serverinfoの応答を待つ時間. Ntfyモードと同じ. */
+public final class HttpClientSignaling implements Closeable {
+    /** serverinfoの応答を待つ時間. */
     private static final Duration FETCH_TIMEOUT = Duration.ofSeconds(10);
 
     /** 通信. */
@@ -32,7 +32,6 @@ public final class HttpClientSignaling implements ClientSignaling {
     }
 
     /** {@code GET /serverinfo}で取得する. */
-    @Override
     public ServerInfo fetchServerInfo() throws SignalingException {
         HttpTransport.Reply reply =
                 transport.send(request(ServerInfoHandler.PATH).GET().build(), FETCH_TIMEOUT);
@@ -45,7 +44,6 @@ public final class HttpClientSignaling implements ClientSignaling {
     }
 
     /** {@code POST /connect}で自分のアドレスを送り, サーバのアドレスを受け取る. */
-    @Override
     public InetSocketAddress request(InetSocketAddress self, Duration timeout)
             throws SignalingException {
         String body = ConnectJson.write(ConnectJson.CLIENT, self);
@@ -73,7 +71,7 @@ public final class HttpClientSignaling implements ClientSignaling {
         transport.close();
     }
 
-    /** リクエストを作り始める. Ntfyモードと同じく, 切れた接続を使い回さないようHTTP/1.1にする. */
+    /** リクエストを作り始める. 切れた接続を使い回さないようHTTP/1.1にする. */
     private HttpRequest.Builder request(String path) {
         return HttpRequest.newBuilder(baseUri.resolve(path.substring(1)))
                 .version(HttpClient.Version.HTTP_1_1)
