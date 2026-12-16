@@ -45,4 +45,4 @@ mise run setup
 - jarに同封するライブラリは,それぞれのライセンスに従う
   - jsch (BSD系): 全文は [licenses/jsch/](licenses/jsch/) を参照する
   - night-config (LGPL-3.0,Fabric版だけが同封する): 全文は [Fabric/licenses/night-config/](Fabric/licenses/night-config/) を参照する
-- 同じ全文が,jarの `licenses/` にも入っている
+- jarの直下に本体の `LICENSE` が,`licenses/` にライブラリの全文が入っている
