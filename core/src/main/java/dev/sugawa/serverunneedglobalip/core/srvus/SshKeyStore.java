@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 /** 設定のKEYの鍵を読む. KEYが空なら既定の場所の鍵を使い, 無ければ作る. */
 public final class SshKeyStore {
     /** 作った鍵を置くディレクトリ. ゲームディレクトリからの相対パス. tomlに書くので区切りは常に/にする. */
-    private static final String DEFAULT_DIRECTORY = "./config/ServerUnneedGlobalIP/";
+    static final String DEFAULT_DIRECTORY = "./config/ServerUnneedGlobalIP/";
 
     /** 相対パスの基準. */
     private final Path gameDirectory;
@@ -67,7 +67,7 @@ public final class SshKeyStore {
     /** 設定のKEYをパスにする. */
     private Path resolve(String key) throws SshKeyException {
         try {
-            return gameDirectory.resolve(key);
+            return gameDirectory.resolve(key).normalize();
         } catch (InvalidPathException e) {
             throw new SshKeyException("KEYをパスとして読めません: " + key + ". 秘密鍵のファイルのパスに直してください", e);
         }
@@ -77,7 +77,7 @@ public final class SshKeyStore {
     private boolean isDefault(Path file) {
         return Stream.of(SshKeyType.values())
                 .map(type -> gameDirectory.resolve(defaultKey(type)).normalize())
-                .anyMatch(file.normalize()::equals);
+                .anyMatch(file::equals);
     }
 
     /** 既定の場所の鍵を指すKEYの値. */
