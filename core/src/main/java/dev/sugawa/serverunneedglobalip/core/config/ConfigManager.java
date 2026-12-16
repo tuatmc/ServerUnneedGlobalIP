@@ -2,9 +2,6 @@ package dev.sugawa.serverunneedglobalip.core.config;
 
 /** ConfigProviderの値を検証して設定にまとめる. */
 public final class ConfigManager {
-    /** HTTPモードの値. */
-    private static final String MODE_HTTP = "HTTP";
-
     /** 値の取得元. */
     private final ConfigReader reader;
 
@@ -46,15 +43,15 @@ public final class ConfigManager {
                 reader.duration(ConfigItem.SERVERINFO_INTERVAL),
                 reader.port(ConfigItem.SUG_PORT),
                 reader.port(ConfigItem.HTTP_PORT),
-                mode());
+                reader.oneOf(ConfigItem.MODE, SignalingMode.class),
+                srvUs());
     }
 
-    /** 大文字小文字を区別して読む. */
-    private SignalingMode mode() throws InvalidConfigException {
-        String mode = reader.read(ConfigItem.MODE);
-        return switch (mode) {
-            case MODE_HTTP -> SignalingMode.HTTP;
-            default -> throw new InvalidConfigException(ConfigItem.MODE, mode, "expected HTTP");
-        };
+    /** SRV_USモードの設定を読む. */
+    private SrvUsConfig srvUs() throws InvalidConfigException {
+        return new SrvUsConfig(
+                reader.read(ConfigItem.KEY),
+                reader.read(ConfigItem.GITHUBLAB_USER),
+                reader.oneOf(ConfigItem.GENERATE_KEY_TYPE, SshKeyType.class));
     }
 }

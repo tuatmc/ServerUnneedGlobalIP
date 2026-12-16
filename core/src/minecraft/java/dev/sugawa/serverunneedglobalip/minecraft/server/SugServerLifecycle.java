@@ -7,6 +7,7 @@ import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.MinecraftServer;
 
@@ -18,11 +19,15 @@ public final class SugServerLifecycle {
     /** 設定の読み込み. */
     private final ConfigLoader configLoader;
 
+    /** Minecraftのゲームディレクトリ. */
+    private final Path gameDirectory;
+
     /** 動かしているサーバ. 用意できなければnull. */
     private SugServer sugServer;
 
-    public SugServerLifecycle(ConfigLoader configLoader) {
+    public SugServerLifecycle(ConfigLoader configLoader, Path gameDirectory) {
         this.configLoader = configLoader;
+        this.gameDirectory = gameDirectory;
     }
 
     /** Minecraftが待ち受けを始めた後に呼ぶ. 時間のかかる処理は別のスレッドで行い, 失敗はログに出す. */
@@ -68,22 +73,22 @@ public final class SugServerLifecycle {
         ConfigProvider config = configLoader.load();
         return new SugServer(
                 config,
+                gameDirectory,
                 port,
                 minecraft::getMotd,
                 new GameVersion(minecraft.getServerVersion(), SharedConstants.getProtocolVersion()),
                 console);
     }
 
-    /** NATチェックを待たずに戻る. */
+    /** NATチェックと鍵の作成を待たずに戻る. */
     private static void startInBackground(SugServer server, ConsoleReporter console) {
         Thread.ofPlatform().name("sug-start").daemon().start(() -> open(server, console));
     }
 
-    /** 始めて結果を知らせる. */
+    /** 始めて, 失敗すれば知らせる. */
     private static void open(SugServer server, ConsoleReporter console) {
         try {
             server.start();
-            console.reportStarted();
         } catch (SugException | IOException | RuntimeException e) {
             console.reportStartFailure(e);
         }

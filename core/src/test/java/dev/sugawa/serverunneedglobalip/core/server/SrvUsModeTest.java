@@ -1,0 +1,116 @@
+package dev.sugawa.serverunneedglobalip.core.server;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
+import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
+import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsAddresses;
+import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsListener;
+import dev.sugawa.serverunneedglobalip.core.srvus.SshKey;
+import dev.sugawa.serverunneedglobalip.core.stun.FakeStunServer;
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.AutoClose;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** 既定のモードで, 鍵を使い回し, 公開したアドレスを知らせることを確かめる. */
+class SrvUsModeTest {
+    private static final String KEY = "./config/ServerUnneedGlobalIP/ed25519";
+    private static final List<String> HASH_ONLY = List.of("hash.srv.us");
+    private static final List<String> WITH_USER = List.of("user.gh.srv.us", "hash.srv.us");
+
+    @TempDir Path gameDirectory;
+    @AutoClose private final FakeStunServer stun = FakeStunServer.behind(UnaryOperator.identity());
+    private final RecordingListener listener = new RecordingListener();
+    private final FakeTunnel tunnel = new FakeTunnel();
+    private final TestConfig config =
+            new TestConfig()
+                    .with(ConfigItem.STUN1, stun.address())
+                    .with(ConfigItem.STUN2, stun.address());
+
+    SrvUsModeTest() throws IOException {
+        try (DatagramSocket udp = new DatagramSocket(0);
+                ServerSocket tcp = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
+            config.with(ConfigItem.SUG_PORT, udp.getLocalPort())
+                    .with(ConfigItem.HTTP_PORT, tcp.getLocalPort());
+        }
+    }
+
+    @Test
+    void publishesHttpWithSameKeyAfterRestart() throws Exception {
+        String firstKey;
+        try (SugServer server = server()) {
+            server.start();
+            assertEquals(KEY, config.get(ConfigItem.KEY));
+            firstKey = tunnel.key.publicKey();
+            tunnel.listener.onPublished(new SrvUsAddresses(HASH_ONLY));
+        }
+        assertTrue(tunnel.closedBeforeHttp);
+
+        try (SugServer server = server()) {
+            server.start();
+            assertEquals(firstKey, tunnel.key.publicKey());
+        }
+        assertEquals(List.of("published: " + HASH_ONLY), List.copyOf(listener.srvUsEvents));
+    }
+
+    @Test
+    void warnsAboutUnsavedKeyAndMissingUserName() throws Exception {
+        config.readOnly = true;
+        config.with(ConfigItem.GITHUBLAB_USER, "user");
+        try (SugServer server = server()) {
+            server.start();
+            tunnel.listener.onPublished(new SrvUsAddresses(HASH_ONLY));
+            tunnel.listener.onPublished(new SrvUsAddresses(WITH_USER));
+        }
+        assertEquals(
+                List.of(
+                        "key not saved: " + KEY,
+                        "published: " + HASH_ONLY,
+                        "user name missing: user " + KEY,
+                        "published: " + WITH_USER),
+                List.copyOf(listener.srvUsEvents));
+    }
+
+    private SugServer server() {
+        return new SugServer(
+                config,
+                new SrvUsMode(gameDirectory, config, tunnel, listener),
+                25565,
+                () -> "motd",
+                new GameVersion("26.3", 777),
+                listener,
+                client -> true);
+    }
+
+    /** srv.usにつながずに, 渡されたものを残す. */
+    private static final class FakeTunnel implements TunnelOpener {
+        private SshKey key;
+        private SrvUsListener listener;
+        private boolean closedBeforeHttp;
+
+        @Override
+        public Closeable open(
+                Path gameDirectory,
+                SshKey sshKey,
+                String user,
+                int httpPort,
+                SrvUsListener tunnelListener) {
+            key = sshKey;
+            listener = tunnelListener;
+            return () -> {
+                new Socket("127.0.0.1", httpPort).close();
+                closedBeforeHttp = true;
+            };
+        }
+    }
+}

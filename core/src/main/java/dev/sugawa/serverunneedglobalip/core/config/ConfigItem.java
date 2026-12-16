@@ -94,14 +94,14 @@ public final class ConfigItem<T> {
                     8080,
                     "UDP hole punchingに使うUDPのポート. 1から65535");
 
-    /** HTTPモードでHTTPを待ち受けるlocalhostのTCPのポート. */
+    /** HTTPを待ち受けるlocalhostのTCPのポート. */
     public static final ConfigItem<Integer> HTTP_PORT =
             new ConfigItem<>(
                     "HTTP_PORT",
                     ConfigType.SERVER,
                     Integer.class,
                     8080,
-                    "HTTPモードでHTTPを待ち受ける127.0.0.1のTCPのポート. 1から65535");
+                    "HTTPを待ち受ける127.0.0.1のTCPのポート. 1から65535");
 
     /** サーバを公開する方法. */
     public static final ConfigItem<String> MODE =
@@ -109,8 +109,38 @@ public final class ConfigItem<T> {
                     "MODE",
                     ConfigType.SERVER,
                     String.class,
-                    "HTTP",
-                    "HTTP (大文字小文字を区別する). HTTP_PORTで待ち受け, 利用者が用意したトンネルでhttpsとして公開する");
+                    "SRV_US",
+                    "SRV_USかHTTP. SRV_USはsrv.usを通してhttpsで公開する. HTTPは自分で用意したトンネルで公開する");
+
+    /** SRV_USモードで使うSSHの秘密鍵のファイル. 空のときは作って書き込む. */
+    public static final ConfigItem<String> KEY =
+            new ConfigItem<>(
+                    "KEY",
+                    ConfigType.SERVER,
+                    String.class,
+                    "",
+                    "SRV_USモードで使うSSHの秘密鍵のファイル. パスワード付きの鍵は使えない."
+                            + " 空のときは作り, ここに書く. 相対パスはサーバのディレクトリから. 区切りは /."
+                            + " 例: ./config/ServerUnneedGlobalIP/ed25519");
+
+    /** KEYの公開鍵を登録したGitHubかGitLabのユーザー名. */
+    public static final ConfigItem<String> GITHUBLAB_USER =
+            new ConfigItem<>(
+                    "GITHUBLAB_USER",
+                    ConfigType.SERVER,
+                    String.class,
+                    "",
+                    "KEYの公開鍵を登録したGitHubかGitLabのユーザー名. <ユーザー名>.gh.srv.us か"
+                            + " <ユーザー名>-1.gl.srv.us でも公開される. 空でもよい");
+
+    /** 自動で作る鍵の種類. */
+    public static final ConfigItem<String> GENERATE_KEY_TYPE =
+            new ConfigItem<>(
+                    "GENERATE_KEY_TYPE",
+                    ConfigType.SERVER,
+                    String.class,
+                    "ED25519",
+                    "KEYが空のときに作る鍵の種類. ED25519, ECDSA, RSA");
 
     /** 全項目. */
     private static final List<ConfigItem<?>> ALL =
@@ -126,7 +156,10 @@ public final class ConfigItem<T> {
                     SERVERINFO_INTERVAL,
                     SUG_PORT,
                     HTTP_PORT,
-                    MODE);
+                    MODE,
+                    KEY,
+                    GITHUBLAB_USER,
+                    GENERATE_KEY_TYPE);
 
     /** ファイル上の名前. */
     private final String name;

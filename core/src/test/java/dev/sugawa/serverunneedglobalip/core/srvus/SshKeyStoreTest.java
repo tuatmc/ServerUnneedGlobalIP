@@ -100,15 +100,27 @@ class SshKeyStoreTest {
         assertRejected("id.pub", "秘密鍵ではありません");
     }
 
+    @Test
+    void doesNotRevealPastedPrivateKey() {
+        String message = "KEYには秘密鍵の中身ではなく, 秘密鍵のファイルのパスを書いてください";
+
+        assertEquals(message, rejectionOf("-----BEGIN OPENSSH PRIVATE KEY----- c2VjcmV0"));
+        assertEquals(message, rejectionOf("c2VjcmV0\nc2VjcmV0\n"));
+    }
+
     /** ファイル名で読むと隣の.pubを公開鍵として返す形式の鍵を置く. */
     private void writePemKey() throws JSchException, IOException {
         generate().writePrivateKey(gameDirectory.resolve("id").toString());
     }
 
     private void assertRejected(String key, String reason) {
-        SshKeyException e =
-                assertThrows(SshKeyException.class, () -> store.prepare(key, SshKeyType.ED25519));
-        assertTrue(e.getMessage().contains(reason), e.getMessage());
+        String message = rejectionOf(key);
+        assertTrue(message.contains(reason), message);
+    }
+
+    private String rejectionOf(String key) {
+        return assertThrows(SshKeyException.class, () -> store.prepare(key, SshKeyType.ED25519))
+                .getMessage();
     }
 
     private static KeyPair generate() throws JSchException {

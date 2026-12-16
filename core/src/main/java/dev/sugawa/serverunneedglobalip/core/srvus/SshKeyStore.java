@@ -38,7 +38,15 @@ public final class SshKeyStore {
         if (key.isEmpty()) {
             return prepareDefault(typeToGenerate);
         }
+        requirePath(key);
         return load(resolve(key), Optional.empty());
+    }
+
+    /** 秘密鍵の中身を貼ったKEYを断る. パスとして扱うと, エラーの文を通してログに出る. */
+    private static void requirePath(String key) throws SshKeyException {
+        if (key.contains("\n") || key.contains("\r") || key.contains("PRIVATE KEY")) {
+            throw new SshKeyException("KEYには秘密鍵の中身ではなく, 秘密鍵のファイルのパスを書いてください");
+        }
     }
 
     /** 既定の場所の鍵を返す. 無ければ先に作る. */

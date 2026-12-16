@@ -5,6 +5,7 @@ import dev.sugawa.serverunneedglobalip.fabric.FabricConfigLoader;
 import dev.sugawa.serverunneedglobalip.minecraft.server.SugServerLifecycle;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
 
 /** 専用サーバだけで読み込まれるModの入口. */
 public final class SugServerMod implements DedicatedServerModInitializer {
@@ -13,7 +14,8 @@ public final class SugServerMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         SugServerLifecycle lifecycle =
                 new SugServerLifecycle(
-                        () -> FabricConfigLoader.load(ConfigType.COMMON, ConfigType.SERVER));
+                        () -> FabricConfigLoader.load(ConfigType.COMMON, ConfigType.SERVER),
+                        FabricLoader.getInstance().getGameDir());
         ServerLifecycleEvents.SERVER_STARTED.register(lifecycle::start);
         ServerLifecycleEvents.SERVER_STOPPING.register(minecraft -> lifecycle.stopAccepting());
         ServerLifecycleEvents.SERVER_STOPPED.register(minecraft -> lifecycle.stop());

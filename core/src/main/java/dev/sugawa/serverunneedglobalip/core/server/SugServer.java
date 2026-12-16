@@ -15,6 +15,7 @@ import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.io.Closeable;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
@@ -27,6 +28,9 @@ public final class SugServer implements Closeable {
 
     /** 設定. */
     private final ConfigManager config;
+
+    /** SRV_USモードだけで行うこと. */
+    private final SrvUsMode srvUsMode;
 
     /** Minecraftが待ち受けているTCPのポート. */
     private final int minecraftPort;
@@ -55,24 +59,34 @@ public final class SugServer implements Closeable {
     /** {@link #start}を呼んだか. */
     private final AtomicBoolean started = new AtomicBoolean();
 
-    /** motdはserverinfoを作るたびに呼ぶ. */
+    /** motdはserverinfoを作るたびに呼ぶ. gameDirectoryは設定の相対パスの基準で, SRV_USモードで作るファイルも置く. */
     public SugServer(
             ConfigProvider config,
+            Path gameDirectory,
             int minecraftPort,
             Supplier<String> motd,
             GameVersion version,
             SugServerListener listener) {
-        this(config, minecraftPort, motd, version, listener, GlobalUnicast::contains);
+        this(
+                config,
+                new SrvUsMode(gameDirectory, config, TunnelOpener::openSrvUs, listener),
+                minecraftPort,
+                motd,
+                version,
+                listener,
+                GlobalUnicast::contains);
     }
 
     SugServer(
             ConfigProvider config,
+            SrvUsMode srvUsMode,
             int minecraftPort,
             Supplier<String> motd,
             GameVersion version,
             SugServerListener listener,
             Predicate<InetSocketAddress> reachableClient) {
         this.config = new ConfigManager(config);
+        this.srvUsMode = srvUsMode;
         this.minecraftPort = minecraftPort;
         this.motd = motd;
         this.version = version;
@@ -80,7 +94,7 @@ public final class SugServer implements Closeable {
         this.reachableClient = reachableClient;
     }
 
-    /** NATチェックが終わり, 待ち受けを始めるまでブロックする. 失敗したら閉じるので, やり直すときは作り直す. */
+    /** NATチェックが終わり, 待ち受けを始めるまでブロックする. srv.usにつながるのは待たない. 失敗したら閉じるので, やり直すときは作り直す. */
     public void start() throws SugException, IOException {
         if (!started.compareAndSet(false, true)) {
             throw new IllegalStateException("既に起動しています");
@@ -126,7 +140,6 @@ public final class SugServer implements Closeable {
         http.start(
                 infos.create(global),
                 new RequestDispatcher(connector, this::notifyConnectFailed, reachableClient));
-        listener.onHttpModeStarted(http.address());
         signaling
                 .add(
                         new ServerInfoRefresher(
@@ -134,6 +147,16 @@ public final class SugServer implements Closeable {
                                 () -> http.publish(infos.create(nat.check())),
                                 this::notifyServerInfoFailed))
                 .start();
+        publish(server, http.address());
+    }
+
+    /** HTTPの待ち受けをsrv.usで公開する. HTTPモードでは, 利用者が公開するアドレスを知らせる. */
+    private void publish(ServerConfig server, InetSocketAddress listening)
+            throws SugException, IOException {
+        switch (server.mode()) {
+            case SRV_US -> signaling.add(srvUsMode.start(server.srvUs(), listening.getPort()));
+            case HTTP -> listener.onHttpModeStarted(listening);
+        }
     }
 
     /** HTTPの待ち受けを用意する. */

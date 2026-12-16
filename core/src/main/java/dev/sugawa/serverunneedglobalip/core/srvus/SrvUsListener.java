@@ -1,6 +1,10 @@
 package dev.sugawa.serverunneedglobalip.core.srvus;
 
-/** {@link SrvUsTunnel}からの通知. トンネルのスレッドから順に呼ぶので, ブロックしてはいけない. 閉じた後は呼ばない. */
+/**
+ * {@link SrvUsTunnel}からの通知. トンネルのスレッドから順に呼ぶので, ブロックしてはいけない.
+ *
+ * <p>閉じるのと同時に起きたことは, 閉じた後に1回だけ届くことがある.
+ */
 public interface SrvUsListener {
     /** 公開した. 最初につながったときと, つなぎ直してアドレスが変わったときに呼ぶ. */
     void onPublished(SrvUsAddresses addresses);

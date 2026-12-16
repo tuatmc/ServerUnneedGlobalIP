@@ -8,6 +8,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -19,9 +20,11 @@ public final class SugServerMod {
     /** Minecraftの開始と終了に合わせて動くようにする. 終了はプレイヤーを切断した後に通知される. */
     public SugServerMod(ModContainer container) {
         SugServerLifecycle lifecycle =
-                new SugServerLifecycle(() ->
-                        NeoForgeConfigProvider.load(
-                                container, ConfigType.COMMON, ConfigType.SERVER));
+                new SugServerLifecycle(
+                        () ->
+                                NeoForgeConfigProvider.load(
+                                        container, ConfigType.COMMON, ConfigType.SERVER),
+                        FMLPaths.GAMEDIR.get());
 
         IEventBus events = NeoForge.EVENT_BUS;
         events.addListener(ServerStartedEvent.class, event -> lifecycle.start(event.getServer()));

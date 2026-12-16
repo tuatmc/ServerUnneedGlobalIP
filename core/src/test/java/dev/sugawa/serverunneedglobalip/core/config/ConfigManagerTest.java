@@ -28,18 +28,20 @@ class ConfigManagerTest {
         CommonConfig common = manager.common();
         ServerConfig server = manager.server();
 
-        assertEquals(12, ConfigItem.all().size());
+        assertEquals(15, ConfigItem.all().size());
         assertEquals("stun.l.google.com:19302", common.stun1());
         assertEquals(Duration.ofMillis(100), common.ackDelay());
         assertEquals(3, common.helloCount());
         assertEquals(Duration.ofMinutes(10), server.serverinfoInterval());
         assertEquals(8080, server.sugPort());
-        assertEquals(SignalingMode.HTTP, server.mode());
+        assertEquals(SignalingMode.SRV_US, server.mode());
+        assertEquals(new SrvUsConfig("", "", SshKeyType.ED25519), server.srvUs());
     }
 
     @ParameterizedTest
     @CsvSource({
         "MODE,http",
+        "GENERATE_KEY_TYPE,DSA",
         "SERVER_IP,300.1.1.1",
         "SERVERINFO_INTERVAL,0s",
     })

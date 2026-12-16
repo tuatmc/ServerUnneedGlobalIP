@@ -54,6 +54,7 @@ class HttpModeTest {
     private final RecordingListener listener = new RecordingListener();
     private final TestConfig config =
             new TestConfig()
+                    .with(ConfigItem.MODE, "HTTP")
                     .with(ConfigItem.HTTP_PORT, unusedTcpPort())
                     .with(ConfigItem.SUG_PORT, sugPort)
                     .with(ConfigItem.HELLO_TIMEOUT, "4s")
@@ -218,9 +219,10 @@ class HttpModeTest {
         }
     }
 
+    /** SRV_USモードの処理を呼べば失敗する. */
     private SugServer server(Supplier<String> motd) {
         return new SugServer(
-                config, minecraft.getLocalPort(), motd, VERSION, listener, client -> true);
+                config, null, minecraft.getLocalPort(), motd, VERSION, listener, client -> true);
     }
 
     private SugClient client() throws InterruptedException {
