@@ -8,7 +8,6 @@ import java.util.concurrent.ConcurrentHashMap;
 /** 指定した値だけを返す設定. */
 final class TestConfig implements ConfigProvider {
     private final Map<ConfigItem<?>, Object> values = new ConcurrentHashMap<>();
-    final Map<ConfigItem<?>, Object> saved = new ConcurrentHashMap<>();
 
     <T> TestConfig with(ConfigItem<T> item, T value) {
         values.put(item, value);
@@ -19,10 +18,5 @@ final class TestConfig implements ConfigProvider {
     @SuppressWarnings("unchecked")
     public <T> T get(ConfigItem<T> item) {
         return (T) values.get(item);
-    }
-
-    @Override
-    public <T> void save(ConfigItem<T> item, T value) {
-        saved.put(item, value);
     }
 }

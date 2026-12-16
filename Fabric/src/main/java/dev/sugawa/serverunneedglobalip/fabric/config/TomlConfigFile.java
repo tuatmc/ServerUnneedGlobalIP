@@ -27,7 +27,7 @@ final class TomlConfigFile {
     /** Night Configはコメントの先頭に空白を足さないので,読みやすいよう1つ付ける. */
     private static final String COMMENT_PREFIX = " ";
 
-    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 書くときは上書きする. */
+    /** 置き換えると権限がumaskどおりに戻り, 他のユーザーに読まれることがあるので, 書くときは上書きする. */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
     /** tomlファイル. */

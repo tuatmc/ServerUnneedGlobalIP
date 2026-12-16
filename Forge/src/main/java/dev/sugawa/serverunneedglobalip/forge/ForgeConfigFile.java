@@ -19,7 +19,7 @@ final class ForgeConfigFile {
     /** 警告の出力先. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ForgeConfigFile.class);
 
-    /** 置き換えると権限がumaskどおりに戻り, TOPICを他のユーザーに読まれることがあるので, 書くときは上書きする. */
+    /** 置き換えると権限がumaskどおりに戻り, 他のユーザーに読まれることがあるので, 書くときは上書きする. */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
     private ForgeConfigFile() {}

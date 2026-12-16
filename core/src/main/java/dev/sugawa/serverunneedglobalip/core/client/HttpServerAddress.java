@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.client;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** HTTPモードのサーバのアドレス. トンネルが公開するホスト名で, httpsの443番ポートに問い合わせる. */
@@ -18,19 +19,19 @@ final class HttpServerAddress {
 
     private HttpServerAddress() {}
 
-    /** ポートの無いホスト名で, IPアドレスでも{@code .sug}でもなければtrue. */
+    /** ポートの無いホスト名で, IPアドレスでなければtrue. */
     static boolean isCandidate(String address) {
         return address.length() <= MAX_LENGTH
                 && HOST_NAME.matcher(address).matches()
-                && !NUMERIC.matcher(address).matches()
-                && !SugAddress.matches(address);
+                && !NUMERIC.matcher(address).matches();
     }
 
-    /** 確かめたホスト名を, 最後のドットを除いて返す. */
-    static String host(String host) throws InvalidSugAddressException {
+    /** 確かめたホスト名を, 最後のドットを除き, 小文字にして返す. */
+    static String host(String host) {
         if (!isCandidate(host)) {
-            throw new InvalidSugAddressException("HTTPモードのサーバのホスト名ではありません: " + host);
+            throw new IllegalArgumentException("HTTPモードのサーバのホスト名ではありません: " + host);
         }
-        return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
+        String name = host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
+        return name.toLowerCase(Locale.ROOT);
     }
 }

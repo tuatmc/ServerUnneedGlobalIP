@@ -19,7 +19,7 @@ public final class SugClientMod {
     /** ModIDを名前に持つロガー. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SugMod.MOD_ID);
 
-    /** 設定を読み, {@code .sug}のサーバに接続できるようにする. */
+    /** 設定を読み, このModを入れたサーバに接続できるようにする. */
     public SugClientMod(ModContainer container) {
         SugClientHolder.initialize(new SugClient(loadConfig(container)));
     }

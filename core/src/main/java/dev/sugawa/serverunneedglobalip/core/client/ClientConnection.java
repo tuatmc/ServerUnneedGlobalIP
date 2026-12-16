@@ -7,8 +7,8 @@ import dev.sugawa.serverunneedglobalip.core.session.Role;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import dev.sugawa.serverunneedglobalip.core.session.SessionConfig;
 import dev.sugawa.serverunneedglobalip.core.session.SessionManager;
-import dev.sugawa.serverunneedglobalip.core.signaling.ClientSignaling;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpClientSignaling;
 import dev.sugawa.serverunneedglobalip.core.stun.NatChecker;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.io.Closeable;
@@ -64,7 +64,7 @@ final class ClientConnection implements Closeable {
     }
 
     /** Minecraftの接続先を返す. 中継を始めれば切断したときに, 始めなければすぐに自身を閉じる. */
-    InetSocketAddress connect(ClientSignaling signaling, Runnable onNatChecked)
+    InetSocketAddress connect(HttpClientSignaling signaling, Runnable onNatChecked)
             throws SugException, IOException {
         boolean relaying = false;
         try {

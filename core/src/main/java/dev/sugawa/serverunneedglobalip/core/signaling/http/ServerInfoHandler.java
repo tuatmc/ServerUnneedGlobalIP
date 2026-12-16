@@ -4,7 +4,6 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoJson;
-import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.IOException;
 
 /** {@code GET /serverinfo}に, 最後に公開したserverinfoを返す. */
@@ -12,11 +11,11 @@ final class ServerInfoHandler implements HttpHandler {
     /** パス. */
     static final String PATH = "/serverinfo";
 
-    /** Ntfyモードと同じ本文. */
+    /** 返す本文. */
     private volatile String json;
 
     /** 返す内容を変える. */
-    void update(ServerInfo info) throws SignalingException {
+    void update(ServerInfo info) {
         json = ServerInfoJson.encode(info);
     }
 

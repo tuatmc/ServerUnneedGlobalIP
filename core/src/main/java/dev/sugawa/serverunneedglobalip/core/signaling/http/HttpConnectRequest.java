@@ -1,6 +1,5 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
-import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -10,7 +9,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /** {@code POST /connect}で届いた接続要求. 最初に決まった結果だけを, 待っているHTTPの応答に使う. */
-final class HttpConnectRequest implements ConnectRequest {
+public final class HttpConnectRequest {
     /** 要求の結果. */
     sealed interface Outcome {}
 
@@ -33,28 +32,24 @@ final class HttpConnectRequest implements ConnectRequest {
         this.client = client;
     }
 
-    /** クライアントが自己申告したアドレス. */
-    @Override
+    /** クライアントが自己申告したグローバルのアドレス. */
     public InetSocketAddress client() {
         return client;
     }
 
     /** 待っているHTTPの応答で返す. 期限を過ぎていれば失敗する. */
-    @Override
     public void respond(InetSocketAddress server) throws SignalingException {
         if (!outcome.complete(new Responded(server))) {
             throw new SignalingException("HTTPの応答の期限を過ぎたため, 返信できませんでした");
         }
     }
 
-    /** 断りを返す. */
-    @Override
+    /** 混雑か重複か届かないアドレスのため, 断りを返す. */
     public void refuse() {
         outcome.complete(new Refused());
     }
 
-    /** 失敗を返す. */
-    @Override
+    /** 失敗を返す. 返信した後は何もしない. */
     public void fail() {
         outcome.complete(new Failed());
     }

@@ -67,15 +67,6 @@ public final class ConfigItem<T> {
                     "100ms",
                     "DATAを受信してからACKパケットを送るまでの待ち時間. 1以上の整数と単位 (ms, s, m, h). 例: 100ms");
 
-    /** Ntfyのトピック.空のときはランダムに生成して書く. */
-    public static final ConfigItem<String> TOPIC =
-            new ConfigItem<>(
-                    "TOPIC",
-                    ConfigType.SERVER,
-                    String.class,
-                    "",
-                    "Ntfyのトピック. 最大43文字. 使える文字は半角英数字, _, -. Ntfyモードで空のときは12文字の小文字英数字をランダムに生成し, ここに書く");
-
     /** サーバのLANのIPアドレス.空のときは自動で取得する. */
     public static final ConfigItem<String> SERVER_IP =
             new ConfigItem<>(
@@ -85,14 +76,14 @@ public final class ConfigItem<T> {
                     "",
                     "サーバのLANのIPv4アドレス. 空のときは自動で取得する");
 
-    /** serverinfoを再送する間隔. */
+    /** serverinfoを更新する間隔. */
     public static final ConfigItem<String> SERVERINFO_INTERVAL =
             new ConfigItem<>(
                     "SERVERINFO_INTERVAL",
                     ConfigType.SERVER,
                     String.class,
-                    "10h",
-                    "serverinfoを再送する間隔. Ntfyのキャッシュ(12時間)より短くする. 1以上の整数と単位 (ms, s, m, h). 例: 10h");
+                    "10m",
+                    "サーバの情報 (アドレスとMOTD) を更新する間隔. 1以上の整数と単位 (ms, s, m, h). 例: 10m");
 
     /** UDP hole punchingに使うUDPのポート. */
     public static final ConfigItem<Integer> SUG_PORT =
@@ -112,14 +103,14 @@ public final class ConfigItem<T> {
                     8080,
                     "HTTPモードでHTTPを待ち受ける127.0.0.1のTCPのポート. 1から65535");
 
-    /** NtfyモードかHTTPモードか. */
+    /** サーバを公開する方法. */
     public static final ConfigItem<String> MODE =
             new ConfigItem<>(
-                    "Mode",
+                    "MODE",
                     ConfigType.SERVER,
                     String.class,
-                    "Ntfy",
-                    "Ntfy または HTTP (大文字小文字を区別する). HTTPはHTTP_PORTで待ち受け, 利用者が用意したトンネルでhttpsとして公開する");
+                    "HTTP",
+                    "HTTP (大文字小文字を区別する). HTTP_PORTで待ち受け, 利用者が用意したトンネルでhttpsとして公開する");
 
     /** 全項目. */
     private static final List<ConfigItem<?>> ALL =
@@ -131,7 +122,6 @@ public final class ConfigItem<T> {
                     HELLO_COUNT,
                     RETRANSMIT_TIMEOUT,
                     ACK_DELAY,
-                    TOPIC,
                     SERVER_IP,
                     SERVERINFO_INTERVAL,
                     SUG_PORT,
