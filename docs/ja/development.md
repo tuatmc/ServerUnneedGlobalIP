@@ -97,7 +97,8 @@ mise run test
 
 ### 文言
 
-- 警告とエラーのログ (debugも) と例外の文言は英語で書く.画面の文は `lang/` にMinecraftの言語ごとに書く
+- ログ (infoからdebugまで全て) と例外の文言は英語で書く.画面の文は `lang/` にMinecraftの言語ごとに書く
+  - 設定ファイルのコメントとModの説明は日本語で書く
 
 ### Config
 

@@ -59,17 +59,18 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 1. Modを入れてサーバを起動します.設定は要りません.コンソールに次のような行が出ます
 
 ```
-srv.usのホスト鍵を保存しました. ssh-ed25519 SHA256:... (...)
-[ServerUnneedGlobalIP] サーバアドレス: <ランダムな文字>.srv.us
-[ServerUnneedGlobalIP] 準備ができました. プレイヤーは上のサーバアドレスで参加できます
+Saved the srv.us host key. ssh-ed25519 SHA256:... (...)
+[ServerUnneedGlobalIP] Server address: <ランダムな文字>.srv.us
+[ServerUnneedGlobalIP] Ready. Players can join with the server address above
 ```
 
-2. `サーバアドレス` を,参加するプレイヤーにだけ伝えます
+2. `Server address` (サーバアドレス) に出たアドレスを,参加するプレイヤーにだけ伝えます
 
+- 1行目は,srv.usのホスト鍵を保存したことを表します.初めてつないだときだけ出ます
+- 3行目は,準備ができて,上のアドレスで参加できることを表します
 - ポート開放は不要です.外向きの通信は,TCPの22番ポート (srv.us) とUDPを使います
 - アドレスは,起動し直しても変わりません
 - srv.usとの接続が切れると,自動でつなぎ直します.遊んでいるプレイヤーは切れません
-- 1行目は,初めてつないだときだけ出ます
 - Minecraft 26.3で新しく作ったサーバは,ホワイトリストが有効です.`/whitelist add <プレイヤー名>` で追加してください
 - `server.properties` の `server-ip` は,空か `127.0.0.1` にしてください.それ以外では始まりません
 
@@ -122,8 +123,10 @@ GitHubかGitLabのアカウントがあれば,`<ユーザー名>.gh.srv.us` か 
 3. サーバを起動し直します
 
 ```
-[ServerUnneedGlobalIP] サーバアドレス: <ユーザー名>.gh.srv.us (<ランダムな文字>.srv.us でも参加できます)
+[ServerUnneedGlobalIP] Server address: <ユーザー名>.gh.srv.us (players can also join with <ランダムな文字>.srv.us)
 ```
+
+括弧の中は,ほかのアドレスでも参加できることを表します.
 
 登録する前に,次のことを確かめてください.
 
@@ -150,9 +153,11 @@ MODE = "HTTP"
 2. サーバを起動します.`127.0.0.1` の `HTTP_PORT` (標準は `8080`) だけで待ち受けます.コンソールに次のような行が出ます
 
 ```
-[ServerUnneedGlobalIP] HTTPモードで http://127.0.0.1:8080 を待ち受けています. ...
-[ServerUnneedGlobalIP] 準備ができました. プレイヤーはトンネルのホスト名で参加できます
+[ServerUnneedGlobalIP] Listening on http://127.0.0.1:8080 in HTTP mode. Publish this address as https with a tunnel such as Cloudflare Tunnel or ngrok, and tell players the tunnel host name without a port
+[ServerUnneedGlobalIP] Ready. Players can join with the tunnel host name
 ```
+
+1行目は,待ち受けているアドレスと,次の手順の案内です.2行目は,準備ができて,トンネルのホスト名で参加できることを表します.
 
 3. トンネルで `http://127.0.0.1:<HTTP_PORT>` をhttpsとして公開します (下の例を参照)
 4. トンネルのホスト名 (例: `example.trycloudflare.com`) を,参加するプレイヤーにだけ伝えます.`https://` とポートは付けません
@@ -232,7 +237,7 @@ ngrok http http://127.0.0.1:8080
 
 ### サーバのコンソール
 
-コンソールとログの警告とエラーは英語で出ます.`サーバアドレス` などの案内は日本語です.
+このModがコンソールとログに出す文は,全て英語です.設定ファイルのコメントは日本語です.
 
 始められなかったときは,`[ServerUnneedGlobalIP] This mod could not start, ...` の後に `Reason:` (理由) と `Action:` (対処) が出ます.Minecraftのサーバは動き続けます.`Action:` の後,サーバを起動し直してください.
 
@@ -267,9 +272,9 @@ SRV_USモードの動作中に出るもの:
 
 | 表示 | 対処 |
 | --- | --- |
-| Cannot connect to srv.us. Reconnecting automatically. ... | `srv.usにつなぎ直しました` か `サーバアドレス` が出れば,何もしなくてかまいません.続くときは,TCPの22番ポートへの外向きの通信が止められていないかを確かめます.遊んでいるプレイヤーは切れませんが,直るまで新しく参加できません |
+| Cannot connect to srv.us. Reconnecting automatically. ... | `Reconnected to srv.us` か `Server address` が出れば,何もしなくてかまいません.続くときは,TCPの22番ポートへの外向きの通信が止められていないかを確かめます.遊んでいるプレイヤーは切れませんが,直るまで新しく参加できません |
 | The srv.us host key differs from the saved one, so the connection was stopped. ... | すぐに `known_hosts` を消さないでください.srv.usの公式の情報や別の回線で,本当に鍵が変わったかを確かめます.確かめられたときだけ,表示されたファイルを消して起動し直します |
-| The address named after GITHUBLAB_USER was not assigned. ... | 表示された `サーバアドレス` で参加できます.ユーザー名と,鍵の登録を確かめて,起動し直します |
+| The address named after GITHUBLAB_USER was not assigned. ... | 表示された `Server address` のアドレスで参加できます.ユーザー名と,鍵の登録を確かめて,起動し直します |
 | Could not write ... to KEY in the config file. ... | そのまま使えます.設定ファイルの権限を確かめます |
 
 - 動作中に `Could not update the server's information. Retrying automatically.` と出たときは,続くならインターネット接続を確かめてください
@@ -307,10 +312,10 @@ WAN側に届いた新しいパケットを落とさないNAT (ファイアウォ
 ## Linuxのサーバでの設定
 
 このModはUDPの受信バッファを4MiB要求します.Linuxの標準の上限 (`net.core.rmem_max`) では足りず,通信が一時的に遅くなることがあります.
-ログに次の行が出たら,上限を4MiB (4194304) 以上にしてください.
+ログに次の行が出たら,上限を4MiB (4194304) 以上にしてください.行には,要求したバイト数と,制限されたバイト数が出ます.
 
 ```
-UDPの受信バッファを4194304バイト要求しましたが<数>バイトに制限されました. Linuxではnet.core.rmem_maxを増やしてください
+Requested a UDP receive buffer of 4194304 bytes, but it was limited to <数> bytes. On Linux, increase net.core.rmem_max
 ```
 
 ```
