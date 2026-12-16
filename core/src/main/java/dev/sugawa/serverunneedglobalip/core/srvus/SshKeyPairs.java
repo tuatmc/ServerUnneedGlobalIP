@@ -69,7 +69,7 @@ final class SshKeyPairs {
         }
         return new SshKeyException(
                 file
-                        + "をSSHの秘密鍵として読めません. OpenSSHかPEMの形式の, ED25519, ECDSA, RSAの鍵をKEYに書いてください."
+                        + "をSSHの秘密鍵として読めません. ssh-keygenで作った, ED25519, ECDSA, RSAの鍵をKEYに書いてください."
                         + " 新しい鍵を作るには, このファイルを別の場所に移してKEYを空にしてください (アドレスは変わります)");
     }
 
