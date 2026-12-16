@@ -78,6 +78,7 @@ final class SshKeyFile {
         Path temporary = withSuffix(publicFile, ".tmp");
         try {
             Files.writeString(temporary, publicKey + " " + COMMENT + "\n");
+            flushToDisk(temporary);
             Files.move(temporary, publicFile);
         } catch (IOException e) {
             LOGGER.warn("公開鍵のファイル{}を作れませんでした. このまま続けます. 理由: {}", publicFile, e.toString());
