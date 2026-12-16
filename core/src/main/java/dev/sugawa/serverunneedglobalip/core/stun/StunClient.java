@@ -60,7 +60,8 @@ final class StunClient implements DatagramHandler {
             return exchange(query, StunCodec.encodeRequest(id), deadlineNanos)
                     .mappedAddress()
                     .orElseThrow(() ->
-                            new StunConnectionFaildException("STUNサーバの応答からアドレスを得られません: " + server));
+                            new StunConnectionFaildException(
+                                    "No address in the response from the STUN server: " + server));
         } finally {
             queries.remove(id);
         }
@@ -75,9 +76,9 @@ final class StunClient implements DatagramHandler {
             try {
                 endpoint.send(request.duplicate(), query.server());
             } catch (ClosedChannelException e) {
-                throw new StunConnectionFaildException("UDPソケットが閉じています", e);
+                throw new StunConnectionFaildException("The UDP socket is closed", e);
             } catch (IOException e) {
-                LOGGER.warn("STUN要求の送信に失敗しました: {}", query.server(), e);
+                LOGGER.warn("Failed to send the STUN request: {}", query.server(), e);
             }
             StunResponse response =
                     query.responses().poll(Math.min(interval, remaining), TimeUnit.NANOSECONDS);
@@ -87,7 +88,8 @@ final class StunClient implements DatagramHandler {
             interval *= 2;
             remaining = deadlineNanos - System.nanoTime();
         }
-        throw new StunConnectionFaildException("STUNサーバから応答がありません: " + query.server());
+        throw new StunConnectionFaildException(
+                "No response from the STUN server: " + query.server());
     }
 
     /**

@@ -29,7 +29,7 @@ final class HttpServerAddress {
     /** 確かめたホスト名を, 最後のドットを除き, 小文字にして返す. */
     static String host(String host) {
         if (!isCandidate(host)) {
-            throw new IllegalArgumentException("HTTPモードのサーバのホスト名ではありません: " + host);
+            throw new IllegalArgumentException("Not an HTTP mode server host name: " + host);
         }
         String name = host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
         return name.toLowerCase(Locale.ROOT);

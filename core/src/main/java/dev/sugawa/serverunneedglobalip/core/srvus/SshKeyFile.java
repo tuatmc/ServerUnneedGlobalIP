@@ -43,7 +43,11 @@ final class SshKeyFile {
             writePrivateKey(pair);
         } catch (JSchException | IOException e) {
             throw new SshKeyException(
-                    "SSHの鍵を" + privateFile + "に作れません. ディレクトリの権限と空き容量を確かめてください. 理由: " + e, e);
+                    "Could not create the SSH key at "
+                            + privateFile
+                            + ". Check the permissions and free space of the directory. Reason: "
+                            + e,
+                    e);
         }
     }
 
@@ -53,7 +57,11 @@ final class SshKeyFile {
             return Files.readAllBytes(privateFile);
         } catch (NoSuchFileException e) {
             throw new SshKeyException(
-                    "SSHの秘密鍵" + privateFile + "がありません. KEYを正しいパスに直すか, 空にして新しい鍵を作ってください", e);
+                    "The SSH private key "
+                            + privateFile
+                            + " does not exist. Fix the path in KEY, or set KEY to empty to create a"
+                            + " new key",
+                    e);
         } catch (IOException e) {
             throw unreadable(privateFile, e);
         }
@@ -69,7 +77,11 @@ final class SshKeyFile {
         String[] fields = readPublicKeyFile().strip().split("\\s+");
         if (fields.length < 2 || !publicKey.equals(fields[0] + " " + fields[1])) {
             throw new SshKeyException(
-                    publicFile + "が秘密鍵" + privateFile + "と合いません. 正しい組に直すか, .pubのファイルを消してください");
+                    "The public key file "
+                            + publicFile
+                            + " does not match the private key "
+                            + privateFile
+                            + ". Make them a matching pair, or delete the .pub file");
         }
     }
 
@@ -81,7 +93,10 @@ final class SshKeyFile {
             flushToDisk(temporary);
             Files.move(temporary, publicFile);
         } catch (IOException e) {
-            LOGGER.warn("公開鍵のファイル{}を作れませんでした. このまま続けます. 理由: {}", publicFile, e.toString());
+            LOGGER.warn(
+                    "Could not create the public key file {}. Continuing without it. Reason: {}",
+                    publicFile,
+                    e.toString());
         }
     }
 
@@ -116,7 +131,8 @@ final class SshKeyFile {
 
     /** ファイルを読めないときの例外を作る. */
     private static SshKeyException unreadable(Path file, IOException cause) {
-        return new SshKeyException(file + "を読めません. ファイルの権限を確かめてください. 理由: " + cause, cause);
+        return new SshKeyException(
+                "Could not read " + file + ". Check the file permissions. Reason: " + cause, cause);
     }
 
     /** 同じディレクトリの, 名前の後ろに文字を足したファイル. */

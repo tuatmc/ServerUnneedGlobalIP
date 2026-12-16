@@ -27,7 +27,7 @@ final class OpenResources implements Closeable {
             }
         }
         closeSafely(resource);
-        throw new IOException("既に閉じられています");
+        throw new IOException("Already closed");
     }
 
     /** 閉じ始めたか. */
@@ -52,7 +52,7 @@ final class OpenResources implements Closeable {
         try {
             resource.close();
         } catch (IOException | RuntimeException e) {
-            LOGGER.warn("終了処理に失敗しました", e);
+            LOGGER.warn("Failed to close a resource", e);
         }
     }
 }

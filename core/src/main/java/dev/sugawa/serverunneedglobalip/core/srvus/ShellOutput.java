@@ -56,7 +56,7 @@ final class ShellOutput extends OutputStream {
         return addresses
                 .completeOnTimeout(Optional.empty(), timeout.toNanos(), TimeUnit.NANOSECONDS)
                 .join()
-                .orElseThrow(() -> new SrvUsException("srv.usからアドレスを受け取れませんでした"));
+                .orElseThrow(() -> new SrvUsException("Did not receive the address from srv.us"));
     }
 
     /** 閉じられるまで待つ. */

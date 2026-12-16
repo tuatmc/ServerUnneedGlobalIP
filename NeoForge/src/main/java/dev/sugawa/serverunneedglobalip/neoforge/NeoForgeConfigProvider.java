@@ -105,7 +105,10 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
             new TomlParser().parse(reader);
         } catch (IOException | ParsingException e) {
             throw new SugException(
-                    file + "をtoml (BOMなしのUTF-8) として読めません: " + ConfigFileFailure.reasonOf(e), e);
+                    file
+                            + " could not be read as TOML (UTF-8 without BOM): "
+                            + ConfigFileFailure.reasonOf(e),
+                    e);
         }
     }
 

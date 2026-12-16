@@ -23,6 +23,6 @@ abstract class ServerConnectionListenerMixin implements TcpListener {
                 .filter(InetSocketAddress.class::isInstance)
                 .map(InetSocketAddress.class::cast)
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("MinecraftがTCPで待ち受けていません"));
+                .orElseThrow(() -> new IllegalStateException("Minecraft is not listening on TCP"));
     }
 }

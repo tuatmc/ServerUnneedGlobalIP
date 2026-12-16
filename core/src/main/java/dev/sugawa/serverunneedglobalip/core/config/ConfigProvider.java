@@ -23,6 +23,6 @@ public interface ConfigProvider {
      * @throws SugException 書けないとき
      */
     default <T> void save(ConfigItem<T> item, T value) throws SugException {
-        throw new SugException(item.name() + "を書き込める設定ファイルがありません");
+        throw new SugException("No config file to write " + item.name() + " to");
     }
 }

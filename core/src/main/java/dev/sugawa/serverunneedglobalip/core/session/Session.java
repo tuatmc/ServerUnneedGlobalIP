@@ -111,7 +111,7 @@ public final class Session {
         try {
             tcp.get().close();
         } catch (IOException e) {
-            LOGGER.warn("TCP接続を閉じられませんでした", e);
+            LOGGER.warn("Failed to close the TCP connection", e);
         }
     }
 
@@ -138,10 +138,10 @@ public final class Session {
     /** 届かなかったデータがあれば警告する. */
     private void warnIfIncomplete() {
         if (stream.missingBytes() > 0) {
-            LOGGER.warn("最後の{}バイトが届かないまま切断しました", stream.missingBytes());
+            LOGGER.warn("Disconnected with the last {} bytes undelivered", stream.missingBytes());
         }
         if (stream.stalled()) {
-            LOGGER.warn("相手が応答しないため切断しました");
+            LOGGER.warn("Disconnected because the peer is not responding");
         }
     }
 
@@ -150,7 +150,7 @@ public final class Session {
         try {
             listener.run();
         } catch (RuntimeException e) {
-            LOGGER.error("切断後の処理に失敗しました", e);
+            LOGGER.error("Failed to run a handler after the disconnection", e);
         }
     }
 }

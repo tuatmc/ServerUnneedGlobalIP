@@ -51,7 +51,7 @@ public final class NatChecker {
         InetSocketAddress address1 = await(query1, stun1, deadlineNanos);
         InetSocketAddress address2 = await(query2, stun2, deadlineNanos);
         if (!address1.equals(address2)) {
-            throw new UnSupportedNATException("シンメトリックNATには対応していません");
+            throw new UnSupportedNATException("Symmetric NAT is not supported");
         }
         return address1;
     }
@@ -74,10 +74,11 @@ public final class NatChecker {
         } catch (ExecutionException e) {
             throw new StunConnectionFaildException(e.getCause().getMessage(), e.getCause());
         } catch (TimeoutException e) {
-            throw new StunConnectionFaildException("STUNが時間内に終わりませんでした: " + server, e);
+            throw new StunConnectionFaildException("STUN did not finish in time: " + server, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new StunConnectionFaildException("STUNの待機が中断されました: " + server, e);
+            throw new StunConnectionFaildException(
+                    "Waiting for STUN was interrupted: " + server, e);
         }
     }
 }

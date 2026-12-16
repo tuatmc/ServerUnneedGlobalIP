@@ -232,44 +232,46 @@ ngrok http http://127.0.0.1:8080
 
 ### サーバのコンソール
 
-始められなかったときは,`[ServerUnneedGlobalIP] 開始できなかったため, ...` の後に理由と対処が出ます.Minecraftのサーバは動き続けます.対処の後,サーバを起動し直してください.
+コンソールとログの警告とエラーは英語で出ます.`サーバアドレス` などの案内は日本語です.
 
-| 原因 | 表示される対処 |
-| --- | --- |
-| シンメトリックNAT | ルータのNATの種類をコーンNATに変えるか, 別の回線を使ってください |
-| STUNから応答が無い | インターネット接続と, ファイアウォールがUDPを止めていないかを確かめてください. 直らなければ, 設定のSTUN1とSTUN2を別のSTUNサーバに変えてください |
-| `HTTP_PORT` を使えない | 設定のHTTP_PORTを, 他のプログラムが使っていないTCPのポートに変えてください |
-| `SUG_PORT` を使えない | 設定のSUG_PORTを, 他のプログラムが使っていないUDPのポートに変えてください |
-| SSHの鍵を使えない | 理由に書いてあるとおりにしてください |
-| 設定の値の誤り | 設定ファイル (serverunneedglobalip-common.tomlかserverunneedglobalip-server.toml) を直してください |
-| `server-ip` の指定 | server-ipを空にしてください |
-| そのほかの通信の失敗 | インターネット接続を確かめてください. 直らなければ, 設定のSERVER_IPにこのマシンのLANのIPアドレスを書いてください |
-| Modの不具合 | Modの不具合の可能性があります. このログを添えて開発者に知らせてください |
+始められなかったときは,`[ServerUnneedGlobalIP] This mod could not start, ...` の後に `Reason:` (理由) と `Action:` (対処) が出ます.Minecraftのサーバは動き続けます.`Action:` の後,サーバを起動し直してください.
+
+| 原因 | 表示される対処 (`Action:`) | 意味 |
+| --- | --- | --- |
+| シンメトリックNAT | `Change the NAT type of your router to cone NAT, or use a different network` | ルータのNATの種類をコーンNATに変えるか,別の回線を使います |
+| STUNから応答が無い | `Check your internet connection and that a firewall is not blocking UDP. If that does not help, change STUN1 and STUN2 in the config to other STUN servers` | インターネット接続と,ファイアウォールがUDPを止めていないかを確かめます.直らなければ,設定のSTUN1とSTUN2を別のSTUNサーバに変えます |
+| `HTTP_PORT` を使えない | `Change HTTP_PORT in the config to a TCP port that no other program is using` | 設定のHTTP_PORTを,他のプログラムが使っていないTCPのポートに変えます |
+| `SUG_PORT` を使えない | `Change SUG_PORT in the config to a UDP port that no other program is using` | 設定のSUG_PORTを,他のプログラムが使っていないUDPのポートに変えます |
+| SSHの鍵を使えない | `Follow the instructions in the reason above` | `Reason:` に書いてあるとおりにします |
+| 設定の値の誤り | `Fix the config file (serverunneedglobalip-common.toml or serverunneedglobalip-server.toml)` | 設定ファイルを直します |
+| `server-ip` の指定 | `Set server-ip in server.properties to empty` | server.propertiesのserver-ipを空にします |
+| そのほかの通信の失敗 | `Check your internet connection. If that does not help, set SERVER_IP in the config to the LAN IP address of this machine` | インターネット接続を確かめます.直らなければ,設定のSERVER_IPにこのマシンのLANのIPアドレスを書きます |
+| Modの不具合 | `This may be a bug in the mod. Report it to the developer with this log` | Modの不具合の可能性があります.このログを添えて開発者に知らせます |
 
 鍵と設定ファイルの理由の例:
 
 | 理由 | 対処 |
 | --- | --- |
-| SSHの秘密鍵...がありません | `KEY` のパスを直します.空にすると,既定の場所の鍵を使い,無ければ作ります |
-| パスワード付きの鍵は使えません | パスワードの無い鍵を使います.自動で作った鍵なら,パスワードはありません |
-| ...は秘密鍵ではありません | `KEY` から `.pub` を除きます |
-| KEYには秘密鍵の中身ではなく, 秘密鍵のファイルのパスを書いてください | 鍵の中身を消し,ファイルのパスを書きます |
-| ...が秘密鍵...と合いません | `.pub` を正しいものに直すか,`.pub` を消します |
+| The SSH private key ... does not exist | `KEY` のパスを直します.空にすると,既定の場所の鍵を使い,無ければ作ります |
+| A key protected by a passphrase cannot be used | パスワード (passphrase) の無い鍵を使います.自動で作った鍵なら,パスワードはありません |
+| ... is not a private key | `KEY` から `.pub` を除きます |
+| Set KEY to the path of the private key file, not the contents of the key | 鍵の中身を消し,ファイルのパスを書きます |
+| The public key file ... does not match the private key ... | `.pub` を正しいものに直すか,`.pub` を消します |
 | ...could not be read: Invalid integer... など (Fabric) | tomlの書き方の誤りです.Windowsのパスを `\` で書いたときにも出ます.`/` に直します |
-| ...をtoml (BOMなしのUTF-8) として読めません: ... (ForgeとNeoForge) | 同じくtomlの書き方の誤りです.`\` の後の文字によっては `Invalid escapement` と出ます.`/` に直します |
-| srv.usのホスト鍵のファイル...を使えません. ... | ファイルとディレクトリの権限を確かめます |
+| ... could not be read as TOML (UTF-8 without BOM): ... (ForgeとNeoForge) | 同じくtomlの書き方の誤りです.`\` の後の文字によっては `Invalid escapement` と出ます.`/` に直します |
+| Could not use the srv.us host key file ... | ファイルとディレクトリの権限を確かめます |
 
 SRV_USモードの動作中に出るもの:
 
 | 表示 | 対処 |
 | --- | --- |
-| srv.usにつながりません. 自動でつなぎ直します. ... | `srv.usにつなぎ直しました` か `サーバアドレス` が出れば,何もしなくてかまいません.続くときは,TCPの22番ポートへの外向きの通信が止められていないかを確かめます.遊んでいるプレイヤーは切れませんが,直るまで新しく参加できません |
-| srv.usのホスト鍵が前と違うため, 接続をやめました. ... | すぐに `known_hosts` を消さないでください.srv.usの公式の情報や別の回線で,本当に鍵が変わったかを確かめます.確かめられたときだけ,表示されたファイルを消して起動し直します |
-| GITHUBLAB_USERの名前のアドレスは付きませんでした. ... | 表示された `サーバアドレス` で参加できます.ユーザー名と,鍵の登録を確かめて,起動し直します |
-| 設定ファイルのKEYに ... を書けませんでした. ... | そのまま使えます.設定ファイルの権限を確かめます |
+| Cannot connect to srv.us. Reconnecting automatically. ... | `srv.usにつなぎ直しました` か `サーバアドレス` が出れば,何もしなくてかまいません.続くときは,TCPの22番ポートへの外向きの通信が止められていないかを確かめます.遊んでいるプレイヤーは切れませんが,直るまで新しく参加できません |
+| The srv.us host key differs from the saved one, so the connection was stopped. ... | すぐに `known_hosts` を消さないでください.srv.usの公式の情報や別の回線で,本当に鍵が変わったかを確かめます.確かめられたときだけ,表示されたファイルを消して起動し直します |
+| The address named after GITHUBLAB_USER was not assigned. ... | 表示された `サーバアドレス` で参加できます.ユーザー名と,鍵の登録を確かめて,起動し直します |
+| Could not write ... to KEY in the config file. ... | そのまま使えます.設定ファイルの権限を確かめます |
 
-- 動作中に `サーバの情報を更新できませんでした. 自動でやり直します.` と出たときは,続くならインターネット接続を確かめてください
-- `プレイヤーが接続できませんでした` の理由に `相手からHELLOが届きませんでした` が続くときは,下の「WANからのパケットを落とさないNAT」を確かめてください
+- 動作中に `Could not update the server's information. Retrying automatically.` と出たときは,続くならインターネット接続を確かめてください
+- `A player could not connect` の `Reason:` に `No HELLO arrived from the peer` が続くときは,下の「WANからのパケットを落とさないNAT」を確かめてください
 
 ## 対応するNATと制限事項
 
@@ -331,7 +333,7 @@ net.core.rmem_max = 4194304
 - srv.usの初回の接続では,相手が本物のsrv.usかを確かめられません.srv.usが,照合に使うホスト鍵の指紋を公開していないためです.2回目からは,保存した鍵と同じかを確かめます
 - 自動で作る鍵には,ユーザー名やホスト名を入れません.`GITHUBLAB_USER` が空なら,srv.usにはユーザー名として `nomatch` を送ります
 - `GITHUBLAB_USER` に名前を書くと,srv.usはその名前をGitHubとGitLabの両方に問い合わせて,`KEY` の公開鍵が登録されているかを調べます
-- サーバのコンソールの「プレイヤーが接続できませんでした」に相手のアドレスが付くのは,`server.properties` の `log-ips` が `true` のときだけです
+- サーバのコンソールの `A player could not connect` に相手のアドレスが付くのは,`server.properties` の `log-ips` が `true` のときだけです
 - `/ban-ip` は,プレイヤーの実際のIPアドレスに対して動きます
 
 ## 確かめていないこと

@@ -32,7 +32,10 @@ final class SshKeyPairs {
     static String publicKeyOf(byte[] privateKey, Path file) throws SshKeyException {
         KeyPair pair = parse(privateKey, file);
         if (pair.isEncrypted()) {
-            throw new SshKeyException("パスワード付きの鍵は使えません: " + file + ". パスワードの無い鍵をKEYに書いてください");
+            throw new SshKeyException(
+                    "A key protected by a passphrase cannot be used: "
+                            + file
+                            + ". Set KEY to a key without a passphrase");
         }
         return pair.getKeyTypeString()
                 + " "
@@ -65,12 +68,14 @@ final class SshKeyPairs {
     /** 読めない理由と対処の例外を作る. */
     private static SshKeyException unreadable(byte[] content, Path file) {
         if (isPublicKey(content)) {
-            return new SshKeyException(file + "は秘密鍵ではありません. .pubを除いたパスをKEYに書いてください");
+            return new SshKeyException(
+                    file + " is not a private key. Set KEY to the path without .pub");
         }
         return new SshKeyException(
                 file
-                        + "をSSHの秘密鍵として読めません. ssh-keygenで作った, ED25519, ECDSA, RSAの鍵をKEYに書いてください."
-                        + " 新しい鍵を作るには, このファイルを別の場所に移してKEYを空にしてください (アドレスは変わります)");
+                        + " cannot be read as an SSH private key. Set KEY to an ED25519, ECDSA, or RSA"
+                        + " key made with ssh-keygen. To create a new key, move this file elsewhere"
+                        + " and set KEY to empty (the server address will change)");
     }
 
     /** OpenSSHの公開鍵の形か. */

@@ -97,7 +97,7 @@ public final class SugServer implements Closeable {
     /** NATチェックが終わり, 待ち受けを始めるまでブロックする. srv.usにつながるのは待たない. 失敗したら閉じるので, やり直すときは作り直す. */
     public void start() throws SugException, IOException {
         if (!started.compareAndSet(false, true)) {
-            throw new IllegalStateException("既に起動しています");
+            throw new IllegalStateException("Already started");
         }
         try {
             open(config.common(), config.server());

@@ -30,10 +30,10 @@ final class SessionRegistry {
         lock.lock();
         try {
             if (closed) {
-                throw new IOException("セッションの受け付けを終えています");
+                throw new IOException("Sessions are no longer accepted");
             }
             if (sessions.putIfAbsent(session.peer(), session) != null) {
-                throw new IOException("同じ相手のセッションが既にあります");
+                throw new IOException("A session with the same peer already exists");
             }
         } finally {
             lock.unlock();

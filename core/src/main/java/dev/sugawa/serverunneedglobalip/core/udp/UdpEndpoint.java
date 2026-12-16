@@ -70,7 +70,7 @@ public final class UdpEndpoint implements Closeable {
                         actual);
             }
         } catch (IOException | RuntimeException e) {
-            LOGGER.warn("UDPの受信バッファを設定できませんでした", e);
+            LOGGER.warn("Failed to set the UDP receive buffer size", e);
         }
     }
 
@@ -112,7 +112,7 @@ public final class UdpEndpoint implements Closeable {
                 receiveOne(buffer);
             }
         } catch (IOException e) {
-            LOGGER.warn("UDPソケットを閉じられませんでした", e);
+            LOGGER.warn("Failed to close the UDP socket", e);
         }
     }
 
@@ -123,7 +123,7 @@ public final class UdpEndpoint implements Closeable {
             dispatch(from, copyOf(buffer.flip()));
         } catch (IOException e) {
             if (channel.isOpen()) {
-                LOGGER.warn("UDPの受信に失敗しました", e);
+                LOGGER.warn("Failed to receive a UDP packet", e);
             }
         }
     }
@@ -148,7 +148,7 @@ public final class UdpEndpoint implements Closeable {
         try {
             return handler.handle(from, data);
         } catch (RuntimeException | Error e) {
-            LOGGER.error("受信した{}バイトのデータの処理に失敗しました", data.capacity(), e);
+            LOGGER.error("Failed to handle {} received bytes", data.capacity(), e);
             return false;
         }
     }

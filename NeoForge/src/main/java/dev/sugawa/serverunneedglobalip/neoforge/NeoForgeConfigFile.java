@@ -39,7 +39,8 @@ final class NeoForgeConfigFile {
             config.set(name, value);
             config.save();
         } catch (WritingException e) {
-            throw new SugException(file + "に書き込めません: " + ConfigFileFailure.reasonOf(e), e);
+            throw new SugException(
+                    file + " could not be written: " + ConfigFileFailure.reasonOf(e), e);
         }
     }
 
@@ -63,7 +64,10 @@ final class NeoForgeConfigFile {
                 config.save();
             }
         } catch (WritingException e) {
-            LOGGER.warn("{}に書き込めません: {}. NeoForgeが直します", file, ConfigFileFailure.reasonOf(e));
+            LOGGER.warn(
+                    "{} could not be written: {}. NeoForge will fix it",
+                    file,
+                    ConfigFileFailure.reasonOf(e));
         }
     }
 
@@ -74,7 +78,7 @@ final class NeoForgeConfigFile {
         } catch (ParsingException e) {
             throw new SugException(
                     config.getNioPath()
-                            + "をtoml (BOMなしのUTF-8) として読めません: "
+                            + " could not be read as TOML (UTF-8 without BOM): "
                             + ConfigFileFailure.reasonOf(e),
                     e);
         }

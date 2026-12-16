@@ -27,7 +27,7 @@ public final class SugClientMod {
         try {
             return ForgeConfigProvider.load(ConfigType.COMMON);
         } catch (SugException e) {
-            LOGGER.error("設定ファイルを読めないため, デフォルトの値を使います", e);
+            LOGGER.error("Could not read the config file. Using the default values", e);
             return ForgeConfigProvider.defaults();
         }
     }

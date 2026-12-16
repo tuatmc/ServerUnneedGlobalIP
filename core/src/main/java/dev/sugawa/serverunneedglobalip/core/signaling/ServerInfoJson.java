@@ -19,7 +19,7 @@ public final class ServerInfoJson {
                     textOr(json, "motd", ""),
                     readVersion(json));
         } catch (RuntimeException e) {
-            throw new SignalingException("serverinfoを読めません", e);
+            throw new SignalingException("Could not read serverinfo", e);
         }
     }
 

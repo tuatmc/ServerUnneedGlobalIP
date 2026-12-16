@@ -113,10 +113,10 @@ final class SessionStream {
             return null;
         });
         if (locked(handshake::isExpired)) {
-            throw new HelloTimeoutException("相手からHELLOが届きませんでした");
+            throw new HelloTimeoutException("No HELLO arrived from the peer");
         }
         if (!locked(handshake::isEstablished)) {
-            throw new IOException("接続の確立を取りやめました");
+            throw new IOException("Connection establishment was canceled");
         }
     }
 

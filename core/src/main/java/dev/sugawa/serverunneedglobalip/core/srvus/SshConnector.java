@@ -38,7 +38,7 @@ final class SshConnector implements Supplier<SrvUsConnection> {
         try {
             jsch.addIdentity("KEY", key.privateKey(), null, null);
         } catch (JSchException e) {
-            throw new SrvUsException("SSHの秘密鍵を読めません");
+            throw new SrvUsException("Could not read the SSH private key");
         }
         return new SshConnector(
                 jsch, HostKeys.load(jsch, knownHosts), user.isEmpty() ? NO_USER : user, httpPort);

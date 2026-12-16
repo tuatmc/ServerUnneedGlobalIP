@@ -51,10 +51,12 @@ final class ConsoleReporter implements SugServerListener {
     public void onUserNameMissing(String user, String key) {
         if (!isStopping()) {
             LOGGER.warn(
-                    "[ServerUnneedGlobalIP] GITHUBLAB_USERの名前のアドレスは付きませんでした."
-                            + " 今は上のアドレスで参加できます. ユーザー名が正しいかと, KEYの公開鍵 ({}.pub) を"
-                            + "GitHubかGitLabに登録したかを確かめて, サーバを起動し直してください."
-                            + " 正しければ, srv.usが登録を確かめられなかった可能性があるので, 時間をおいて起動し直してください{}",
+                    "[ServerUnneedGlobalIP] The address named after GITHUBLAB_USER was not"
+                            + " assigned. Players can join with the address above for now. Check that"
+                            + " the user name is correct and that the public key of KEY ({}.pub) is"
+                            + " registered on GitHub or GitLab, then restart the server. If both are"
+                            + " correct, srv.us may have been unable to verify the registration, so"
+                            + " restart the server again after a while{}",
                     key,
                     unusableUserNameNote(user));
         }
@@ -73,9 +75,9 @@ final class ConsoleReporter implements SugServerListener {
     public void onDisconnected(SrvUsException cause) {
         if (!isStopping()) {
             LOGGER.warn(
-                    "[ServerUnneedGlobalIP] srv.usにつながりません. 自動でつなぎ直します."
-                            + " 続くときは, インターネット接続と,"
-                            + " TCPの22番ポートへの通信が止められていないかを確かめてください. 理由: {}",
+                    "[ServerUnneedGlobalIP] Cannot connect to srv.us. Reconnecting automatically."
+                            + " If this continues, check your internet connection and that traffic to"
+                            + " TCP port 22 is not blocked. Reason: {}",
                     reasonOf(cause));
         }
     }
@@ -93,8 +95,9 @@ final class ConsoleReporter implements SugServerListener {
     public void onKeySaveFailed(String key, Exception cause) {
         if (!isStopping()) {
             LOGGER.warn(
-                    "[ServerUnneedGlobalIP] 設定ファイルのKEYに {} を書けませんでした. このまま続けます."
-                            + " GENERATE_KEY_TYPEを変えなければ, 次の起動でも同じ鍵を使います. 理由: {}",
+                    "[ServerUnneedGlobalIP] Could not write {} to KEY in the config file."
+                            + " Continuing as is. The next start will use the same key unless you"
+                            + " change GENERATE_KEY_TYPE. Reason: {}",
                     key,
                     reasonOf(cause));
         }
@@ -105,8 +108,9 @@ final class ConsoleReporter implements SugServerListener {
     public void onServerInfoFailed(Exception cause) {
         if (!isStopping()) {
             LOGGER.warn(
-                    "[ServerUnneedGlobalIP] サーバの情報を更新できませんでした. 自動でやり直します."
-                            + " 続くときはインターネット接続を確かめてください. 理由: {}",
+                    "[ServerUnneedGlobalIP] Could not update the server's information. Retrying"
+                            + " automatically. If this continues, check your internet connection."
+                            + " Reason: {}",
                     reasonOf(cause));
         }
     }
@@ -116,7 +120,7 @@ final class ConsoleReporter implements SugServerListener {
     public void onConnectFailed(InetSocketAddress client, Exception cause) {
         if (!isStopping()) {
             LOGGER.warn(
-                    "[ServerUnneedGlobalIP] プレイヤーが接続できませんでした{}. 理由: {}",
+                    "[ServerUnneedGlobalIP] A player could not connect{}. Reason: {}",
                     minecraft.logIPs() ? " (" + client + ")" : "",
                     reasonOf(cause));
         }
@@ -129,19 +133,21 @@ final class ConsoleReporter implements SugServerListener {
         }
         logStartFailure(reasonOf(cause), StartFailureAdvice.of(cause));
         if (cause instanceof RuntimeException) {
-            LOGGER.error("[ServerUnneedGlobalIP] 想定外のエラー", cause);
+            LOGGER.error("[ServerUnneedGlobalIP] Unexpected error", cause);
         }
     }
 
     /** 中継できないserver-ipを知らせる. */
     void reportUnsupportedServerIp() {
-        logStartFailure("server.propertiesのserver-ipに特定のIPアドレスが設定されています", "server-ipを空にしてください");
+        logStartFailure(
+                "A specific IP address is set as server-ip in server.properties",
+                "Set server-ip in server.properties to empty");
     }
 
     /** アドレスが付くことのないGitLabのユーザー名なら, そのことを書いた文. 使える名前なら空. */
     private static String unusableUserNameNote(String user) {
         boolean unusable = user.contains(".") || user.contains("_");
-        return unusable ? ". GitLabのユーザー名に . か _ があると使えません" : "";
+        return unusable ? ". GitLab user names containing . or _ cannot be used" : "";
     }
 
     /** 1つ目を案内し, 残りは括弧に入れる. */
@@ -153,8 +159,10 @@ final class ConsoleReporter implements SugServerListener {
     /** 理由と対処を1つのログにまとめる. */
     private static void logStartFailure(String reason, String advice) {
         LOGGER.error(
-                "[ServerUnneedGlobalIP] 開始できなかったため, プレイヤーはこのModを通して参加できません."
-                        + " Minecraftのサーバはこのまま動きます\n  理由: {}\n  対処: {}. その後, サーバを起動し直してください",
+                "[ServerUnneedGlobalIP] This mod could not start, so players cannot join through"
+                        + " it. The Minecraft server keeps running\n"
+                        + "  Reason: {}\n"
+                        + "  Action: {}. Then restart the server",
                 reason,
                 advice);
     }
