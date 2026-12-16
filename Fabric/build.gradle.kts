@@ -7,7 +7,7 @@ subprojects {
             the<LoomGradleExtensionAPI>().splitEnvironmentSourceSets()
             apply(from = rootProject.file("gradle/mod.gradle.kts"))
             registerMod()
-            includeNightConfig()
+            includeLibraries()
             includeNightConfigLicense()
             fillModJson()
         }
@@ -22,9 +22,9 @@ fun Project.registerMod() {
     }
 }
 
-fun Project.includeNightConfig() {
+fun Project.includeLibraries() {
     dependencies {
-        listOf(rootProject.libs.night.config.core, rootProject.libs.night.config.toml).forEach {
+        listOf(rootProject.libs.jsch, rootProject.libs.night.config.core, rootProject.libs.night.config.toml).forEach {
             "implementation"(it)
             "include"(it)
         }

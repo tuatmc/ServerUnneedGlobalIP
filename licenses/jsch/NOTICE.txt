@@ -1,0 +1,10 @@
+This jar includes jsch (com.github.mwiede:jsch) 2.28.9 as a nested jar (Jar-in-Jar).
+The library code is unmodified.
+
+jsch is licensed under a BSD-style license. It contains JZlib, licensed under a BSD-style license, and jBCrypt, licensed under the ISC license.
+Upstream: https://github.com/mwiede/jsch
+
+The full texts of the licenses are in this directory:
+- LICENSE.txt (jsch)
+- LICENSE.JZlib.txt
+- LICENSE.jBCrypt.txt
