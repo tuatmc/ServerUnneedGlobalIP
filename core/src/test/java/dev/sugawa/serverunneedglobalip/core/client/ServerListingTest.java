@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.InterruptedIOException;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class ServerListingTest {
     private static final InetSocketAddress GLOBAL = new InetSocketAddress("203.0.113.1", 1);
     private static final ServerInfo INFO =
-            new ServerInfo(GLOBAL, GLOBAL, "", new GameVersion("", 0));
+            new ServerInfo(new ServerAddresses(GLOBAL, GLOBAL), Optional.empty());
 
     private final AtomicLong now = new AtomicLong();
     private final ServerListing listing = new ServerListing(now::get);

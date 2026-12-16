@@ -52,7 +52,7 @@ final class HttpModePing {
             return;
         }
         HttpModeServers.remember(host);
-        SugServerPing.show(data, host, listed.get());
+        SugServerPing.show(data, host, listed.get(), normalPing);
         onPongResponse.run();
     }
 

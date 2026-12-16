@@ -10,12 +10,12 @@ import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.core.client.TestSugClients;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
-import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpClientSignaling;
 import dev.sugawa.serverunneedglobalip.core.stun.FakeStunServer;
 import dev.sugawa.serverunneedglobalip.core.stun.StunConnectionFaildException;
+import dev.sugawa.serverunneedglobalip.core.stun.UnSupportedNATException;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -42,7 +41,6 @@ import org.junit.jupiter.api.condition.OS;
 /** 偽のSTUNで, サーバとクライアントを通して確かめる. */
 class HttpModeTest {
     private static final String HOST = "example.trycloudflare.com";
-    private static final GameVersion VERSION = new GameVersion("26.3", 777);
     private static final byte[] MESSAGE = "Server closed".repeat(1000).getBytes();
 
     /** 待ち受けていないポート. */
@@ -51,6 +49,7 @@ class HttpModeTest {
     private final Set<Thread> threadsBefore = Thread.getAllStackTraces().keySet();
     private final int sugPort = unusedUdpPort();
     private volatile UnaryOperator<InetSocketAddress> translation = UnaryOperator.identity();
+    private final AtomicInteger statusReads = new AtomicInteger();
     private final RecordingListener listener = new RecordingListener();
     private final TestConfig config =
             new TestConfig()
@@ -80,14 +79,15 @@ class HttpModeTest {
     @DisabledOnOs(OS.MAC)
     void relaysThroughNatUntilServerCloses() throws Exception {
         try (FakeNat nat = new FakeNat(sugPort);
-                SugServer server = server(() -> "motd")) {
+                SugServer server = server()) {
             translation = nat::translate;
             server.start();
             try (SugClient client = client()) {
                 InetSocketAddress lan = (InetSocketAddress) minecraft.getLocalSocketAddress();
                 assertEquals(
                         new ListedServer(
-                                new ServerInfo(nat.serverGlobal(), lan, "motd", VERSION),
+                                new ServerInfo(
+                                        new ServerAddresses(nat.serverGlobal(), lan), status(1)),
                                 Optional.empty()),
                         client.list(HOST));
                 List<Thread> notified = new ArrayList<>();
@@ -104,7 +104,7 @@ class HttpModeTest {
     @Test
     void returnsLanAddressWhenServerInfoHasSameGlobalIp() throws Exception {
         config.with(ConfigItem.SERVER_IP, "192.168.1.10").with(ConfigItem.HELLO_TIMEOUT, "50ms");
-        try (SugServer server = server(() -> "")) {
+        try (SugServer server = server()) {
             server.start();
             translation = this::withOtherServerIp;
             try (SugClient client = client()) {
@@ -123,7 +123,7 @@ class HttpModeTest {
     void returnsLanAddressWhenOnlyResponseHasSameGlobalIp() throws Exception {
         config.with(ConfigItem.SERVER_IP, "192.168.1.10").with(ConfigItem.HELLO_TIMEOUT, "50ms");
         translation = this::withOtherServerIp;
-        try (SugServer server = server(() -> "")) {
+        try (SugServer server = server()) {
             server.start();
             translation = UnaryOperator.identity();
             try (SugClient client = client()) {
@@ -137,23 +137,21 @@ class HttpModeTest {
     }
 
     @Test
-    void refreshesServerInfoEvenAfterFailure() throws Exception {
+    void refreshesAddressesEvenAfterFailureAndStatusOnEveryRequest() throws Exception {
         config.with(ConfigItem.SERVERINFO_INTERVAL, "20ms");
-        AtomicInteger calls = new AtomicInteger();
-        IllegalStateException failure = new IllegalStateException("test");
-        Supplier<String> motd =
-                () -> {
-                    if (calls.incrementAndGet() == 2) {
-                        throw failure;
-                    }
-                    return "motd" + calls;
-                };
-        try (SugServer server = server(motd);
+        AtomicInteger port = new AtomicInteger(1);
+        try (SugServer server = server();
                 HttpClient http = HttpClient.newHttpClient()) {
             server.start();
             HttpClientSignaling signaling = new HttpClientSignaling(http, tunnel());
-            assertEquals(failure, listener.serverInfoFailures.take());
-            while (signaling.fetchServerInfo().motd().equals("motd1")) {
+            assertEquals(status(1), signaling.fetchServerInfo().status());
+            assertEquals(status(2), signaling.fetchServerInfo().status());
+
+            translation = source -> new InetSocketAddress("203.0.113.1", port.getAndIncrement());
+            assertInstanceOf(UnSupportedNATException.class, listener.serverInfoFailures.take());
+            translation = this::withOtherServerIp;
+            InetSocketAddress refreshed = new InetSocketAddress("203.0.113.1", sugPort);
+            while (!signaling.fetchServerInfo().addresses().global().equals(refreshed)) {
                 Thread.sleep(5);
             }
         }
@@ -162,12 +160,12 @@ class HttpModeTest {
     @Test
     void reportsStunFailureOnEitherSide() throws Exception {
         config.with(ConfigItem.CHECK_TIMEOUT, "50ms").with(ConfigItem.STUN2, SILENT_STUN);
-        assertThrows(StunConnectionFaildException.class, server(() -> "")::start);
+        assertThrows(StunConnectionFaildException.class, server()::start);
         assertEquals(List.of(), List.copyOf(listener.httpListening));
         assertThreadsEnd("sug-");
 
         config.with(ConfigItem.STUN2, stun.address());
-        try (SugServer server = server(() -> "motd")) {
+        try (SugServer server = server()) {
             server.start();
             config.with(ConfigItem.STUN2, SILENT_STUN);
             try (SugClient client = client()) {
@@ -175,7 +173,7 @@ class HttpModeTest {
                         StunConnectionFaildException.class,
                         () -> client.connect(HOST, Assertions::fail));
                 ListedServer listed = client.list(HOST);
-                assertEquals("motd", listed.info().motd());
+                assertEquals(status(1), listed.info().status());
                 assertInstanceOf(StunConnectionFaildException.class, listed.natFailure().get());
             }
         }
@@ -183,17 +181,19 @@ class HttpModeTest {
 
     @Test
     void releasesEverythingWhenClosedBeforeOrDuringStart() throws Exception {
-        SugServer closedBefore = server(() -> "");
+        config.with(ConfigItem.CHECK_TIMEOUT, "50ms");
+        SugServer closedBefore = server();
         closedBefore.close();
         assertThrows(IOException.class, closedBefore::start);
 
         SugServer[] closedDuring = new SugServer[1];
-        closedDuring[0] =
-                server(() -> {
+        translation =
+                source -> {
                     closedDuring[0].close();
-                    return "";
-                });
-        assertThrows(SignalingException.class, closedDuring[0]::start);
+                    return source;
+                };
+        closedDuring[0] = server();
+        assertThrows(StunConnectionFaildException.class, closedDuring[0]::start);
         assertEquals(List.of(), List.copyOf(listener.httpListening));
     }
 
@@ -220,9 +220,19 @@ class HttpModeTest {
     }
 
     /** SRV_USモードの処理を呼べば失敗する. */
-    private SugServer server(Supplier<String> motd) {
+    private SugServer server() {
         return new SugServer(
-                config, null, minecraft.getLocalPort(), motd, VERSION, listener, client -> true);
+                config,
+                null,
+                minecraft.getLocalPort(),
+                () -> status(statusReads.incrementAndGet()),
+                listener,
+                client -> true);
+    }
+
+    /** 1から数えて, 指定した回数目に読んだstatus. */
+    private static Optional<String> status(int count) {
+        return Optional.of("{\"count\":" + count + "}");
     }
 
     private SugClient client() throws InterruptedException {

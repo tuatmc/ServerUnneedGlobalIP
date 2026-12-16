@@ -1,13 +1,15 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
 import com.sun.net.httpserver.HttpServer;
-import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.Closeable;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** HTTPモードのサーバ側のシグナリング. 127.0.0.1だけで待ち受ける. */
 public final class HttpServerSignaling implements Closeable {
@@ -30,7 +32,7 @@ public final class HttpServerSignaling implements Closeable {
     private final RequestRateLimit rateLimit;
 
     /** serverinfoの応答. */
-    private final ServerInfoHandler serverInfo = new ServerInfoHandler();
+    private final ServerInfoHandler serverInfo;
 
     /** 待ち受け. 始める前と閉じた後はnull. */
     private HttpServer server;
@@ -44,11 +46,13 @@ public final class HttpServerSignaling implements Closeable {
     /** 閉じたか. */
     private boolean closed;
 
-    /** responseTimeoutはサーバのSTUNの制限時間より長くする. */
-    public HttpServerSignaling(int port, Duration responseTimeout) {
+    /** responseTimeoutはサーバのSTUNの制限時間より長くする. statusはserverinfoを返すたびに, 応答のスレッドで呼ぶ. */
+    public HttpServerSignaling(
+            int port, Duration responseTimeout, Supplier<Optional<String>> status) {
         this(
                 port,
                 responseTimeout,
+                status,
                 RequestRateLimit.standard(),
                 new HandlerThreads(HANDLER_THREADS, QUEUED_REQUESTS, READ_LIMIT));
     }
@@ -56,21 +60,24 @@ public final class HttpServerSignaling implements Closeable {
     HttpServerSignaling(
             int port,
             Duration responseTimeout,
+            Supplier<Optional<String>> status,
             RequestRateLimit rateLimit,
             HandlerThreads handlers) {
         this.address = new InetSocketAddress("127.0.0.1", port);
         this.responseTimeout = responseTimeout;
+        this.serverInfo = new ServerInfoHandler(status);
         this.rateLimit = rateLimit;
         this.handlers = handlers;
     }
 
     /** 待ち受けを始める. onRequestは応答のスレッドで呼ぶので, ブロックしてはいけない. */
-    public synchronized void start(ServerInfo info, Consumer<HttpConnectRequest> onRequest)
+    public synchronized void start(
+            ServerAddresses addresses, Consumer<HttpConnectRequest> onRequest)
             throws SignalingException {
         if (closed || server != null) {
             throw new SignalingException("The HTTP listener is already closed or started");
         }
-        serverInfo.update(info);
+        serverInfo.update(addresses);
         connect = new ConnectHandler(onRequest, rateLimit, responseTimeout);
         server = bind();
         server.createContext(ServerInfoHandler.PATH, serverInfo);
@@ -79,9 +86,9 @@ public final class HttpServerSignaling implements Closeable {
         server.start();
     }
 
-    /** 返すserverinfoを変える. */
-    public void publish(ServerInfo info) {
-        serverInfo.update(info);
+    /** serverinfoで返すアドレスを変える. */
+    public void publish(ServerAddresses addresses) {
+        serverInfo.update(addresses);
     }
 
     /** 実際に待ち受けているアドレス. 始める前は設定の値. */

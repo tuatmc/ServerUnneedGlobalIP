@@ -1,14 +1,11 @@
 package dev.sugawa.serverunneedglobalip.core.signaling;
 
-import java.net.InetSocketAddress;
+import java.util.Optional;
 
 /**
  * サーバ一覧の表示と接続に使うサーバの情報.
  *
- * @param global グローバルのアドレス
- * @param lan LANのアドレス
- * @param motd 装飾を含むMOTD. 無ければ空
- * @param version Minecraftのバージョン
+ * @param addresses サーバのアドレス
+ * @param status Minecraftが通常の問い合わせで返すJSON. 返さないサーバなら空
  */
-public record ServerInfo(
-        InetSocketAddress global, InetSocketAddress lan, String motd, GameVersion version) {}
+public record ServerInfo(ServerAddresses addresses, Optional<String> status) {}

@@ -8,7 +8,6 @@ import dev.sugawa.serverunneedglobalip.core.config.ServerConfig;
 import dev.sugawa.serverunneedglobalip.core.relay.PlayerAddresses;
 import dev.sugawa.serverunneedglobalip.core.session.SessionConfig;
 import dev.sugawa.serverunneedglobalip.core.session.SessionManager;
-import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpServerSignaling;
 import dev.sugawa.serverunneedglobalip.core.stun.NatChecker;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
@@ -17,6 +16,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -35,11 +35,8 @@ public final class SugServer implements Closeable {
     /** Minecraftが待ち受けているTCPのポート. */
     private final int minecraftPort;
 
-    /** 最新のMOTDの取得元. */
-    private final Supplier<String> motd;
-
-    /** Minecraftのバージョン. */
-    private final GameVersion version;
+    /** サーバ一覧に出す, 今の情報の取得元. */
+    private final Supplier<Optional<String>> status;
 
     /** 通知先. */
     private final SugServerListener listener;
@@ -59,20 +56,22 @@ public final class SugServer implements Closeable {
     /** {@link #start}を呼んだか. */
     private final AtomicBoolean started = new AtomicBoolean();
 
-    /** motdはserverinfoを作るたびに呼ぶ. gameDirectoryは設定の相対パスの基準で, SRV_USモードで作るファイルも置く. */
+    /**
+     * gameDirectoryは設定の相対パスの基準で, SRV_USモードで作るファイルも置く.
+     *
+     * @param status Minecraftが通常の問い合わせで返すJSONの取得元. serverinfoを返すたびに, 別のスレッドで呼ぶ
+     */
     public SugServer(
             ConfigProvider config,
             Path gameDirectory,
             int minecraftPort,
-            Supplier<String> motd,
-            GameVersion version,
+            Supplier<Optional<String>> status,
             SugServerListener listener) {
         this(
                 config,
                 new SrvUsMode(gameDirectory, config, TunnelOpener::openSrvUs, listener),
                 minecraftPort,
-                motd,
-                version,
+                status,
                 listener,
                 GlobalUnicast::contains);
     }
@@ -81,15 +80,13 @@ public final class SugServer implements Closeable {
             ConfigProvider config,
             SrvUsMode srvUsMode,
             int minecraftPort,
-            Supplier<String> motd,
-            GameVersion version,
+            Supplier<Optional<String>> status,
             SugServerListener listener,
             Predicate<InetSocketAddress> reachableClient) {
         this.config = new ConfigManager(config);
         this.srvUsMode = srvUsMode;
         this.minecraftPort = minecraftPort;
-        this.motd = motd;
-        this.version = version;
+        this.status = status;
         this.listener = listener;
         this.reachableClient = reachableClient;
     }
@@ -132,19 +129,18 @@ public final class SugServer implements Closeable {
                 new NatChecker(endpoint, common.stun1(), common.stun2(), common.checkTimeout());
         InetSocketAddress global = nat.check();
         HttpServerSignaling http = openHttp(common, server);
-        ServerInfoFactory infos =
-                new ServerInfoFactory(
-                        server.serverIp(), common.stun1(), minecraftPort, motd, version);
+        ServerAddressesFactory addresses =
+                new ServerAddressesFactory(server.serverIp(), common.stun1(), minecraftPort);
         PlayerConnector connector =
                 new PlayerConnector(nat, sessions, minecraftPort, playerAddresses);
         http.start(
-                infos.create(global),
+                addresses.create(global),
                 new RequestDispatcher(connector, this::notifyConnectFailed, reachableClient));
         signaling
                 .add(
                         new ServerInfoRefresher(
                                 server.serverinfoInterval(),
-                                () -> http.publish(infos.create(nat.check())),
+                                () -> http.publish(addresses.create(nat.check())),
                                 this::notifyServerInfoFailed))
                 .start();
         publish(server, http.address());
@@ -163,7 +159,7 @@ public final class SugServer implements Closeable {
     private HttpServerSignaling openHttp(CommonConfig common, ServerConfig server)
             throws IOException {
         Duration responseTimeout = common.checkTimeout().plus(RESPONSE_MARGIN);
-        return signaling.add(new HttpServerSignaling(server.httpPort(), responseTimeout));
+        return signaling.add(new HttpServerSignaling(server.httpPort(), responseTimeout, status));
     }
 
     /** セッションの設定を取り出す. */
