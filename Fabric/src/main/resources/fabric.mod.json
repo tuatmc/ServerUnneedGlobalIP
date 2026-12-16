@@ -5,6 +5,7 @@
   "name": "ServerUnneedGlobalIP",
   "license": "MIT",
   "description": "グローバルIP不要なMinecraftサーバを構築するためのMod",
+  "authors": ["tuatmc"],
   "environment": "*",
   "entrypoints": {
     "server": ["dev.sugawa.serverunneedglobalip.fabric.server.SugServerMod"],
