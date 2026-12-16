@@ -238,7 +238,7 @@ ngrok http http://127.0.0.1:8080
 
 | 原因 | 表示される対処 (`Action:`) | 意味 |
 | --- | --- | --- |
-| シンメトリックNAT | `Change the NAT type of your router to cone NAT, or use a different network` | ルータのNATの種類をコーンNATに変えるか,別の回線を使います |
+| シンメトリックNAT | `Change SUG_PORT in the config to another UDP port. If that does not help, change the NAT type of your router to cone NAT, or use a different network` | 設定のSUG_PORTを別のUDPのポートに変えます.直らなければ,ルータのNATの種類をコーンNATに変えるか,別の回線を使います |
 | STUNから応答が無い | `Check your internet connection and that a firewall is not blocking UDP. If that does not help, change STUN1 and STUN2 in the config to other STUN servers` | インターネット接続と,ファイアウォールがUDPを止めていないかを確かめます.直らなければ,設定のSTUN1とSTUN2を別のSTUNサーバに変えます |
 | `HTTP_PORT` を使えない | `Change HTTP_PORT in the config to a TCP port that no other program is using` | 設定のHTTP_PORTを,他のプログラムが使っていないTCPのポートに変えます |
 | `SUG_PORT` を使えない | `Change SUG_PORT in the config to a UDP port that no other program is using` | 設定のSUG_PORTを,他のプログラムが使っていないUDPのポートに変えます |
@@ -247,6 +247,8 @@ ngrok http http://127.0.0.1:8080
 | `server-ip` の指定 | `Set server-ip in server.properties to empty` | server.propertiesのserver-ipを空にします |
 | そのほかの通信の失敗 | `Check your internet connection. If that does not help, set SERVER_IP in the config to the LAN IP address of this machine` | インターネット接続を確かめます.直らなければ,設定のSERVER_IPにこのマシンのLANのIPアドレスを書きます |
 | Modの不具合 | `This may be a bug in the mod. Report it to the developer with this log` | Modの不具合の可能性があります.このログを添えて開発者に知らせます |
+
+- ポートの番号によっては,コーンNATの回線でもシンメトリックNATと判定されることがあります.`SUG_PORT` を別の番号に変えると直ることがあります (原因は確かめていません)
 
 鍵と設定ファイルの理由の例:
 

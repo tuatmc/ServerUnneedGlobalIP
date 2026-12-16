@@ -138,7 +138,7 @@ public final class Session {
     /** 届かなかったデータがあれば警告する. */
     private void warnIfIncomplete() {
         if (stream.missingBytes() > 0) {
-            LOGGER.warn("Disconnected with the last {} bytes undelivered", stream.missingBytes());
+            LOGGER.warn("Disconnected with the last {} bytes not received", stream.missingBytes());
         }
         if (stream.stalled()) {
             LOGGER.warn("Disconnected because the peer is not responding");
