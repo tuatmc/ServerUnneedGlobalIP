@@ -44,4 +44,3 @@ desktop.ini
 # agents
 AGENTS.md
 .claude/
-*.hprof
