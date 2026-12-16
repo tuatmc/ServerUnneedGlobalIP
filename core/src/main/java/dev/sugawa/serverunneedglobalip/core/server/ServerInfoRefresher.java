@@ -9,18 +9,15 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** Ntfyのキャッシュから消える前にserverinfoを送り直す. */
+/** serverinfoを一定の間隔で更新する. 失敗しても次の回でやり直す. */
 final class ServerInfoRefresher implements Closeable {
-    /** 失敗したときにやり直すまでの時間. 標準の10時間を待つと, 12時間でキャッシュから消えるため短くする. */
-    private static final Duration RETRY_DELAY = Duration.ofMinutes(10);
-
-    /** STUNで止まることがあるので, 再送のタイマーと分ける. */
+    /** STUNで止まることがあるので, パケットの再送のタイマーと分ける. */
     private final ScheduledThreadPoolExecutor timer = createTimer();
 
-    /** 送り直す間隔. */
+    /** 更新する間隔. */
     private final Duration interval;
 
-    /** 送り直す処理. */
+    /** 更新する処理. */
     private final Publication publication;
 
     /** 失敗の通知先. */
@@ -34,43 +31,34 @@ final class ServerInfoRefresher implements Closeable {
 
     /** 止めた後の予約を捨てるタイマーを作る. */
     private static ScheduledThreadPoolExecutor createTimer() {
-        ScheduledThreadPoolExecutor timer =
-                new ScheduledThreadPoolExecutor(
-                        1,
-                        Thread.ofPlatform().name("sug-serverinfo-timer").daemon().factory(),
-                        new ThreadPoolExecutor.DiscardPolicy());
-        timer.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
-        return timer;
+        return new ScheduledThreadPoolExecutor(
+                1,
+                Thread.ofPlatform().name("sug-serverinfo-timer").daemon().factory(),
+                new ThreadPoolExecutor.DiscardPolicy());
     }
 
     /** 最初の間隔を待ち始める. */
     void start() {
-        schedule(interval);
+        timer.scheduleWithFixedDelay(
+                this::refresh, interval.toNanos(), interval.toNanos(), TimeUnit.NANOSECONDS);
     }
 
-    /** 次の送り直しをやめる. 実行中の送り直しは待たない. */
+    /** 次の更新をやめる. 実行中の更新は待たない. */
     @Override
     public void close() {
         timer.shutdown();
     }
 
-    /** 送り直し, 次を予約する. */
+    /** 更新し, 失敗すれば知らせる. */
     private void refresh() {
         try {
             publication.publish();
-            schedule(interval);
         } catch (SugException | IOException | RuntimeException e) {
-            schedule(interval.compareTo(RETRY_DELAY) < 0 ? interval : RETRY_DELAY);
             onFailure.accept(e);
         }
     }
 
-    /** 指定した時間の後に送り直す. */
-    private void schedule(Duration delay) {
-        timer.schedule(this::refresh, delay.toNanos(), TimeUnit.NANOSECONDS);
-    }
-
-    /** serverinfoを作って送る処理. */
+    /** serverinfoを作って公開する処理. */
     @FunctionalInterface
     interface Publication {
         /** 終わるまでブロックする. */

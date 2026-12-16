@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.sun.net.httpserver.HttpServer;
-import dev.sugawa.serverunneedglobalip.core.signaling.ConnectRequest;
 import dev.sugawa.serverunneedglobalip.core.signaling.GameVersion;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
@@ -42,7 +41,8 @@ class HttpSignalingTest {
     private final AtomicLong now = new AtomicLong();
     private HttpServerSignaling server = newServer(Duration.ofSeconds(5));
     private final HttpClient http = HttpClient.newHttpClient();
-    private final BlockingQueue<Consumer<ConnectRequest>> behaviors = new LinkedBlockingQueue<>();
+    private final BlockingQueue<Consumer<HttpConnectRequest>> behaviors =
+            new LinkedBlockingQueue<>();
     private HttpClientSignaling client;
 
     @AfterEach
@@ -68,9 +68,9 @@ class HttpSignalingTest {
     @Test
     void limitsRequestsWithoutSourceAddress() throws Exception {
         start();
-        behaviors.add(ConnectRequest::refuse);
+        behaviors.add(HttpConnectRequest::refuse);
         assertThrows(SignalingLimitException.class, () -> client.request(CLIENT, TIMEOUT));
-        behaviors.add(ConnectRequest::fail);
+        behaviors.add(HttpConnectRequest::fail);
         assertThrows(ResponseTimeoutException.class, () -> client.request(CLIENT, TIMEOUT));
 
         HttpResponse<String> limited = post("/connect", "{}");
@@ -151,7 +151,7 @@ class HttpSignalingTest {
     }
 
     /** 要求を読み終えた後の待ちは, 読み込みの時間の上限より長くてよい. */
-    private static void respondAfter(ConnectRequest request, Duration delay) {
+    private static void respondAfter(HttpConnectRequest request, Duration delay) {
         Thread.ofPlatform()
                 .start(() -> {
                     try {
@@ -165,7 +165,7 @@ class HttpSignalingTest {
 
     /** 実物と同じく, 受け取ったスレッドとは別のスレッドで返信する. */
     private static void respondLater(
-            ConnectRequest request, BlockingQueue<InetSocketAddress> clients) {
+            HttpConnectRequest request, BlockingQueue<InetSocketAddress> clients) {
         clients.add(request.client());
         Thread.ofPlatform()
                 .start(() -> {

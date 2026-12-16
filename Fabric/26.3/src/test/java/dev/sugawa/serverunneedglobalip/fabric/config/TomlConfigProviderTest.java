@@ -63,7 +63,7 @@ class TomlConfigProviderTest {
     @DisabledOnOs(OS.WINDOWS)
     void keepsPermissionsWhenAddingMissingItems() throws Exception {
         Path file = directory.resolve("testmod-server.toml");
-        Files.writeString(file, "TOPIC = \"abc\"\n");
+        Files.writeString(file, "SERVER_IP = \"192.168.1.10\"\n");
         Set<PosixFilePermission> ownerOnly = PosixFilePermissions.fromString("rw-------");
         Files.setPosixFilePermissions(file, ownerOnly);
 
@@ -84,11 +84,13 @@ class TomlConfigProviderTest {
         Files.setPosixFilePermissions(file, ownerOnly);
         String before = Files.readString(file);
 
-        provider.save(ConfigItem.TOPIC, "abc");
+        provider.save(ConfigItem.SERVER_IP, "192.168.1.10");
 
-        assertEquals(before.replace("TOPIC = \"\"", "TOPIC = \"abc\""), Files.readString(file));
+        assertEquals(
+                before.replace("SERVER_IP = \"\"", "SERVER_IP = \"192.168.1.10\""),
+                Files.readString(file));
         assertEquals(ownerOnly, Files.getPosixFilePermissions(file));
-        assertEquals("abc", new ConfigManager(loadServer()).server().topic());
+        assertEquals("192.168.1.10", new ConfigManager(loadServer()).server().serverIp());
     }
 
     @Test

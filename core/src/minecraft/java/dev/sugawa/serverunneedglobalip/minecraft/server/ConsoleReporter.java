@@ -16,36 +16,13 @@ final class ConsoleReporter implements SugServerListener {
     /** 失敗を表示するかと, アドレスをログに出すかを決めるサーバ. */
     private final MinecraftServer minecraft;
 
-    /** HTTPモードで始めたか. */
-    private volatile boolean httpMode;
-
     ConsoleReporter(MinecraftServer minecraft) {
         this.minecraft = minecraft;
-    }
-
-    /** プレイヤーに伝えるアドレスを表示する. */
-    @Override
-    public void onAddressDecided(String address) {
-        if (!isStopping()) {
-            LOGGER.info("[ServerUnneedGlobalIP] サーバアドレス: {}", address);
-        }
-    }
-
-    /** 次の起動でアドレスが変わることを知らせる. */
-    @Override
-    public void onTopicSaveFailed(Exception cause) {
-        if (!isStopping()) {
-            LOGGER.warn(
-                    "[ServerUnneedGlobalIP] 作ったTOPICを設定ファイルに書けませんでした."
-                            + " このまま続けますが, 次の起動でサーバアドレスが変わります. 理由: {}",
-                    reasonOf(cause));
-        }
     }
 
     /** 待ち受けているアドレスと, 利用者が用意するトンネルを知らせる. */
     @Override
     public void onHttpModeStarted(InetSocketAddress listening) {
-        httpMode = true;
         if (!isStopping()) {
             LOGGER.info(
                     "[ServerUnneedGlobalIP] HTTPモードで http://{}:{} を待ち受けています."
@@ -81,9 +58,7 @@ final class ConsoleReporter implements SugServerListener {
     /** プレイヤーが参加できるようになったことを知らせる. */
     void reportStarted() {
         if (!isStopping()) {
-            LOGGER.info(
-                    "[ServerUnneedGlobalIP] 準備ができました. プレイヤーは{}で参加できます",
-                    httpMode ? "トンネルのホスト名" : "上のサーバアドレス");
+            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーはトンネルのホスト名で参加できます");
         }
     }
 

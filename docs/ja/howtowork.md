@@ -35,7 +35,7 @@ architecture-beta
     service client_minecraft(server)[Minecraft] in client_machine
     service client_sug(internet)[ServerUnneedGlobalIP] in client_machine
 
-    service signaling(cloud)[Signaling(ntfy.sh)]
+    service signaling(cloud)[HTTP Tunnel]
     service stun(cloud)[STUN]
 
     server_minecraft:R -- L:server_netty
@@ -51,8 +51,8 @@ architecture-beta
 ```
 
 - サーバとクライアントの`ServerUnneedGlobalIP` の通信を UDP hole punching で行うことで、グローバルIPアドレスが不要
-- `ntfy.sh` をシグナリングサーバとして使用
-  - NgrokやCloudflare Tunnelなどのトンネリングサービスを使い,HTTPでも可能
+- 接続前に,サーバの情報と互いのアドレスをHTTPで交換する (シグナリング)
+  - サーバがHTTPを待ち受け,利用者が用意したCloudflare Tunnelやngrokなどのトンネルでhttpsとして公開する
 - STUNサーバでクライアントのパブリックIPアドレスとポートを取得
   - 2つのSTUNで同じポートから行う
   - サーバは`SUG_PORT`のUDPのポートを使う
@@ -87,13 +87,11 @@ stateDiagram-v2
     }
 
     state Idle {
-        [*] --> ResolveIP: Ntfy 通知受信 (クライアントごと)
-        ResolveIP --> Signaling: IP解決成功
-        Signaling --> Connecting: クライアントIP取得
+        [*] --> ResolveIP: 接続要求の受信 (クライアントごと)
+        ResolveIP --> Connecting: IP解決成功
         Connecting --> Connected: HELLOパケット確認
         Connected --> [*]: 終了
         ResolveIP --> [*]: IP解決失敗
-        Signaling --> [*]: クライアントIP取得失敗
         Connecting --> [*]: HELLOパケット確認失敗
     }
 ```
@@ -117,7 +115,7 @@ stateDiagram-v2
     }
 
     state Idle {
-        [*] --> Signaling: NtfyにIPを通知
+        [*] --> Signaling: サーバにIPを送信
         Signaling --> Connecting: サーバIP取得
         Connecting --> Connected: HELLOパケット確認
         Connected --> [*]: 終了
@@ -151,70 +149,52 @@ flowchart TB
 #### Init
 
 - 概要
-  - ランダムな文字列でNtfyのトピックを作成
-    - トピックが被ってもいいようにプレフィックスに `serverunneedglobalip-` を付与する
-    - ユーザーが設定可能 (default: `""`)
-      - 最大の長さが64文字なのでプレフィックスを考慮して最大43文字まで
-    - 設定されていない場合はランダムな文字列を生成
-      - urlなので12文字の小文字英数字
-      - 生成したトピックは設定ファイルの`TOPIC`に書き,次の起動からも同じアドレスにする
-      - 書けなければ警告を出し,生成したトピックで続ける.この場合は次の起動でアドレスが変わる
-    - NtfyにMotd等のserverinfoとサーバのLANのIPとポートを送信
-      - サーバアイコンは送らない (Ntfyのメッセージは4096バイトまでのため.今後の機能)
-      - tagsで`serverinfo`をつける
-      - titleは`serverunneedglobalipmessage`をつける
-      - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
-      - bodyは次のJSONをUTF-8で送る
-        - `{"server":"<server_ip>:<server_port>","server_lan":"<server_lan_ip>:<server_lan_port>","motd":"<motd>","version":{"name":"<version>","protocol":<protocol>}}`
-        - `motd`は装飾(`§`)と改行を含めてそのまま送る
-        - `server`と`server_lan`は必須.知らないキーは無視する
-        - サーバ名と人数は送らない (人数は再送の間隔が長く,古くなるため)
-      - bodyは4095バイト以下にする.超えるときは`motd`の末尾を削る (4096バイト以上は添付ファイルに変わるため)
-      - Idle中も`SERVERINFO_INTERVAL`ごとに再送する (Ntfyのキャッシュは12時間で消えるため)
-      - 再送に失敗したら10分後に再試行する (`SERVERINFO_INTERVAL`が10分より短ければその間隔)
-      - Ntfyの制限で送信を拒否されたらエラーにする
-    - serverinfoを送ったらクライアントの通知を待つ
-      - titleは`serverunneedglobalipmessage`, tagsは`request`でフィルタリング
-      - ボディにクライアントのIPアドレスとポートが書かれている
+  - `127.0.0.1:HTTP_PORT`でHTTPを待ち受け,serverinfoと接続要求に答える
+    - serverinfoはサーバ一覧に出すサーバの情報.`GET /serverinfo`で次のJSONをUTF-8で返す
+      - `{"server":"<server_ip>:<server_port>","server_lan":"<server_lan_ip>:<server_lan_port>","motd":"<motd>","version":{"name":"<version>","protocol":<protocol>}}`
+      - `motd`は装飾(`§`)と改行を含めてそのまま返す
+      - `server`と`server_lan`は必須.知らないキーは無視する
+      - サーバ名と人数,サーバアイコンは返さない
+    - LANのIPは`SERVER_IP`で設定可能で、設定されていない場合は自動で取得する
+    - Idle中も`SERVERINFO_INTERVAL`ごとに,STUNで調べたアドレスとMOTDに更新する
+      - 失敗したら警告を出し,次の回でやり直す
+  - HTTPのステータスや制限は,シーケンスの節を参照
 - 変数
-  - `TOPIC` : Ntfyのトピック (default: `""`)
+  - `HTTP_PORT` : HTTPを待ち受けるTCPのポート (default: `8080`)
   - `SERVER_IP` : サーバのLANのIPアドレス (default: `""`)
-  - `SERVERINFO_INTERVAL` : serverinfoを再送する間隔 (default: `10h`)
+  - `SERVERINFO_INTERVAL` : serverinfoを更新する間隔 (default: `10m`)
 
 ```mermaid
 flowchart TB
-    A((開始)) --> B{TOPICが設定されているか}
-    B -->|Yes| C[TOPICを使用] --> E[TOPICでserverinfoを通知]
-    B -->|No| D[ランダムな文字列を生成] --> G[設定ファイルのTOPICに書く] --> E
-    E --> F[クライアントの通知を待つ]
-    
+    A((開始)) --> B[serverinfoを作る] --> C{HTTP_PORTで待ち受けられるか}
+    C -->|Yes| D[接続要求を待つ]
+    C -->|No| E[エラー表示]
 ```
 
 #### Idle
 
 - 概要
-  - クライアントからの通知を受け取ったらクライアントごとに動作する
-  - `request`のtagの通知を受け取ったら、STUNでクライアントのパブリックIPとポートを取得し、Ntfyに`response`と`<client_ip>:<client_port>`のtagで通知する
-    - bodyはサーバのIPとポートを`<server_ip>:<server_port>`の形式で通知する
-    - Idleで再び送るのはグローバルIPが変わった場合に対応するため
-    - `request`のbodyには`<client_ip>:<client_port>`の形式で通知される
-  - 接続の確立中のrequestは同時に16件まで受け付け,超えた分は捨てる (中継中のプレイヤーは数えない)
-  - `<client_ip>`がグローバルなユニキャストのIPv4でないrequestは,返信もHELLOパケットも送らずに捨てる.トピックを知る第三者に,LANや無関係の宛先へHELLOパケットを送らせないため
-    - 捨てるのはプライベート (`10.0.0.0/8`,`172.16.0.0/12`,`192.168.0.0/16`),CGNAT (`100.64.0.0/10`),ループバック,リンクローカル,マルチキャスト,`0.0.0.0/8`,`240.0.0.0/4` (ブロードキャストを含む),ドキュメント用などIANAの特殊用途の範囲.STUNはNATの外側のアドレスを返すので,正しいクライアントがこれらを送ることは無い
+  - クライアントからの接続要求 (`POST /connect`.以下request) を受け取ったらクライアントごとに動作する
+  - requestの本文には,クライアントのIPとポートが`<client_ip>`と`<client_port>`として書かれている
+  - STUNでサーバのパブリックIPとポートを取得し,応答で返す
+    - serverinfoとは別に返すのは,グローバルIPが変わった場合に対応するため
+  - 接続の確立中のrequestは同時に16件まで受け付け,超えた分は断る (中継中のプレイヤーは数えない)
+  - `<client_ip>`がグローバルなユニキャストのIPv4でないrequestは,アドレスを返さず,HELLOパケットも送らずに断る.ホスト名を知る第三者に,LANや無関係の宛先へHELLOパケットを送らせないため
+    - 断るのはプライベート (`10.0.0.0/8`,`172.16.0.0/12`,`192.168.0.0/16`),CGNAT (`100.64.0.0/10`),ループバック,リンクローカル,マルチキャスト,`0.0.0.0/8`,`240.0.0.0/4` (ブロードキャストを含む),ドキュメント用などIANAの特殊用途の範囲.STUNはNATの外側のアドレスを返すので,正しいクライアントがこれらを送ることは無い
     - 同じLANのクライアントも`<client_ip>`はグローバルIP (サーバと同じ) なので受け付ける.LANのアドレスはserverinfoの`server_lan`でクライアントだけが使い,サーバはrequestのLANのアドレスを使わない
-    - 捨てたことは接続の失敗としてログに出す (`server.properties`の`log-ips`が`true`のときだけアドレスを付ける)
-  - `<client_port>`が0のrequestは,形式の誤りとしてログに出さずに捨てる
+    - 断ったことは接続の失敗としてログに出す (`server.properties`の`log-ips`が`true`のときだけアドレスを付ける)
+  - `<client_port>`が0のrequestは,形式の誤りとしてログに出さずに断る
 - 変数
   - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
   - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
 
 ```mermaid
 flowchart TB
-    A((Ntfyのrequest通知受信)) --> B{Modの通信か}
-    B -->|No| C[無視]
+    A((requestを受信)) --> B{本文を読めるか}
+    B -->|No| C[エラーを返す]
     B -->|Yes| J{client_ipがグローバルなIPv4か}
     J -->|No| C
-    J -->|Yes| D[STUNでサーバのパブリックIPとポートを取得] --> E[Ntfyにresponse通知を送信] --> F[requestのクライアントのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
+    J -->|Yes| D[STUNでサーバのパブリックIPとポートを取得] --> E[応答で返す] --> F[requestのクライアントのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
     G -->|Yes| H[クライアントと接続成功]
     G -->|No| I[接続失敗]
 ```
@@ -242,10 +222,9 @@ flowchart TB
 #### Serverinfo
 
 - 概要
-  - サーバのアドレスが `<TOPIC>.sug` の形式で指定されている場合、Ntfyの `serverunneedglobalip-<TOPIC>` でserverinfoを取得する
-    - キャッシュにserverinfoが複数ある場合は最新のものを使う
-    - サーバアイコンは送らない (HTTPモードも同じ).一度参加したサーバは,Minecraftが保存したアイコンが出る
-    - serverinfoを取得できないときは,MOTDの位置に理由を赤い文で表示する
+  - サーバのアドレスがポートの無いホスト名で,通常の接続ができなかったときに,`https://<ホスト名>/serverinfo`でserverinfoを取得する
+    - サーバアイコンは送られない.一度参加したサーバは,Minecraftが保存したアイコンが出る
+    - serverinfoを取得できないときは,通常の接続の結果をそのまま表示する
     - NATチェックの失敗は,人数欄に赤い文で表示する
     - 一覧のserverinfoの取得とNATチェックの結果は,処理が終わってから10秒間,失敗も含めて使い回す
       - 使い回すのは一覧の表示だけで,接続時のNATチェックは毎回行う
@@ -255,27 +234,25 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    A((サーバ一覧を開く)) --> B{サーバのアドレスが<TOPIC>.sugか}
-    B -->|Yes| C[Ntfyのserverunneedglobalip-TOPICでserverinfoを取得] --> D[サーバ一覧でサーバの情報表示]
-    B -->|No| F[通常のサーバアドレスとして処理]
+    A((サーバ一覧を開く)) --> B{通常の接続ができるか}
+    B -->|Yes| F[通常のサーバとして処理]
+    B -->|No| C{GET /serverinfoに成功したか}
+    C -->|Yes| D[サーバ一覧でサーバの情報表示]
+    C -->|No| F
 ```
 
 #### Idle
 
 - 概要
-  - サーバに接続する際に、Ntfyに`request`のtags,bodyに`<client_ip>:<client_port>`の形式で通知する
-  - `serverunneedglobalip-<TOPIC>`を`response`と`<client_ip>:<client_port>`のtagsでフィルタリングして通知を受け取る
-    - bodyにはサーバのIPとポートが`<server_ip>:<server_port>`の形式で通知される
-    - request通知の送信結果に含まれるメッセージの`id`を`since=<id>`で指定する
-      - 待ち受けを始める前に届いたresponse通知を取りこぼさないため
+  - サーバに接続する際に,`POST /connect`で自分のIPとポートを送り,応答でサーバのIPとポートを受け取る
 - 変数
   - `HELLO_TIMEOUT` : HELLOパケットのタイムアウト時間 (default: `5s`)
   - `HELLO_COUNT` : HELLOパケットの送信回数 (default: `3`)
 
 ```mermaid
 flowchart TB
-    A((サーバに接続)) --> B[Ntfyにrequest通知を送信] --> C[sinceにrequestのidを指定してNtfyのresponse通知を待つ] --> D{response通知を受信したか}
-    D -->|Yes| E[response通知のbodyからサーバのIPとポートを取得] --> F[サーバのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
+    A((サーバに接続)) --> B[POST /connectを送信] --> D{応答を受信したか}
+    D -->|Yes| E[応答からサーバのIPとポートを取得] --> F[サーバのIPとポートにHELLOパケットを送信] --> G{HELLOパケットの応答を待つ}
     G -->|Yes| H[サーバと接続成功]
     G -->|No| I[接続失敗]
     D -->|No| J[接続失敗]
@@ -283,103 +260,28 @@ flowchart TB
 
 ## シーケンス
 
-- Ntfyモード
-- Playerが入れるサーバアドレスは `<TOPIC>.sug` の形式で指定する
-  - 最後が `.sug` で終わるかどうかで判定する
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Player
-    participant Client
-    participant STUN1
-    participant STUN2
-    participant Ntfy
-    participant Server
-    actor ServerConsole
-
-    Note over STUN1, ServerConsole: サーバ起動時
-    ServerConsole ->> Server: サーバ起動
-    Server ->> STUN1: STUN要求
-    Server ->> STUN2: STUN要求
-    STUN1 -->> Server: STUN応答
-    STUN2 -->> Server: STUN応答
-    alt NATチェック成功
-        Server ->> ServerConsole: `<TOPIC>.sug`を表示
-    else NATチェック失敗
-        Server ->> ServerConsole: エラー表示
-    end
-    Server ->> Ntfy: serverinfo通知(`tags:"serverinfo"`,`body:"<serverinfoのJSON>"`)
-    Server ->> Ntfy: request通知を待ち受け(tagsを`"request"`でフィルタリング)
-
-    Note over Player, Ntfy: サーバ一覧画面
-    Player ->> Client: サーバ一覧表示
-    par serverinfo取得とNATチェック 
-        Client ->> Ntfy: serverunneedglobalip-<TOPIC>でserverinfoを取得
-    and
-        Client ->> STUN1: STUN要求
-        Client ->> STUN2: STUN要求
-    end
-
-    Ntfy -->> Client: serverinfoを返す
-    STUN1 -->> Client: STUN応答
-    STUN2 -->> Client: STUN応答
-    Client -->> Player: サーバ一覧表示
-    
-    alt NATチェック成功
-        Client ->> Player: 普通にサーバ情報を表示
-    else NATチェック失敗
-        Client ->> Player: サーバ情報を表示するがエラーを表示
-    end
-
-    Note over Player, Server: サーバに接続
-    Player ->> Client: サーバに接続を選択
-    Client ->> Player: 接続を確認中と表示
-    Client ->> STUN1: STUN要求
-    Client ->> STUN2: STUN要求
-    STUN1 -->> Client: STUN応答
-    STUN2 -->> Client: STUN応答
-    alt NATチェック成功
-        Client ->> Player: サーバに接続中と表示
-    else NATチェック失敗
-        Client ->> Player: コーンNATでないため接続できないと表示
-    end
-    Client ->> Ntfy: request通知を送信(`"tags":"request"`,`"body":"<client_ip>:<client_port>"`)
-    Client ->> Ntfy: response通知を待ち受け(`since=<requestのid>`,tagsを`"response,<client_ip>:<client_port>"`でフィルタリング)
-    Ntfy -->> Server: request通知を送信(`"tags":"request"`,`"body":"<client_ip>:<client_port>"`)
-    Server ->> STUN1: STUN要求
-    Server ->> STUN2: STUN要求
-    STUN1 -->> Server: STUN応答
-    STUN2 -->> Server: STUN応答
-    Server ->> Ntfy: response通知を送信(`"tags":"response,<client_ip>:<client_port>",`"body":"<server_ip>:<server_port>"`)
-    Ntfy -->> Client: response通知を送信(`"tags":"response,<client_ip>:<client_port>",`"body":"<server_ip>:<server_port>"`)
-    Client <<->> Server: HELLOパケットを送信
-    Client <<->> Server: 接続開始
-```
-
 - HTTPモード
   - サーバは`127.0.0.1:HTTP_PORT`でHTTPを待ち受ける.利用者がCloudflare Tunnelやngrokなどのトンネルで,このアドレスをhttpsとして公開する
-    - Ntfyには何も送らない.`TOPIC`は使わない
-    - 起動時は`<TOPIC>.sug`の代わりに,待ち受けているアドレスと,トンネルで公開したホスト名をプレイヤーに伝えるよう案内する文をコンソールに出す
+    - 起動時は,待ち受けているアドレスと,トンネルで公開したホスト名をプレイヤーに伝えるよう案内する文をコンソールに出す
   - Playerが入れるサーバアドレスは,トンネルが公開するホスト名 (ポートは付けない)
     - クライアントは`https://<ホスト名>/` (443番ポート) に問い合わせる.証明書は通常のhttpsと同じく検証する.リダイレクトはたどらない
     - `_minecraft._tcp`のSRVレコードは通常の接続だけに使い,HTTPの宛先には使わない
-  - サーバ一覧では,ポートの無いホスト名 (IPアドレスと`.sug`を除く) だけ,通常の接続ができなかったときにHTTPを試す
+  - サーバ一覧では,ポートの無いホスト名 (IPアドレスを除く) だけ,通常の接続ができなかったときにHTTPを試す
     - 通常の接続 (`_minecraft._tcp`含む) を先に始める.5秒以内に接続できれば通常のサーバとして扱い,HTTPは送らない
     - 接続できなかったか,5秒を過ぎても接続中なら`GET /serverinfo`を送る.成功すればsugのサーバと推定し,失敗すれば通常の接続の結果をそのまま表示する
     - 名前を解決できないアドレスには送らない
     - `GET /serverinfo`が成功してから,NATチェック (STUN) を始める.このModのサーバか分からない相手のために,STUNに問い合わせない
-    - 表示はNtfyモードと同じ (MOTD,バージョン,人数は`???`,アイコンは送らない).結果は10秒間使い回す
+    - 表示するのはMOTDとバージョンで,人数は`???`になる.結果は10秒間使い回す
   - 接続では,サーバ一覧でsugのサーバと推定したホストだけをこのModで接続する.それ以外は通常の接続
-  - `GET /serverinfo`: `200`でNtfyモードと同じJSONを返す (4095バイト以下)
+  - `GET /serverinfo`: `200`でserverinfoのJSONを返す
   - `POST /connect`: 本文は`{"client_ip":"<client_ip>","client_port":"<client_port>"}`で,値は接続ごとのNATチェック (STUN) の結果.応答は`200`で`{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - サーバはSTUNでグローバルのアドレスを調べてから返す.`CHECK_TIMEOUT`+5秒以内に返せなければ`503`
-    - `client_ip`がグローバルなユニキャストのIPv4でなければ,Ntfyモードと同じくHELLOパケットを送らずに`429`を返す
+    - `client_ip`がグローバルなユニキャストのIPv4でなければ,HELLOパケットを送らずに`429`を返す
     - クライアントは`CHECK_TIMEOUT`+10秒待つ.`GET /serverinfo`は10秒待つ.応答の本文は64KiBまで読む
   - 本文はどれもUTF-8のJSON.エラーの本文は`{"error":"<理由>"}`
   - 応答のスレッドは32本.スレッドを待つ要求は32件までで,超えた接続はすぐ閉じる
   - 1件の要求がスレッドを使える時間は,要求を読み終えるまで5秒,`POST /connect`は読み終えてから`CHECK_TIMEOUT`+10秒.過ぎたら接続を閉じる (途中までのヘッダや,届かない本文でスレッドを占有させない)
-  - トンネルを通るので,送信元のIPは使えない.`POST /connect`は送信元を区別せず,続けて16件,その後は5秒に1件まで受け付ける (ntfy.shの間隔と同じ)
+  - トンネルを通るので,送信元のIPは使えない.`POST /connect`は送信元を区別せず,続けて16件,その後は5秒に1件まで受け付ける
 
 | ステータス | 意味 |
 | --- | --- |
@@ -418,17 +320,14 @@ sequenceDiagram
     Note over Player, ServerConsole: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
     Note left of Client: 通常の接続(`_minecraft._tcp`含む)を先に試し,<br>5秒以内に接続できなければ<br>`GET /serverinfo`も試し,<br>HTTPが成功したとき<br>sugのサーバと推定.<br>NATチェックはHTTPの成功後
-    par serverinfo取得とNATチェック 
-        Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
-        HTTP_Relay -->> Server: HTTPでserverinfoを要求
-    and
-        Client ->> STUN1: STUN要求
-        Client ->> STUN2: STUN要求
-    end
-    STUN1 -->> Client: STUN応答
-    STUN2 -->> Client: STUN応答
+    Client ->> HTTP_Relay: HTTPでserverinfoを要求 (`GET /serverinfo`)
+    HTTP_Relay -->> Server: HTTPでserverinfoを要求
     Server -->> HTTP_Relay: HTTPでserverinfoを返す (`200 OK <serverinfoのJSON>`)
     HTTP_Relay -->> Client: HTTPでserverinfoを返す
+    Client ->> STUN1: STUN要求
+    Client ->> STUN2: STUN要求
+    STUN1 -->> Client: STUN応答
+    STUN2 -->> Client: STUN応答
 
     Note over Player, Server: サーバに接続
     Player ->> Client: サーバに接続を選択
@@ -473,29 +372,25 @@ sequenceDiagram
 - 専用サーバだけに対応する
   - LANに公開したシングルプレイは非対応
 - `server.properties`の`server-ip`を,未設定 (全アドレス) と`127.0.0.1`以外にしたサーバは非対応
-- Ntfyモードではトピックを知っている人にサーバとクライアントのグローバルIPが見える
-  - 避けたい場合はHTTPモードを使う.HTTPモードでは,ホスト名を知っている人にはserverinfoに入るもの (サーバのグローバルIPとポート,LANのIPとMinecraftのポート,MOTD,バージョン) が見える.クライアントのアドレスはサーバにだけ送られる
+- ホスト名を知っている人には,serverinfoに入るもの (サーバのグローバルIPとポート,LANのIPとMinecraftのポート,MOTD,バージョン) が見える
+  - クライアントのアドレスは,サーバとトンネルの運営者に見える
 - HTTPモードのサーバには,サーバ一覧から参加する
   - 一覧でsugのサーバと推定していないホストへの直接接続,`--quickPlayMultiplayer`,転送は,通常の接続になる
   - トンネルが通常の接続 (25565番ポート) に応答しないと,一覧に出るまで5秒かかる
   - 通常のサーバに5秒以内に接続できないとき (止まっているときなど) は,ポートの無いホスト名なら,そのホストの443番ポートに`GET /serverinfo`を1回送る
   - ホストは動いていてMinecraftだけ止まっているサーバ (25565番がすぐ拒否され,443番が応答しない) では,バニラならすぐ出る「接続できません」が,`GET /serverinfo`の時間切れまで最大10秒遅れる.その間,一覧の問い合わせ用のスレッド (バニラは5本) を1本使うので,こうしたサーバが多いと他のサーバの表示も遅れる
 - HTTPモードのサーバは,トンネルを通る`POST /connect`を送信元で区別できない.第三者が送り続けると,制限によって他のプレイヤーも参加できなくなることがある
-- Ntfyの送信数の制限に達した場合はエラーにする
 - WAN側に届いた新しいパケットを落とさないNAT (ファイアウォールの無いLinuxのルータなど) の後ろでは,参加できないことがある
   - 相手のHELLOパケットが自分のHELLOより先にNATに届くと,NATが自分に別のポートを割り当てるため
-  - どちら側で起きるかは,Ntfyへのresponseの送信結果が返る速さで変わる.試した環境では約100msが境目だった
-    - 速いとき: サーバのHELLOが先に届くので,クライアント側のNATで起きる
-    - 遅いとき: サーバは送信結果を受け取ってからHELLOを送るので,クライアントのHELLOが先に届き,サーバ側のNATで起きる.その後の別のプレイヤーへのHELLOも変わったポートから出るので,別のプレイヤーも参加できなくなることがある
-  - 対処: 両側のルータで,WAN側から届いた新しいパケットを落とすか拒否する設定にする
+  - サーバは応答を返すとすぐにHELLOを送るので,HELLOがトンネルを通る応答より先に届き,クライアント側のNATで起きる.応答が先に届けば起きない
+  - 対処: クライアント側のルータで,WAN側から届いた新しいパケットを落とすか拒否する設定にする
     - 外からルータへSSHやVPNで接続している場合は,必要なポートの許可を残す
 - CGNATなどで別の家庭とグローバルIPが同じになると,LANと誤判定して接続できない
   - hole punchingへの切り替えは今後の機能
 - 送信間隔の調整は行わない
   - 参加直後など送信が集中したとき,細い回線ではパケットロスが増えることがある
   - 今後の機能
-- Ntfyモードではサーバ一覧に人数とpingを表示しない
-- Ntfyモードでは,サーバが停止してもキャッシュが消えるまで(最大12時間)サーバ一覧に表示される
+- サーバ一覧に人数とpingを表示しない
 
 ## プロトコル
 
@@ -661,10 +556,9 @@ sequenceDiagram
 | `HELLO_COUNT` | `3` | `COMMON` | HELLOパケットの送信回数 |
 | `RETRANSMIT_TIMEOUT` | `1s` | `COMMON` | 再送タイムアウト |
 | `ACK_DELAY` | `100ms` | `COMMON` | DATAを受信してからACKパケットを送るまでの待ち時間 |
-| `TOPIC` | `""` | `SERVER` | Ntfyのトピック.最大43文字.Ntfyモードで空のときは12文字の小文字英数字をランダムに生成し,設定ファイルに書く |
 | `SERVER_IP` | `""` | `SERVER` | サーバのLANのIPアドレス.空のときは自動で取得する |
-| `SERVERINFO_INTERVAL` | `10h` | `SERVER` | serverinfoを再送する間隔.Ntfyのキャッシュ(12時間)より短くする.HTTPモードでは返すserverinfoを更新する間隔 |
+| `SERVERINFO_INTERVAL` | `10m` | `SERVER` | serverinfoを更新する間隔 |
 | `SUG_PORT` | `8080` | `SERVER` | UDP hole punchingに使うUDPのポート |
 | `HTTP_PORT` | `8080` | `SERVER` | HTTPモードでHTTPを待ち受ける`127.0.0.1`のTCPのポート |
-| `Mode` | `Ntfy` | `SERVER` | NtfyモードかHTTPモードかを切り替える(`Ntfy`/`HTTP`).大文字小文字を区別する |
+| `MODE` | `HTTP` | `SERVER` | サーバを公開する方法.`HTTP`だけ.大文字小文字を区別する |
 

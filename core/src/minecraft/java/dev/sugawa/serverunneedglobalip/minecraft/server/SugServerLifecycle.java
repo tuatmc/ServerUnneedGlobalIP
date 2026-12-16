@@ -74,7 +74,7 @@ public final class SugServerLifecycle {
                 console);
     }
 
-    /** NATチェックとNtfyへの送信を待たずに戻る. */
+    /** NATチェックを待たずに戻る. */
     private static void startInBackground(SugServer server, ConsoleReporter console) {
         Thread.ofPlatform().name("sug-start").daemon().start(() -> open(server, console));
     }

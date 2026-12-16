@@ -4,36 +4,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /** serverinfoの本文の変換. */
 public final class ServerInfoJson {
-    /** 本文の上限. Ntfyでは4096バイト以上が添付ファイルに変わる. HTTPモードも同じ表示にするため共通にする. */
-    public static final int MAX_BYTES = 4095;
-
-    /** 装飾コードの先頭の文字. */
-    private static final char FORMATTING_PREFIX = '§';
-
-    /** ログ. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(ServerInfoJson.class);
-
     private ServerInfoJson() {}
-
-    /** 本文にする. 上限を超えるときはMOTDの末尾を削る. */
-    public static String encode(ServerInfo info) throws SignalingException {
-        String json = toJson(info, info.motd());
-        if (fits(json)) {
-            return json;
-        }
-        String shortened = toJson(info, longestFittingMotd(info));
-        if (!fits(shortened)) {
-            throw new SignalingException("serverinfoが" + MAX_BYTES + "バイトに収まりません");
-        }
-        LOGGER.warn("MOTDが長いため, 末尾を削って送ります");
-        return shortened;
-    }
 
     /** 本文を読む. */
     public static ServerInfo decode(String body) throws SignalingException {
@@ -49,52 +23,17 @@ public final class ServerInfoJson {
         }
     }
 
-    /** JSONにする. */
-    private static String toJson(ServerInfo info, String motd) {
+    /** 本文にする. */
+    public static String encode(ServerInfo info) {
         JsonObject version = new JsonObject();
         version.addProperty("name", info.version().name());
         version.addProperty("protocol", info.version().protocol());
         JsonObject json = new JsonObject();
         json.addProperty("server", Ipv4Endpoint.format(info.global()));
         json.addProperty("server_lan", Ipv4Endpoint.format(info.lan()));
-        json.addProperty("motd", motd);
+        json.addProperty("motd", info.motd());
         json.add("version", version);
         return json.toString();
-    }
-
-    /** 上限に収まるか. */
-    private static boolean fits(String json) {
-        return json.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES;
-    }
-
-    /** 上限に収まる最長のMOTDを二分探索で求める. */
-    private static String longestFittingMotd(ServerInfo info) {
-        String motd = info.motd();
-        int fitting = 0;
-        int tooLong = motd.codePointCount(0, motd.length());
-        while (tooLong - fitting > 1) {
-            int middle = (fitting + tooLong) >>> 1;
-            if (fits(toJson(info, firstCodePoints(motd, middle)))) {
-                fitting = middle;
-            } else {
-                tooLong = middle;
-            }
-        }
-        return withoutBrokenFormatting(firstCodePoints(motd, fitting));
-    }
-
-    /** 先頭から指定したコードポイント数を取る. */
-    private static String firstCodePoints(String text, int count) {
-        return text.substring(0, text.offsetByCodePoints(0, count));
-    }
-
-    /** 装飾コードの途中で切れた末尾を除く. */
-    private static String withoutBrokenFormatting(String motd) {
-        int end = motd.length();
-        while (end > 0 && motd.charAt(end - 1) == FORMATTING_PREFIX) {
-            end--;
-        }
-        return motd.substring(0, end);
     }
 
     /** 必須のアドレスを読む. */

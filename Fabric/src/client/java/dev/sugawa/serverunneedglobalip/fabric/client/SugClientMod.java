@@ -16,7 +16,7 @@ public final class SugClientMod implements ClientModInitializer {
     /** ModIDを名前に持つロガー. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SugMod.MOD_ID);
 
-    /** 設定を読み, {@code .sug}のサーバに接続できるようにする. */
+    /** 設定を読み, このModを入れたサーバに接続できるようにする. */
     @Override
     public void onInitializeClient() {
         SugClientHolder.initialize(new SugClient(loadConfig()));

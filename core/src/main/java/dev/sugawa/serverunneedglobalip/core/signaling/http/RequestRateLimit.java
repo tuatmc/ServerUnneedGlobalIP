@@ -8,7 +8,7 @@ final class RequestRateLimit {
     /** 続けて受け付ける数. 接続の確立中の上限と同じ. */
     static final int STANDARD_BURST = 16;
 
-    /** 1件分が回復するまでの時間. ntfy.shの制限と同じ. */
+    /** 1件分が回復するまでの時間. */
     static final Duration STANDARD_INTERVAL = Duration.ofSeconds(5);
 
     /** 貯められる数. */

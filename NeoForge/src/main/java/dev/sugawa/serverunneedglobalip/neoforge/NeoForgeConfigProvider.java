@@ -88,7 +88,7 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         Map<ConfigItem<?>, ModConfigSpec.ConfigValue<?>> defined = new HashMap<>();
         ModConfigSpec spec = define(type, defined);
         NeoForgeConfigFile.correct(spec, file);
-        // NeoForgeのサーバ用の種類は, TOPICやLANのIPを参加者に送るので使わない
+        // NeoForgeのサーバ用の種類は, LANのIPなどを参加者に送るので使わない
         container.registerConfig(ModConfig.Type.STARTUP, spec, name);
         // removeWatchは, 同じディレクトリの他のModのファイルの監視まで止めることがある
         FileWatcher.defaultInstance().setWatch(file, () -> {});

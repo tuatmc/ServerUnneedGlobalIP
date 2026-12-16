@@ -28,22 +28,19 @@ class ConfigManagerTest {
         CommonConfig common = manager.common();
         ServerConfig server = manager.server();
 
-        assertEquals(13, ConfigItem.all().size());
+        assertEquals(12, ConfigItem.all().size());
         assertEquals("stun.l.google.com:19302", common.stun1());
         assertEquals(Duration.ofMillis(100), common.ackDelay());
         assertEquals(3, common.helloCount());
-        assertEquals("", server.topic());
-        assertEquals(Duration.ofHours(10), server.serverinfoInterval());
+        assertEquals(Duration.ofMinutes(10), server.serverinfoInterval());
         assertEquals(8080, server.sugPort());
+        assertEquals(SignalingMode.HTTP, server.mode());
     }
 
     @ParameterizedTest
     @CsvSource({
-        "TOPIC,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "TOPIC,bad topic",
-        "Mode,other",
+        "MODE,http",
         "SERVER_IP,300.1.1.1",
-        "SERVERINFO_INTERVAL,12h",
         "SERVERINFO_INTERVAL,0s",
     })
     void invalidServerValuesAreRejectedWithNameAndValue(String name, String value) {
@@ -78,12 +75,5 @@ class ConfigManagerTest {
         values.clear();
         values.put("HTTP_PORT", 65536);
         assertThrows(InvalidConfigException.class, manager::server);
-    }
-
-    @Test
-    void topicOf43CharactersIsAccepted() throws InvalidConfigException {
-        values.put("TOPIC", "a".repeat(43));
-
-        assertEquals(43, manager.server().topic().length());
     }
 }
