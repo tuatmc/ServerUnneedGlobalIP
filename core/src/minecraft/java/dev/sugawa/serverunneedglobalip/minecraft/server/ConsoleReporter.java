@@ -28,12 +28,12 @@ final class ConsoleReporter implements SugServerListener {
     public void onHttpModeStarted(InetSocketAddress listening) {
         if (!isStopping()) {
             LOGGER.info(
-                    "[ServerUnneedGlobalIP] HTTPモードで http://{}:{} を待ち受けています."
-                            + " Cloudflare Tunnelやngrokなどでこのアドレスをhttpsとして公開し,"
-                            + " 公開したホスト名 (ポートは付けない) をプレイヤーに伝えてください",
+                    "[ServerUnneedGlobalIP] Listening on http://{}:{} in HTTP mode. Publish this"
+                            + " address as https with a tunnel such as Cloudflare Tunnel or ngrok,"
+                            + " and tell players the tunnel host name without a port",
                     listening.getAddress().getHostAddress(),
                     listening.getPort());
-            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーはトンネルのホスト名で参加できます");
+            LOGGER.info("[ServerUnneedGlobalIP] Ready. Players can join with the tunnel host name");
         }
     }
 
@@ -41,8 +41,9 @@ final class ConsoleReporter implements SugServerListener {
     @Override
     public void onPublished(SrvUsAddresses addresses) {
         if (!isStopping()) {
-            LOGGER.info("[ServerUnneedGlobalIP] サーバアドレス: {}", describe(addresses.hosts()));
-            LOGGER.info("[ServerUnneedGlobalIP] 準備ができました. プレイヤーは上のサーバアドレスで参加できます");
+            LOGGER.info("[ServerUnneedGlobalIP] Server address: {}", describe(addresses.hosts()));
+            LOGGER.info(
+                    "[ServerUnneedGlobalIP] Ready. Players can join with the server address above");
         }
     }
 
@@ -52,11 +53,11 @@ final class ConsoleReporter implements SugServerListener {
         if (!isStopping()) {
             LOGGER.warn(
                     "[ServerUnneedGlobalIP] The address named after GITHUBLAB_USER was not"
-                            + " assigned. Players can join with the address above for now. Check that"
-                            + " the user name is correct and that the public key of KEY ({}.pub) is"
-                            + " registered on GitHub or GitLab, then restart the server. If both are"
-                            + " correct, srv.us may have been unable to verify the registration, so"
-                            + " restart the server again after a while{}",
+                            + " assigned. Players can join with the server address above for now."
+                            + " Check that the user name is correct and that the public key of KEY"
+                            + " ({}.pub) is registered on GitHub or GitLab, then restart the"
+                            + " server. If both are correct, srv.us may have been unable to verify"
+                            + " the registration, so restart the server again after a while{}",
                     key,
                     unusableUserNameNote(user));
         }
@@ -66,7 +67,7 @@ final class ConsoleReporter implements SugServerListener {
     @Override
     public void onReconnected() {
         if (!isStopping()) {
-            LOGGER.info("[ServerUnneedGlobalIP] srv.usにつなぎ直しました");
+            LOGGER.info("[ServerUnneedGlobalIP] Reconnected to srv.us");
         }
     }
 
@@ -152,8 +153,9 @@ final class ConsoleReporter implements SugServerListener {
 
     /** 1つ目を案内し, 残りは括弧に入れる. */
     private static String describe(List<String> hosts) {
-        String others = String.join(", ", hosts.subList(1, hosts.size()));
-        return hosts.getFirst() + (others.isEmpty() ? "" : " (" + others + " でも参加できます)");
+        String others = String.join(" or ", hosts.subList(1, hosts.size()));
+        return hosts.getFirst()
+                + (others.isEmpty() ? "" : " (players can also join with " + others + ")");
     }
 
     /** 理由と対処を1つのログにまとめる. */

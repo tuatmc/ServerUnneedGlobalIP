@@ -64,8 +64,8 @@ public final class UdpEndpoint implements Closeable {
             int actual = channel.getOption(StandardSocketOptions.SO_RCVBUF);
             if (actual < RECEIVE_BUFFER_BYTES) {
                 LOGGER.info(
-                        "UDPの受信バッファを{}バイト要求しましたが{}バイトに制限されました."
-                                + " Linuxではnet.core.rmem_maxを増やしてください",
+                        "Requested a UDP receive buffer of {} bytes, but it was limited to {}"
+                                + " bytes. On Linux, increase net.core.rmem_max",
                         RECEIVE_BUFFER_BYTES,
                         actual);
             }

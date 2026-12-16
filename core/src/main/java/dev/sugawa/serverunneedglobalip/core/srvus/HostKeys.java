@@ -57,7 +57,7 @@ final class HostKeys {
         HostKey key = known()[0];
         String fingerprint = key.getFingerPrint(jsch);
         if (isSaved(key)) {
-            LOGGER.info("srv.usのホスト鍵を保存しました. {} {} ({})", key.getType(), fingerprint, file);
+            LOGGER.info("Saved the srv.us host key. {} {} ({})", key.getType(), fingerprint, file);
         } else {
             LOGGER.warn(
                     "Could not save the srv.us host key to {}. A changed key will go unnoticed on the"
