@@ -35,7 +35,7 @@ architecture-beta
     service client_minecraft(server)[Minecraft] in client_machine
     service client_sug(internet)[ServerUnneedGlobalIP] in client_machine
 
-    service signaling(cloud)[HTTP Tunnel]
+    service signaling(cloud)[SRV_US]
     service stun(cloud)[STUN]
 
     server_minecraft:R -- L:server_netty
@@ -52,7 +52,11 @@ architecture-beta
 
 - サーバとクライアントの`ServerUnneedGlobalIP` の通信を UDP hole punching で行うことで、グローバルIPアドレスが不要
 - 接続前に,サーバの情報と互いのアドレスをHTTPで交換する (シグナリング)
-  - サーバがHTTPを待ち受け,利用者が用意したCloudflare Tunnelやngrokなどのトンネルでhttpsとして公開する
+  - サーバが`127.0.0.1`でHTTPを待ち受け,外にはhttpsで公開する.公開する方法は`MODE`で選ぶ
+    - `SRV_US` (default) : サーバがSSHで[srv.us](https://srv.us)につなぎ,SSHのポート転送で公開する
+    - `HTTP` : 利用者が用意したCloudflare Tunnelやngrokなどのトンネルで公開する.図の`SRV_US`がそのトンネルに変わる
+  - `HTTP`は`SRV_US`の部分集合で,HTTPの待ち受けとクライアントの動作は同じ
+  - 接続した後の通信は,srv.usもトンネルも通らない
 - STUNサーバでクライアントのパブリックIPアドレスとポートを取得
   - 2つのSTUNで同じポートから行う
   - サーバは`SUG_PORT`のUDPのポートを使う
@@ -86,6 +90,13 @@ stateDiagram-v2
         CheckIP --> Success: IPチェック成功
     }
 
+    state Init {
+        [*] --> Listen: HTTPの待ち受け
+        Listen --> PrepareKey: SRV_USモード
+        Listen --> [*]: HTTPモード
+        PrepareKey --> [*]: srv.usへの接続を開始
+    }
+
     state Idle {
         [*] --> ResolveIP: 接続要求の受信 (クライアントごと)
         ResolveIP --> Connecting: IP解決成功
@@ -94,6 +105,24 @@ stateDiagram-v2
         ResolveIP --> [*]: IP解決失敗
         Connecting --> [*]: HELLOパケット確認失敗
     }
+```
+
+- HTTPの待ち受けか鍵の用意に失敗したら,エラーを表示してFailedCheckと同じく終わる.Minecraftは動き続ける
+
+SRV_USモードでは,Idleと並行してsrv.usとの接続を保つ.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Opening: 開始
+    Opening --> Published: アドレス取得
+    Opening --> Waiting: 失敗
+    Published --> Waiting: 切断
+    Waiting --> Opening: 1秒から30秒待つ
+    Opening --> Stopped: ホスト鍵の不一致
+    Opening --> [*]: 終了
+    Published --> [*]: 終了
+    Waiting --> [*]: 終了
+    Stopped --> [*]: 終了
 ```
 
 ### クライアント
@@ -159,7 +188,9 @@ flowchart TB
     - Idle中も`SERVERINFO_INTERVAL`ごとに,STUNで調べたアドレスとMOTDに更新する
       - 失敗したら警告を出し,次の回でやり直す
   - HTTPのステータスや制限は,シーケンスの節を参照
+  - SRV_USモードでは,続けて鍵を用意し,srv.usにつなぐ (下の「srv.usへの接続」)
 - 変数
+  - `MODE` : 公開する方法 (default: `SRV_US`)
   - `HTTP_PORT` : HTTPを待ち受けるTCPのポート (default: `8080`)
   - `SERVER_IP` : サーバのLANのIPアドレス (default: `""`)
   - `SERVERINFO_INTERVAL` : serverinfoを更新する間隔 (default: `10m`)
@@ -167,8 +198,50 @@ flowchart TB
 ```mermaid
 flowchart TB
     A((開始)) --> B[serverinfoを作る] --> C{HTTP_PORTで待ち受けられるか}
-    C -->|Yes| D[接続要求を待つ]
     C -->|No| E[エラー表示]
+    C -->|Yes| F{MODE}
+    F -->|HTTP| D[接続要求を待つ]
+    F -->|SRV_US| G{鍵を用意できるか}
+    G -->|No| E
+    G -->|Yes| H[srv.usへの接続を始める] --> D
+```
+
+#### srv.usへの接続
+
+- 鍵
+  - `KEY`があれば,そのファイルだけを使う
+  - `KEY`が空なら,`config/ServerUnneedGlobalIP/`の`GENERATE_KEY_TYPE`の鍵を使う.無ければ作る.使った鍵のパスを`KEY`に書く
+    - ファイル名は`ed25519`,`ecdsa` (256ビット),`rsa` (3072ビット).OpenSSHの形式で,秘密鍵の権限は0600 (Windowsを除く)
+    - 既にある鍵は上書きしない.アドレスを失うため
+  - 公開鍵は`<KEY>.pub`にある前提で読み,秘密鍵と合わなければエラーにする.無ければ秘密鍵から求める.自動で作る鍵には`.pub`も作る
+  - パスワード付きの鍵は使えない
+- 接続
+  - `srv.us`の22番ポートにSSHでつなぐ.ユーザー名は`GITHUBLAB_USER`で,空なら`nomatch`
+  - shellのチャネルを開き,すぐに1番ポートから`127.0.0.1:HTTP_PORT`への転送を要求する
+    - srv.usは,shellを開いてから1秒以内に要求が無いと切る
+  - アドレスは計算せず,shellの出力から取る.`https://<ラベル>.srv.us/`,`https://<ラベル>.gh.srv.us/`,`https://<ラベル>.gl.srv.us/`だけを受け取る
+    - コンソールには`gh`,`gl`,ハッシュの順に表示する
+  - 同じ鍵なら,ハッシュのアドレスは変わらない
+  - `GITHUBLAB_USER`が正しいかは確かめない.名前のアドレスが付かなければ,警告してハッシュのアドレスで続ける
+  - 転送で同時に受ける接続は64本まで
+- ホスト鍵
+  - 初めての接続で`config/ServerUnneedGlobalIP/known_hosts`に保存し,次からは同じ鍵だけを受け入れる
+  - 合わなければ,エラーを表示して再接続をやめる.HTTPの待ち受けと中継は続ける
+  - srv.usはホスト鍵の指紋を公開していないので,初めての接続では本物か確かめられない
+- 再接続
+  - 切れるか,つながらなければ,1秒から倍に増やして最大30秒待ち,つなぎ直す.30秒以上つながっていれば1秒に戻す
+  - 10秒ごとに応答を確かめ,最長20秒で無応答に気づく
+  - 最初の接続も同じで,Minecraftの起動は待たせない
+  - 切れても,接続中のプレイヤーには影響しない.つなぎ直すまで,一覧の表示と新しい参加はできない
+
+```mermaid
+flowchart TB
+    A((開始)) --> B[srv.usにSSHでつなぐ] --> C{ホスト鍵が保存したものと同じか}
+    C -->|No| D[エラーを表示してやめる]
+    C -->|Yes, 初めて| E[HTTP_PORTへの転送を要求] --> F{アドレスを受け取れたか}
+    F -->|Yes| G[アドレスを表示] --> H[切れるまで待つ] --> I[警告を表示]
+    F -->|No| I
+    I --> J[1秒から30秒待つ] --> B
 ```
 
 #### Idle
@@ -260,10 +333,15 @@ flowchart TB
 
 ## シーケンス
 
-- HTTPモード
-  - サーバは`127.0.0.1:HTTP_PORT`でHTTPを待ち受ける.利用者がCloudflare Tunnelやngrokなどのトンネルで,このアドレスをhttpsとして公開する
+- 公開
+  - サーバは`127.0.0.1:HTTP_PORT`でHTTPを待ち受ける
+  - SRV_USモード: サーバがsrv.usにつないで公開し,受け取ったアドレスをコンソールに出す
+  - HTTPモード: 利用者がCloudflare Tunnelやngrokなどのトンネルで,このアドレスをhttpsとして公開する
     - 起動時は,待ち受けているアドレスと,トンネルで公開したホスト名をプレイヤーに伝えるよう案内する文をコンソールに出す
-  - Playerが入れるサーバアドレスは,トンネルが公開するホスト名 (ポートは付けない)
+- 通信 (両方のモードで同じ)
+  - 図の`HTTP_Relay`は,SRV_USモードではsrv.us,HTTPモードでは利用者のトンネル
+  - Playerが入れるサーバアドレスは,公開したホスト名 (ポートは付けない)
+    - クライアントはホスト名を小文字にして使う
     - クライアントは`https://<ホスト名>/` (443番ポート) に問い合わせる.証明書は通常のhttpsと同じく検証する.リダイレクトはたどらない
     - `_minecraft._tcp`のSRVレコードは通常の接続だけに使い,HTTPの宛先には使わない
   - サーバ一覧では,ポートの無いホスト名 (IPアドレスを除く) だけ,通常の接続ができなかったときにHTTPを試す
@@ -281,7 +359,7 @@ flowchart TB
   - 本文はどれもUTF-8のJSON.エラーの本文は`{"error":"<理由>"}`
   - 応答のスレッドは32本.スレッドを待つ要求は32件までで,超えた接続はすぐ閉じる
   - 1件の要求がスレッドを使える時間は,要求を読み終えるまで5秒,`POST /connect`は読み終えてから`CHECK_TIMEOUT`+10秒.過ぎたら接続を閉じる (途中までのヘッダや,届かない本文でスレッドを占有させない)
-  - トンネルを通るので,送信元のIPは使えない.`POST /connect`は送信元を区別せず,続けて16件,その後は5秒に1件まで受け付ける
+  - srv.usかトンネルを通るので,送信元のIPは使えない.`POST /connect`は送信元を区別せず,続けて16件,その後は5秒に1件まで受け付ける
 
 | ステータス | 意味 |
 | --- | --- |
@@ -310,12 +388,18 @@ sequenceDiagram
     Server ->> STUN2: STUN要求
     STUN1 -->> Server: STUN応答
     STUN2 -->> Server: STUN応答
-    alt NATチェック成功
-        Server ->> ServerConsole: 待ち受けのアドレスとトンネルの案内を表示
-    else NATチェック失敗
-        Server ->> ServerConsole: エラー表示
+    opt NATチェック失敗
+        Server ->> ServerConsole: エラーを表示して終わる
     end
-    Server ->> HTTP_Relay: `127.0.0.1:HTTP_PORT`でHTTP待機
+    Server ->> Server: `127.0.0.1:HTTP_PORT`でHTTP待機
+    alt SRV_USモード
+        Server ->> HTTP_Relay: SSHでつなぎ,HTTP_PORTへの転送を要求
+        HTTP_Relay -->> Server: アドレス (`<ハッシュ>.srv.us`など)
+        Server ->> ServerConsole: サーバアドレスを表示
+    else HTTPモード
+        Server ->> ServerConsole: 待ち受けのアドレスとトンネルの案内を表示
+        Note over HTTP_Relay, ServerConsole: 利用者がトンネルで公開
+    end
 
     Note over Player, ServerConsole: サーバ一覧画面
     Player ->> Client: サーバ一覧表示
@@ -373,16 +457,23 @@ sequenceDiagram
   - LANに公開したシングルプレイは非対応
 - `server.properties`の`server-ip`を,未設定 (全アドレス) と`127.0.0.1`以外にしたサーバは非対応
 - ホスト名を知っている人には,serverinfoに入るもの (サーバのグローバルIPとポート,LANのIPとMinecraftのポート,MOTD,バージョン) が見える
-  - クライアントのアドレスは,サーバとトンネルの運営者に見える
-- HTTPモードのサーバには,サーバ一覧から参加する
+  - srv.usかトンネルの運営者にも見える
+  - クライアントのアドレスは,サーバと,srv.usかトンネルの運営者に見える
+- ホスト名を秘密にできるのは,SRV_USモードでは,自動で作った鍵を登録せず,`.pub`も渡していないときだけ
+  - ハッシュのホスト名は公開鍵から計算できる.GitHubやGitLabに登録した公開鍵は誰でも読める
+  - `<ユーザー名>.gh.srv.us`と`<ユーザー名>-1.gl.srv.us`は推測できる
+- 1つの鍵は1つのサーバだけで使う.同じ鍵の接続が2つあると,srv.usは要求をどちらかに無作為に送る
+- GitLabのユーザー名に`.`か`_`があると,名前のホスト名は使えない
+- サーバには,サーバ一覧から参加する
   - 一覧でsugのサーバと推定していないホストへの直接接続,`--quickPlayMultiplayer`,転送は,通常の接続になる
-  - トンネルが通常の接続 (25565番ポート) に応答しないと,一覧に出るまで5秒かかる
+  - srv.usは通常の接続 (25565番ポート) に応答しないので,一覧に出るまで5秒以上かかる.応答しないトンネルも同じ
+  - サーバがsrv.usにつながっていないと,通常の接続の時間切れ (30秒) の後に「接続できません」と出る
   - 通常のサーバに5秒以内に接続できないとき (止まっているときなど) は,ポートの無いホスト名なら,そのホストの443番ポートに`GET /serverinfo`を1回送る
   - ホストは動いていてMinecraftだけ止まっているサーバ (25565番がすぐ拒否され,443番が応答しない) では,バニラならすぐ出る「接続できません」が,`GET /serverinfo`の時間切れまで最大10秒遅れる.その間,一覧の問い合わせ用のスレッド (バニラは5本) を1本使うので,こうしたサーバが多いと他のサーバの表示も遅れる
-- HTTPモードのサーバは,トンネルを通る`POST /connect`を送信元で区別できない.第三者が送り続けると,制限によって他のプレイヤーも参加できなくなることがある
+- サーバは,srv.usかトンネルを通る`POST /connect`を送信元で区別できない.第三者が送り続けると,制限によって他のプレイヤーも参加できなくなることがある
 - WAN側に届いた新しいパケットを落とさないNAT (ファイアウォールの無いLinuxのルータなど) の後ろでは,参加できないことがある
   - 相手のHELLOパケットが自分のHELLOより先にNATに届くと,NATが自分に別のポートを割り当てるため
-  - サーバは応答を返すとすぐにHELLOを送るので,HELLOがトンネルを通る応答より先に届き,クライアント側のNATで起きる.応答が先に届けば起きない
+  - サーバは応答を返すとすぐにHELLOを送るので,HELLOがsrv.usかトンネルを通る応答より先に届き,クライアント側のNATで起きる.応答が先に届けば起きない
   - 対処: クライアント側のルータで,WAN側から届いた新しいパケットを落とすか拒否する設定にする
     - 外からルータへSSHやVPNで接続している場合は,必要なポートの許可を残す
 - CGNATなどで別の家庭とグローバルIPが同じになると,LANと誤判定して接続できない
