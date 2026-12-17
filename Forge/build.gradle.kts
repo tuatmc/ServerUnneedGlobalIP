@@ -28,7 +28,7 @@ fun Project.addRepositories() {
 }
 
 fun Project.addForge() {
-    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${forgeVersion()}")
+    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${extra["loader"]}")
     dependencies { "implementation"(forge) }
 }
 
@@ -100,12 +100,6 @@ fun ProcessResources.addMixinMinVersion() {
             check("\"minVersion\"" in it.readText()) { "Could not add minVersion to ${it.name}: $anchor not found" }
         }
     }
-}
-
-/** gradle/libs.versions.tomlの, このMinecraft用のForgeのバージョン. */
-fun Project.forgeVersion(): String {
-    val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
-    return catalog.findVersion("forge-mc${name.replace(".", "")}").get().requiredVersion
 }
 
 /** NeoForge用と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */

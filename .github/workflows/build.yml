@@ -89,6 +89,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jar-${{ matrix.runtime }}-${{ matrix.minecraft }}
-          path: ${{ matrix.runtime }}/${{ matrix.minecraft }}/build/libs/*-${{ needs.modules.outputs.version }}.jar
+          path: ${{ matrix.runtime }}/${{ matrix.minecraft }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 1
