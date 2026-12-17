@@ -28,7 +28,8 @@ fun Project.addRepositories() {
 }
 
 fun Project.addForge() {
-    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${extra["loader"]}")
+    val version = "${extra["minecraft"]}-${extra["loader"]}"
+    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$version")
     dependencies { "implementation"(forge) }
 }
 

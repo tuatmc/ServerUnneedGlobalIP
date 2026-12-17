@@ -1,9 +1,11 @@
 """各ローダーの, Minecraftに対応する最新のバージョン."""
 
 import re
+import sys
 from dataclasses import dataclass
 
 from download import download_json, maven_versions
+from mojang import release_dates
 from repository import parse
 
 FABRIC_META = "https://meta.fabricmc.net/v2/versions"
@@ -34,6 +36,32 @@ def find_loaders(minecraft):
 def missing_loaders(minecraft):
     """対応するバージョンが無いローダーの名前を返す."""
     return [loader.name for loader in find_loaders(minecraft) if loader.version is None]
+
+
+def check_supported(minecraft):
+    """Minecraftの正式リリースで, 全てのローダーが対応していなければ止める."""
+    if minecraft not in release_dates():
+        sys.exit(f"{minecraft}はMinecraftの正式リリースではない")
+    if missing := missing_loaders(minecraft):
+        sys.exit(f"{minecraft}に対応するバージョンが無い: {', '.join(missing)}")
+
+
+def build_versions(minecraft):
+    """ビルドに使うバージョンを, libs.versions.tomlで使う名前と一緒に返す."""
+    versions = {loader.name: loader.version for loader in find_loaders(minecraft)}
+    return {
+        "fabric-api": versions["Fabric API"],
+        "fabric-loader": versions["Fabric Loader"],
+        "forge": versions["Forge"],
+        "minecraft": minecraft,
+        "neoforge": versions["NeoForge"],
+    }
+
+
+def loader_table(minecraft):
+    """ローダーのバージョンをMarkdownの表にする."""
+    rows = [f"| {loader.name} | {loader.version} | {loader.status} |" for loader in find_loaders(minecraft)]
+    return "\n".join(["| ローダー | バージョン | 状態 |", "| --- | --- | --- |", *rows])
 
 
 def _fabric_loader(minecraft):

@@ -10,11 +10,15 @@ runs:
     - id: key
       run: |
         version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" gradle/libs.versions.toml; }
-        echo "key=forge-$MINECRAFT-$(version "forge-mc${MINECRAFT//./}")-$(version forge-gradle)" >> "$GITHUB_OUTPUT"
+        forge=$(version "forge-mc${MINECRAFT//./}")
+        {
+          echo "key=forge-$MINECRAFT-$forge-$(version forge-gradle)"
+          echo "previous=forge-$MINECRAFT-${forge%%.*}."
+        } >> "$GITHUB_OUTPUT"
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
-    # Forgeのバージョンが上がったときは, 前のバージョンの逆コンパイルの結果を使い回す
+    # Forgeのバージョンが上がったときは, 前のバージョンの逆コンパイルの結果を使い回す. majorが違うものは別のMinecraft用
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -22,7 +26,7 @@ runs:
           ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
           !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
         key: ${{ steps.key.outputs.key }}
-        restore-keys: forge-${{ inputs.minecraft }}-
+        restore-keys: ${{ steps.key.outputs.previous }}
     - if: steps.cache.outputs.cache-hit != 'true'
       name: Drop the results for the previous Forge version and prepare this one
       run: |
