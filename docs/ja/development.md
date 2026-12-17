@@ -114,7 +114,12 @@ mise run test
 
 - Minecraftの準備 (逆コンパイルなど) の結果をキャッシュする.全てのビルドは,無ければ20分から35分,あれば約4分かかる
   - `dev`へのPRは読むだけで,保存しない.1つ約4GBあり,リポジトリの上限の10GBから`main`のものが追い出されるため
-- Release にビルド済みのjarをアップロードする
+- Release (`.github/workflows/release.yml`)
+  - `main`にマージすると全てをビルドする.`gradle.properties`の`version`のReleaseが無ければ,タグ`v<version>`とReleaseを作り,jarを載せて公開する
+  - リポジトリの変数`RELEASE_ENABLED`が`true`のときだけ公開する.それ以外はビルドだけを行う
+  - 版を上げるときは,`dev`から`main`へのPRを出す前に`version`を変える.公開済みの版のままなら,PRに警告が出て,マージしても公開しない
+  - 失敗したときや,変数を設定した後に公開するときは,Actionsの画面でReleaseを選び,`main`で`Run workflow`を押す.残った下書きは続きから使う
+  - 同じ版のタグが別のコミットにあると失敗する.タグを消すか,版を上げる
 - Modのランタイムの新しいバージョンがでたらrenovateでPRを作る
   - 毎週月曜に,ランタイムごとに1本,`dev`に出る.ビルドの版だけを上げ,マージは手で行う
   - ビルドが通らなければそのPRのブランチで直す.手でコミットした後は,RenovateはそのPRを更新しない

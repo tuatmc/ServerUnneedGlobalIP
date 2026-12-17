@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: grep '^version=' gradle.properties >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-java
+      - uses: ./.github/actions/prepare-minecraft
+      # 整形と検査はmainへのPRで済んでいる
+      - run: ./gradlew assemble test
+      - name: Collect the jar of every module
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release-jars
+          for module in */*/build.gradle.kts; do
+            cp "$(dirname "$module")"/build/libs/*-"$VERSION".jar release-jars/
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-jars
+          path: release-jars/
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-jars
+          path: release-jars
+      - name: Publish the release of this version
+        env:
+          NOTES: |
+            Choose the jar for your mod loader and Minecraft version, and put it in the `mods` folder of the server and the client. The Fabric version needs Fabric API.
+
+            [Details (Japanese)](https://github.com/${{ env.GH_REPO }}/blob/${{ env.TAG }}/docs/ja/usage.md)
+        run: |
+          state=$(gh release list --limit 1000 --json tagName,isDraft --jq '
+            [.[] | select(.tagName == env.TAG) | .isDraft]
+            | if length == 0 then "none" elif all then "draft" else "published" end')
+          if [ "$state" = published ]; then
+            echo "::notice::$TAG is already released. Change the version to release again."
+            exit
+          fi
+
+          other=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '
+            .[] | select(.ref == "refs/tags/" + env.TAG and .object.sha != env.GITHUB_SHA) | .object.sha')
+          if [ -n "$other" ]; then
+            echo "::error::Tag $TAG already points to $other. Delete the tag or change the version."
+            exit 1
+          fi
+
+          if [ "$state" = none ]; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --generate-notes --notes "$NOTES"
+          fi
+          gh release upload "$TAG" --clobber release-jars/*.jar
+          gh release edit "$TAG" --target "$GITHUB_SHA" --draft=false
