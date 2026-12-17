@@ -24,26 +24,25 @@ jobs:
     outputs:
       state: ${{ steps.detect.outputs.state }}
       series: ${{ steps.detect.outputs.series }}
-      version: ${{ steps.detect.outputs.version }}
       missing: ${{ steps.detect.outputs.missing }}
-      proposed: ${{ steps.proposal.outputs.proposed }}
+      versions: ${{ steps.detect.outputs.versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
           persist-credentials: false
       - id: detect
-        run: ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
-      - id: proposal
-        if: steps.detect.outputs.state == 'ready' || steps.detect.outputs.state == 'overdue'
-        run: ./scripts/minecraft/find-proposal.sh "$SERIES" | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/minecraft/list-proposals.sh | xargs -d '\n' ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
-          SERIES: ${{ steps.detect.outputs.series }}
 
   propose:
     needs: detect
-    if: needs.detect.outputs.state == 'ready' && needs.detect.outputs.proposed == 'false'
+    if: needs.detect.outputs.versions != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -60,11 +59,11 @@ jobs:
           ./scripts/minecraft/propose.sh "$VERSION"
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.detect.outputs.version }}
+          VERSION: ${{ matrix.version }}
 
   report-delay:
     needs: detect
-    if: needs.detect.outputs.state == 'overdue' && needs.detect.outputs.proposed == 'false'
+    if: needs.detect.outputs.state == 'overdue'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
