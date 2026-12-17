@@ -74,6 +74,7 @@ public final class SugServerLifecycle {
                 gameDirectory,
                 port,
                 new ServerListStatus(minecraft, console)::read,
+                AllowedConnectionIds.of(minecraft),
                 console);
     }
 

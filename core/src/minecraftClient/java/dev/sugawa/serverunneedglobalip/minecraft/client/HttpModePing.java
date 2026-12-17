@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
+import dev.sugawa.serverunneedglobalip.core.client.TargetServer;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import java.time.Duration;
@@ -38,21 +39,22 @@ final class HttpModePing {
     }
 
     /** 通常のサーバならバニラに任せ, HTTPモードのサーバなら取得した情報を表示する. */
-    static void ping(ServerData data, String host, Runnable onPongResponse, NormalPing normalPing)
+    static void ping(
+            ServerData data, TargetServer server, Runnable onPongResponse, NormalPing normalPing)
             throws UnknownHostException {
         CompletableFuture<Void> normal = startNormal(normalPing);
         if (connectsNormally(normal)) {
-            HttpModeServers.forget(host);
+            HttpModeServers.forgetHost(server.host());
             return;
         }
-        Optional<ListedServer> listed = tryHttp(host);
+        Optional<ListedServer> listed = tryHttp(server);
         if (listed.isEmpty()) {
-            HttpModeServers.forget(host);
+            HttpModeServers.forget(server);
             awaitNormal(normal);
             return;
         }
-        HttpModeServers.remember(host);
-        SugServerPing.show(data, host, listed.get(), normalPing);
+        HttpModeServers.remember(server);
+        SugServerPing.show(data, server.host(), listed.get(), normalPing);
         onPongResponse.run();
     }
 
@@ -88,11 +90,11 @@ final class HttpModePing {
     }
 
     /** HTTPモードのサーバとして問い合わせる. 違えば空. */
-    private static Optional<ListedServer> tryHttp(String host) {
+    private static Optional<ListedServer> tryHttp(TargetServer server) {
         try {
-            return Optional.of(SugClientHolder.get().list(host));
+            return Optional.of(SugClientHolder.get().list(server));
         } catch (SugException | IOException | RuntimeException e) {
-            LOGGER.debug("{} did not respond as an HTTP mode server: {}", host, e.toString());
+            LOGGER.debug("{} did not respond as an HTTP mode server: {}", server, e.toString());
             return Optional.empty();
         }
     }

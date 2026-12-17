@@ -1,33 +1,33 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client;
 
-import java.util.Locale;
+import dev.sugawa.serverunneedglobalip.core.client.TargetServer;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** サーバ一覧でHTTPモードのサーバと分かったホスト. 参加するときは, 通常の接続を試さずにこのModで接続する. */
 public final class HttpModeServers {
-    /** 最後の問い合わせでHTTPモードのサーバだったホスト. */
-    private static final Set<String> HOSTS = ConcurrentHashMap.newKeySet();
+    /** 最後の問い合わせにHTTPで答えたサーバ. 同じホストのIDが違う項目の結果と混ざらないように, IDも含めて覚える. */
+    private static final Set<TargetServer> SERVERS = ConcurrentHashMap.newKeySet();
 
     private HttpModeServers() {}
 
-    /** HTTPモードのサーバと分かっているか. */
+    /** HTTPモードのサーバと分かっているか. どれかのIDで分かっていればよい. */
     public static boolean contains(String host) {
-        return HOSTS.contains(normalize(host));
+        return SERVERS.stream().anyMatch(server -> server.host().equalsIgnoreCase(host));
     }
 
     /** HTTPモードのサーバとして覚える. */
-    static void remember(String host) {
-        HOSTS.add(normalize(host));
+    static void remember(TargetServer server) {
+        SERVERS.add(server);
     }
 
-    /** 通常のサーバか, 問い合わせに答えなかったので忘れる. */
-    static void forget(String host) {
-        HOSTS.remove(normalize(host));
+    /** 問い合わせに答えなかったので忘れる. */
+    static void forget(TargetServer server) {
+        SERVERS.remove(server);
     }
 
-    /** ホスト名は大文字小文字を区別しない. */
-    private static String normalize(String host) {
-        return host.toLowerCase(Locale.ROOT);
+    /** 通常のサーバだったので, どのIDのものも忘れる. */
+    static void forgetHost(String host) {
+        SERVERS.removeIf(server -> server.host().equalsIgnoreCase(host));
     }
 }

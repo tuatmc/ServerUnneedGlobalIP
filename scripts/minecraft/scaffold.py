@@ -31,7 +31,8 @@ def add_module(runtime, module, minecraft, loader):
 def add_series(module):
     """全てのランタイムで共有するものを, 一つ前の系列からコピーする."""
     previous = max((other for other in modules() if parse(other) < parse(module)), key=parse)
-    copy_directory(f"core/src/minecraftClient-{previous}", f"core/src/minecraftClient-{module}")
+    for shared in ("minecraft", "minecraftClient"):
+        copy_directory(f"core/src/{shared}-{previous}", f"core/src/{shared}-{module}")
     row = rf"| {module} |{' 未対応 |' * len(RUNTIMES)}\1"
     substitute(USAGE, rf"^\| {re.escape(previous)} \| .+ \|( \d+ \|)$", rf"{row}\n\g<0>")
 
