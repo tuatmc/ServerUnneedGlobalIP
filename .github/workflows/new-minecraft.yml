@@ -8,7 +8,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: new-minecraft
+  group: test-155
 
 defaults:
   run:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: test/issue-155-base
           persist-credentials: false
       - id: detect
         run: ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: test/issue-155-base
       - id: propose
         run: |
           git config user.name "github-actions[bot]"
@@ -63,12 +63,10 @@ jobs:
   # GITHUB_TOKENで出したPRのCIは承認を待つので, 同じ確認をここで行う
   check:
     needs: propose
-    uses: ./.github/workflows/ci.yml
-    with:
-      ref: ${{ needs.propose.outputs.commit }}
-      module: ${{ needs.propose.outputs.module }}
-    permissions:
-      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    steps:
+      - run: "true"
 
   merge:
     needs: [detect, propose, check]
@@ -83,24 +81,25 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUNTIME: ${{ needs.detect.outputs.runtime }}
       VERSION: ${{ needs.detect.outputs.version }}
-      BRANCH: minecraft/${{ needs.detect.outputs.runtime }}/${{ needs.detect.outputs.version }}
+      BRANCH: test155c/${{ needs.detect.outputs.runtime }}/${{ needs.detect.outputs.version }}
       PULL_REQUEST: ${{ needs.propose.outputs.pull-request }}
     steps:
       # PRをマージすると, 宛先がmainに変わっていればmainに入る. 宛先を指定できるAPIで, 確かめたコミットをdevに入れる
       - name: Merge the checked commit into dev
         run: |
           current=$(gh pr view "$PULL_REQUEST" --json baseRefName,headRefOid,state --jq '"\(.baseRefName) \(.headRefOid) \(.state)"')
-          if [[ $current != "dev $COMMIT "@(OPEN|MERGED) ]]; then
+          if [[ $current != "test/issue-155-base $COMMIT "@(OPEN|MERGED) ]]; then
             echo "::error::The pull request is not the one that was checked: $current"
             exit 1
           fi
-          gh api --silent "repos/$GH_REPO/merges" -f base=dev -f head="$COMMIT" \
+          gh api --silent "repos/$GH_REPO/merges" -f base=test/issue-155-base -f head="$COMMIT" \
             -f commit_message="Merge pull request #${PULL_REQUEST##*/} from $BRANCH"
         env:
           COMMIT: ${{ needs.propose.outputs.commit }}
       - name: Create an issue to verify it in the game
         run: |
-          gh issue create --title "${RUNTIME}の${VERSION}を実機で確かめる" --body "$PULL_REQUEST を自動でマージした. \`dev\`を\`main\`にマージする前に, [手順]($GUIDE)のとおりに確かめる."
+          [ "$GITHUB_RUN_ATTEMPT" != 1 ]
+          gh issue create --title "[確認用] ${RUNTIME}の${VERSION}を実機で確かめる" --body "$PULL_REQUEST を自動でマージした. \`dev\`を\`main\`にマージする前に, [手順]($GUIDE)のとおりに確かめる."
         env:
           GUIDE: ${{ github.server_url }}/${{ github.repository }}/blob/dev/docs/ja/development.md#新しいminecraftのバージョンの追加
       # GitHubがPRをマージ済みにする前に消すと, 閉じただけの扱いになる
@@ -120,6 +119,6 @@ jobs:
     permissions:
       actions: write
     steps:
-      - run: gh workflow run new-minecraft.yml --repo "$GITHUB_REPOSITORY"
+      - run: gh workflow run new-minecraft.yml --ref test/issue-155-base --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}

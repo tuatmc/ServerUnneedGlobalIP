@@ -4,23 +4,19 @@ fabric-api-mc1211 = "0.116.19+1.21.1"
 fabric-api-mc2612 = "0.155.5+26.1.2"
 fabric-api-mc262 = "0.161.2+26.2"
 fabric-api-mc263 = "0.169.4+26.3"
-fabric-api-mc264 = "0.169.4+26.4"
 fabric-loader-mc1211 = "0.20.1"
 fabric-loader-mc2612 = "0.20.1"
 fabric-loader-mc262 = "0.20.1"
 fabric-loader-mc263 = "0.20.1"
-fabric-loader-mc264 = "0.20.1"
 fabric-loom = "1.20.2"
 fabric-min-mc1211 = "0.15.11"
 fabric-min-mc2612 = "0.18.4"
 fabric-min-mc262 = "0.18.4"
 fabric-min-mc263 = "0.19.3"
-fabric-min-mc264 = "0.20.0"
 fabric-minecraft-mc1211 = "1.21.1"
 fabric-minecraft-mc2612 = "26.1.2"
 fabric-minecraft-mc262 = "26.2"
 fabric-minecraft-mc263 = "26.3"
-fabric-minecraft-mc264 = "26.4"
 forge-gradle = "7.0.42"
 forge-mc1211 = "52.1.21"
 forge-mc2612 = "64.1.7"
@@ -61,17 +57,14 @@ fabric-api-mc1211 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref
 fabric-api-mc2612 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc2612" }
 fabric-api-mc262 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc262" }
 fabric-api-mc263 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc263" }
-fabric-api-mc264 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc264" }
 fabric-loader-mc1211 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc1211" }
 fabric-loader-mc2612 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc2612" }
 fabric-loader-mc262 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc262" }
 fabric-loader-mc263 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc263" }
-fabric-loader-mc264 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc264" }
 fabric-minecraft-mc1211 = { module = "com.mojang:minecraft", version.ref = "fabric-minecraft-mc1211" }
 fabric-minecraft-mc2612 = { module = "com.mojang:minecraft", version.ref = "fabric-minecraft-mc2612" }
 fabric-minecraft-mc262 = { module = "com.mojang:minecraft", version.ref = "fabric-minecraft-mc262" }
 fabric-minecraft-mc263 = { module = "com.mojang:minecraft", version.ref = "fabric-minecraft-mc263" }
-fabric-minecraft-mc264 = { module = "com.mojang:minecraft", version.ref = "fabric-minecraft-mc264" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

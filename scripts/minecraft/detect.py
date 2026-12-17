@@ -46,7 +46,7 @@ def find_proposals():
     command = "gh pr list --state all --limit 1000 --json headRefName,isCrossRepository,state"
     listed = subprocess.run(command.split(), check=True, stdout=subprocess.PIPE).stdout
     branches = [(pr["headRefName"].split("/"), pr["state"]) for pr in json.loads(listed) if not pr["isCrossRepository"]]
-    return [(*name[1:], state) for name, state in branches if name[0] == "minecraft" and len(name) == 3]
+    return [(*name[1:], state) for name, state in branches if name[0] == "test155c" and len(name) == 3]
 
 
 def find_updates(runtime):

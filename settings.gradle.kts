@@ -9,7 +9,6 @@ pluginManagement {
 rootProject.name = "ServerUnneedGlobalIP"
 
 include(":core")
-include(":Fabric:26.4")
 include(":Fabric:26.3")
 include(":Fabric:26.2")
 include(":Fabric:26.1.2")

@@ -5,8 +5,8 @@ set -euo pipefail
 
 runtime=$1
 version=$2
-branch=minecraft/$runtime/$version
-title="${runtime}の${version}に対応する"
+branch=test155c/$runtime/$version
+title="[確認用] ${runtime}の${version}に対応する"
 repository=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
 
 cd "$(dirname "$0")/../.."
@@ -19,7 +19,7 @@ updated=$(./scripts/minecraft/update.py "$runtime" "$version")
 } >&2
 
 # ブランチだけが残ると, 次の実行でpushできない
-url=$(gh pr create --draft --base dev --head "$branch" --title "$title" --body "${updated#*$'\n'}
+url=$(gh pr create --draft --base test/issue-155-base --head "$branch" --title "$title" --body "${updated#*$'\n'}
 
 [CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`dev\`にマージし, 実機で確かめるためのIssueを作る.
 
