@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 
 class ServerListingTest {
     private static final InetSocketAddress GLOBAL = new InetSocketAddress("203.0.113.1", 1);
+    private static final TargetServer SERVER = new TargetServer("a", Optional.empty());
+    private static final TargetServer WITH_ID = new TargetServer("a", Optional.of("id"));
     private static final ServerInfo INFO =
             new ServerInfo(new ServerAddresses(GLOBAL, GLOBAL), Optional.empty());
 
@@ -41,13 +43,13 @@ class ServerListingTest {
                 () -> {
                     throw natFailure;
                 };
-        assertSame(infoFailure, failureOf("a", failingFetch, failingCheck));
+        assertSame(infoFailure, failureOf(SERVER, failingFetch, failingCheck));
         now.addAndGet(ServerListing.REUSE.toNanos() - 1);
-        assertSame(infoFailure, failureOf("a", failingFetch, failingCheck));
+        assertSame(infoFailure, failureOf(SERVER, failingFetch, failingCheck));
         assertEquals(1, fetches.get());
 
         now.incrementAndGet();
-        ListedServer listed = listing.list("a", () -> INFO, failingCheck);
+        ListedServer listed = listing.list(SERVER, () -> INFO, failingCheck);
         assertEquals(new ListedServer(INFO, Optional.of(natFailure)), listed);
     }
 
@@ -70,9 +72,9 @@ class ServerListingTest {
                 new FutureTask<>(() ->
                         assertThrows(
                                 InterruptedIOException.class,
-                                () -> listing.list("a", fetch, check)));
+                                () -> listing.list(SERVER, fetch, check)));
         FutureTask<ListedServer> remaining =
-                new FutureTask<>(() -> listing.list("a", fetch, check));
+                new FutureTask<>(() -> listing.list(SERVER, fetch, check));
         Thread interruptedThread = Thread.ofPlatform().daemon().start(interrupted);
         Thread.ofPlatform().daemon().start(remaining);
         interruptedThread.interrupt();
@@ -82,7 +84,7 @@ class ServerListingTest {
         assertSame(
                 failure,
                 failureOf(
-                        "b",
+                        WITH_ID,
                         () -> {
                             throw failure;
                         },
@@ -104,19 +106,19 @@ class ServerListingTest {
                 SignalingException.class,
                 () ->
                         listing.list(
-                                "a",
+                                SERVER,
                                 () -> {
                                     throw new SignalingException("test");
                                 },
                                 check));
         assertEquals(0, checks.get());
         assertEquals(
-                new ListedServer(INFO, Optional.empty()), listing.list("b", () -> INFO, check));
+                new ListedServer(INFO, Optional.empty()), listing.list(WITH_ID, () -> INFO, check));
         assertEquals(1, checks.get());
     }
 
     private Exception failureOf(
-            String server, Callable<ServerInfo> fetch, Callable<InetSocketAddress> check) {
+            TargetServer server, Callable<ServerInfo> fetch, Callable<InetSocketAddress> check) {
         return assertThrows(SignalingException.class, () -> listing.list(server, fetch, check));
     }
 }

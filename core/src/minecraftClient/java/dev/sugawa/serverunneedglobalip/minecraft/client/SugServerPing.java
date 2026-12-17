@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
+import dev.sugawa.serverunneedglobalip.core.client.TargetServer;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,13 +25,13 @@ public final class SugServerPing {
      */
     public static boolean pingIfSug(ServerData data, Runnable onPongResponse, NormalPing normalPing)
             throws UnknownHostException {
-        String host = ServerAddress.parseString(data.ip).getHost();
+        TargetServer server = AddressProperties.targetOf(ServerAddress.parseString(data.ip));
         if (HttpModePing.isNormalPing()
                 || StatusReplay.isReplaying()
                 || !SugClient.mayBeHttpServer(AddressProperties.removeFrom(data.ip))) {
             return false;
         }
-        HttpModePing.ping(data, host, onPongResponse, normalPing);
+        HttpModePing.ping(data, server, onPongResponse, normalPing);
         return true;
     }
 

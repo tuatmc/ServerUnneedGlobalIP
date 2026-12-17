@@ -1,6 +1,8 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
+import dev.sugawa.serverunneedglobalip.core.signaling.ConnectionIdFilter;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.Closeable;
@@ -34,6 +36,9 @@ public final class HttpServerSignaling implements Closeable {
     /** serverinfoの応答. */
     private final ServerInfoHandler serverInfo;
 
+    /** 接続のIDの確認. */
+    private final ConnectionIdGate gate;
+
     /** 待ち受け. 始める前と閉じた後はnull. */
     private HttpServer server;
 
@@ -48,11 +53,15 @@ public final class HttpServerSignaling implements Closeable {
 
     /** responseTimeoutはサーバのSTUNの制限時間より長くする. statusはserverinfoを返すたびに, 応答のスレッドで呼ぶ. */
     public HttpServerSignaling(
-            int port, Duration responseTimeout, Supplier<Optional<String>> status) {
+            int port,
+            Duration responseTimeout,
+            Supplier<Optional<String>> status,
+            ConnectionIdFilter connectionIds) {
         this(
                 port,
                 responseTimeout,
                 status,
+                connectionIds,
                 RequestRateLimit.standard(),
                 new HandlerThreads(HANDLER_THREADS, QUEUED_REQUESTS, READ_LIMIT));
     }
@@ -61,11 +70,13 @@ public final class HttpServerSignaling implements Closeable {
             int port,
             Duration responseTimeout,
             Supplier<Optional<String>> status,
+            ConnectionIdFilter connectionIds,
             RequestRateLimit rateLimit,
             HandlerThreads handlers) {
         this.address = new InetSocketAddress("127.0.0.1", port);
         this.responseTimeout = responseTimeout;
         this.serverInfo = new ServerInfoHandler(status);
+        this.gate = new ConnectionIdGate(connectionIds);
         this.rateLimit = rateLimit;
         this.handlers = handlers;
     }
@@ -80,8 +91,8 @@ public final class HttpServerSignaling implements Closeable {
         serverInfo.update(addresses);
         connect = new ConnectHandler(onRequest, rateLimit, responseTimeout);
         server = bind();
-        server.createContext(ServerInfoHandler.PATH, serverInfo);
-        server.createContext(ConnectHandler.PATH, connect);
+        handle(ServerInfoHandler.PATH, serverInfo);
+        handle(ConnectHandler.PATH, connect);
         server.setExecutor(handlers);
         server.start();
     }
@@ -107,6 +118,11 @@ public final class HttpServerSignaling implements Closeable {
         connect.failAll();
         server.stop(0);
         server = null;
+    }
+
+    /** 接続のIDを確かめてから処理させる. */
+    private void handle(String path, HttpHandler handler) {
+        server.createContext(path, handler).getFilters().add(gate);
     }
 
     /** 待ち受けを用意する. 失敗したら応答のスレッドも止める. */

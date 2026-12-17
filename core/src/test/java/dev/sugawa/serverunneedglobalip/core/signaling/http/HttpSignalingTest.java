@@ -1,9 +1,11 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.sugawa.serverunneedglobalip.core.signaling.ConnectionIdFilter;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
@@ -42,6 +44,7 @@ class HttpSignalingTest {
 
     private final AtomicLong now = new AtomicLong();
     private volatile Optional<String> status = Optional.empty();
+    private volatile ConnectionIdFilter connectionIds = id -> true;
     private HttpServerSignaling server = newServer(Duration.ofSeconds(5));
     private final HttpClient http = HttpClient.newHttpClient();
     private final BlockingQueue<Consumer<HttpConnectRequest>> behaviors =
@@ -119,6 +122,43 @@ class HttpSignalingTest {
     }
 
     @Test
+    void answersOnlyAllowedConnectionIds() throws Exception {
+        Optional<String> allowed = Optional.of("a b&_id=%41あ");
+        connectionIds = allowed::equals;
+        start();
+        for (Optional<String> id : List.of(Optional.<String>empty(), Optional.of("A b"))) {
+            client = clientWith(id);
+            assertThrows(ServerInfoNotFoundException.class, client::fetchServerInfo);
+            assertThrows(SignalingException.class, () -> client.request(CLIENT, TIMEOUT));
+            assertThrows(SignalingException.class, () -> client.request(CLIENT, TIMEOUT));
+        }
+        String blocked = send(HttpRequest.newBuilder(uri("/serverinfo?_id=x")).GET()).body();
+        connectionIds = id -> true;
+        assertEquals(blocked, send(HttpRequest.newBuilder(uri("/serverinfo/x")).GET()).body());
+
+        connectionIds = allowed::equals;
+        client = clientWith(allowed);
+        assertEquals(ADDRESSES, client.fetchServerInfo().addresses());
+        behaviors.add(request -> respondLater(request, new LinkedBlockingQueue<>()));
+        assertEquals(SERVER, client.request(CLIENT, TIMEOUT));
+    }
+
+    @Test
+    void readsLastConnectionIdAmongOtherParameters() {
+        assertEquals(Optional.empty(), ConnectionIdQuery.read(uriWith("a=_id&_id_=b")));
+        assertEquals(Optional.of("b=c"), ConnectionIdQuery.read(uriWith("_id=a&_id=b=c&x=1")));
+        assertEquals(Optional.of(""), ConnectionIdQuery.read(uriWith("_id")));
+    }
+
+    @Test
+    void doesNotShowConnectionIdWhenUrlIsInvalid() {
+        URI unusable = URI.create("https://example.1a/");
+        client = new HttpClientSignaling(http, unusable, Optional.of("secret"));
+        Exception failure = assertThrows(IllegalArgumentException.class, client::fetchServerInfo);
+        assertFalse(failure.toString().contains("secret"));
+    }
+
+    @Test
     void clientRejectsServersOtherThanHttpMode() throws Exception {
         HttpServer other = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         byte[] page = new byte[HttpTransport.MAX_BODY_BYTES + 1];
@@ -131,7 +171,7 @@ class HttpSignalingTest {
                 });
         other.start();
         try {
-            client = new HttpClientSignaling(http, baseUri(other.getAddress()));
+            client = new HttpClientSignaling(http, baseUri(other.getAddress()), Optional.empty());
             assertThrows(SignalingException.class, client::fetchServerInfo);
             other.removeContext("/serverinfo");
             assertThrows(ServerInfoNotFoundException.class, client::fetchServerInfo);
@@ -146,13 +186,18 @@ class HttpSignalingTest {
                 0,
                 TIMEOUT,
                 () -> status,
+                id -> connectionIds.accepts(id),
                 new RequestRateLimit(2, Duration.ofSeconds(5), now::get),
                 new HandlerThreads(1, 4, handlerLimit));
     }
 
     private void start() throws SignalingException {
         server.start(ADDRESSES, request -> behaviors.remove().accept(request));
-        client = new HttpClientSignaling(http, baseUri(server.address()));
+        client = clientWith(Optional.empty());
+    }
+
+    private HttpClientSignaling clientWith(Optional<String> connectionId) {
+        return new HttpClientSignaling(http, baseUri(server.address()), connectionId);
     }
 
     /** 要求を読み終えた後の待ちは, 読み込みの時間の上限より長くてよい. */
@@ -192,6 +237,10 @@ class HttpSignalingTest {
 
     private URI uri(String path) {
         return baseUri(server.address()).resolve(path.substring(1));
+    }
+
+    private static URI uriWith(String query) {
+        return URI.create("/serverinfo?" + query);
     }
 
     private static URI baseUri(InetSocketAddress address) {

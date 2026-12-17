@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
+import dev.sugawa.serverunneedglobalip.core.client.TargetServer;
 import dev.sugawa.serverunneedglobalip.core.client.TestSugClients;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
@@ -40,7 +41,8 @@ import org.junit.jupiter.api.condition.OS;
 
 /** 偽のSTUNで, サーバとクライアントを通して確かめる. */
 class HttpModeTest {
-    private static final String HOST = "example.trycloudflare.com";
+    private static final TargetServer TARGET =
+            new TargetServer("example.trycloudflare.com", Optional.empty());
     private static final byte[] MESSAGE = "Server closed".repeat(1000).getBytes();
 
     /** 待ち受けていないポート. */
@@ -89,10 +91,10 @@ class HttpModeTest {
                                 new ServerInfo(
                                         new ServerAddresses(nat.serverGlobal(), lan), status(1)),
                                 Optional.empty()),
-                        client.list(HOST));
+                        client.list(TARGET));
                 List<Thread> notified = new ArrayList<>();
                 InetSocketAddress destination =
-                        client.connect(HOST, () -> notified.add(Thread.currentThread()));
+                        client.connect(TARGET, () -> notified.add(Thread.currentThread()));
                 assertEquals(List.of(Thread.currentThread()), notified);
                 relayUntilClosed(server, destination, nat.clientGlobal().getAddress());
             }
@@ -114,7 +116,7 @@ class HttpModeTest {
                         };
                 assertEquals(
                         new InetSocketAddress("192.168.1.10", minecraft.getLocalPort()),
-                        client.connect(HOST, failingCallback));
+                        client.connect(TARGET, failingCallback));
             }
         }
     }
@@ -129,7 +131,7 @@ class HttpModeTest {
             try (SugClient client = client()) {
                 assertEquals(
                         new InetSocketAddress("192.168.1.10", minecraft.getLocalPort()),
-                        client.connect(HOST, () -> {}));
+                        client.connect(TARGET, () -> {}));
             }
             assertThreadsEnd("sug-request");
             assertEquals(List.of(), List.copyOf(listener.failedClients));
@@ -143,7 +145,8 @@ class HttpModeTest {
         try (SugServer server = server();
                 HttpClient http = HttpClient.newHttpClient()) {
             server.start();
-            HttpClientSignaling signaling = new HttpClientSignaling(http, tunnel());
+            HttpClientSignaling signaling =
+                    new HttpClientSignaling(http, tunnel(), Optional.empty());
             assertEquals(status(1), signaling.fetchServerInfo().status());
             assertEquals(status(2), signaling.fetchServerInfo().status());
 
@@ -171,8 +174,8 @@ class HttpModeTest {
             try (SugClient client = client()) {
                 assertThrows(
                         StunConnectionFaildException.class,
-                        () -> client.connect(HOST, Assertions::fail));
-                ListedServer listed = client.list(HOST);
+                        () -> client.connect(TARGET, Assertions::fail));
+                ListedServer listed = client.list(TARGET);
                 assertEquals(status(1), listed.info().status());
                 assertInstanceOf(StunConnectionFaildException.class, listed.natFailure().get());
             }
@@ -227,6 +230,7 @@ class HttpModeTest {
                 null,
                 minecraft.getLocalPort(),
                 () -> status(statusReads.incrementAndGet()),
+                connectionId -> true,
                 listener,
                 client -> true);
     }

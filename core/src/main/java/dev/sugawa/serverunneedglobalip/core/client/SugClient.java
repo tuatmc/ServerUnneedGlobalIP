@@ -61,9 +61,8 @@ public final class SugClient implements Closeable {
      *
      * <p>呼び出したスレッドをinterruptすると中断できる. 始めた問い合わせは, 同じ結果を待つ他の呼び出しのために, それぞれの制限時間まで続ける.
      */
-    public ListedServer list(String host) throws SugException, IOException {
-        return listing.list(
-                HttpServerAddress.host(host), () -> fetchServerInfo(host), this::checkNat);
+    public ListedServer list(TargetServer server) throws SugException, IOException {
+        return listing.list(server, () -> fetchServerInfo(server), this::checkNat);
     }
 
     /**
@@ -73,9 +72,9 @@ public final class SugClient implements Closeable {
      *
      * @param onNatChecked NATチェックに成功した直後に, 呼び出したスレッドで1回だけ呼ぶ. 失敗したら呼ばない. 非検査例外を投げても接続は続ける
      */
-    public InetSocketAddress connect(String host, Runnable onNatChecked)
+    public InetSocketAddress connect(TargetServer server, Runnable onNatChecked)
             throws SugException, IOException {
-        try (HttpClientSignaling signaling = openSignaling(host)) {
+        try (HttpClientSignaling signaling = openSignaling(server)) {
             return openConnection().connect(signaling, onNatChecked);
         }
     }
@@ -93,8 +92,8 @@ public final class SugClient implements Closeable {
     }
 
     /** 最新のserverinfoを取得する. */
-    private ServerInfo fetchServerInfo(String host) throws SugException {
-        try (HttpClientSignaling signaling = openSignaling(host)) {
+    private ServerInfo fetchServerInfo(TargetServer server) throws SugException {
+        try (HttpClientSignaling signaling = openSignaling(server)) {
             return signaling.fetchServerInfo();
         }
     }
@@ -107,8 +106,9 @@ public final class SugClient implements Closeable {
     }
 
     /** サーバとの通信を用意する. */
-    private HttpClientSignaling openSignaling(String host) {
-        return new HttpClientSignaling(http, httpBaseUri.apply(HttpServerAddress.host(host)));
+    private HttpClientSignaling openSignaling(TargetServer server) {
+        URI baseUri = httpBaseUri.apply(HttpServerAddress.host(server.host()));
+        return new HttpClientSignaling(http, baseUri, server.connectionId());
     }
 
     /** 実際のトンネルに問い合わせるURL. */

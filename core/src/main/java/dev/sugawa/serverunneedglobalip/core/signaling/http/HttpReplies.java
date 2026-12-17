@@ -34,7 +34,7 @@ final class HttpReplies {
     /** パスとメソッドが合えばtrue. 合わなければ404か405を返す. */
     static boolean accepts(HttpExchange exchange, String path, String method) throws IOException {
         if (!exchange.getRequestURI().getPath().equals(path)) {
-            sendError(exchange, NOT_FOUND, "not found");
+            sendNotFound(exchange);
             return false;
         }
         if (!exchange.getRequestMethod().equals(method)) {
@@ -43,6 +43,11 @@ final class HttpReplies {
             return false;
         }
         return true;
+    }
+
+    /** 無いパスとして返す. */
+    static void sendNotFound(HttpExchange exchange) throws IOException {
+        sendError(exchange, NOT_FOUND, "not found");
     }
 
     /** {@code {"error":"<message>"}}を返す. */

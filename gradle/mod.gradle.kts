@@ -38,6 +38,7 @@ fun readSharedSources() {
     val client = sourceSets.findByName("client") ?: main
 
     main.readFrom(rootProject.file("core/src/minecraft"))
+    main.readFrom(rootProject.file("core/src/minecraft-${project.name}"))
     main.readFrom(runtime.file("src/main"))
     client.readFrom(rootProject.file("core/src/minecraftClient"))
     client.readFrom(rootProject.file("core/src/minecraftClient-${project.name}"))
