@@ -32,18 +32,5 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-java
-      - run: |
-          free -m; df -m /
-          cat > "$RUNNER_TEMP/sample.sh" <<'S'
-          while true; do
-            echo "$(date +%T) $(awk '/^(MemAvailable|SwapFree)/{printf "%s%d ", $1, $2/1024}' /proc/meminfo) disk:$(df -m --output=avail / | tail -1)"
-            sleep 3
-          done
-          S
-          nohup bash "$RUNNER_TEMP/sample.sh" > "$RUNNER_TEMP/usage.log" 2>&1 &
       - uses: ./.github/actions/prepare-minecraft
-      - run: ./gradlew build --continue
-      - if: always()
-        run: |
-          cat "$RUNNER_TEMP/usage.log"
-          df -m /; du -sm ~/.gradle/caches .gradle
+      - run: ./gradlew build
