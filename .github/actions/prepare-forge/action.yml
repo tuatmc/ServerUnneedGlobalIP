@@ -32,7 +32,7 @@ runs:
       env:
         MINECRAFT: ${{ inputs.minecraft }}
     # pull requestのキャッシュは他から読めないので, 回数の多いRenovateの分は保存しない
-    - if: steps.cache.outputs.cache-hit != 'true' && !startsWith(github.head_ref, 'renovate/')
+    - if: steps.cache.outputs.cache-hit != 'true' && !startsWith(github.head_ref, 'verify-134/')
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |

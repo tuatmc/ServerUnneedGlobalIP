@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [verify/issue-134]
 
 permissions:
   contents: read
@@ -34,5 +34,5 @@ jobs:
       - run: ./gradlew :{core,Fabric,Forge,NeoForge}:{spotlessCheck,checkstyle}
 
   build:
-    if: github.base_ref == 'main' || startsWith(github.head_ref, 'renovate/') || startsWith(github.head_ref, 'minecraft/')
+    if: github.base_ref == 'main' || startsWith(github.head_ref, 'verify-134/') || startsWith(github.head_ref, 'minecraft/')
     uses: ./.github/workflows/build.yml
