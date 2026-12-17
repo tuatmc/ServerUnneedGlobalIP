@@ -37,7 +37,11 @@ class SrvUsModeTest {
                     .with(ConfigItem.STUN1, stun.address())
                     .with(ConfigItem.STUN2, stun.address());
 
-    SrvUsModeTest() throws IOException {}
+    SrvUsModeTest() throws IOException {
+        try (ServerSocket tcp = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
+            config.with(ConfigItem.HTTP_PORT, tcp.getLocalPort());
+        }
+    }
 
     @Test
     void publishesHttpWithSameKeyAfterRestart() throws Exception {
@@ -76,7 +80,7 @@ class SrvUsModeTest {
     }
 
     private SugServer server() throws IOException {
-        useUnusedPorts();
+        useUnusedSugPort();
         return new SugServer(
                 config,
                 new SrvUsMode(gameDirectory, config, tunnel, listener),
@@ -87,11 +91,9 @@ class SrvUsModeTest {
     }
 
     /** 閉じた直後のUDPのポートは開けないことがあるので, サーバごとに変える. */
-    private void useUnusedPorts() throws IOException {
-        try (DatagramSocket udp = new DatagramSocket(0);
-                ServerSocket tcp = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
-            config.with(ConfigItem.SUG_PORT, udp.getLocalPort())
-                    .with(ConfigItem.HTTP_PORT, tcp.getLocalPort());
+    private void useUnusedSugPort() throws IOException {
+        try (DatagramSocket udp = new DatagramSocket(0)) {
+            config.with(ConfigItem.SUG_PORT, udp.getLocalPort());
         }
     }
 
