@@ -185,6 +185,7 @@ class HttpModeTest {
         SugServer closedBefore = server();
         closedBefore.close();
         assertThrows(IOException.class, closedBefore::start);
+        assertThreadsEnd("sug-");
 
         SugServer[] closedDuring = new SugServer[1];
         translation =

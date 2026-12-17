@@ -1,0 +1,79 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "baseBranchPatterns": ["dev"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* * * * 1"],
+  "updateNotScheduled": false,
+  "prHourlyLimit": 0,
+  "respectLatest": false,
+  "groupSingleUpdates": true,
+  "group": { "commitMessageTopic": "{{{groupName}}}のビルドの版を上げる" },
+  "commitMessageAction": "",
+  "prBodyTemplate": "{{{table}}}{{{warnings}}}{{{controls}}}",
+  "suppressNotifications": ["prEditedNotification"],
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nfabric-loader-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "net.fabricmc:fabric-loader",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.fabricmc.net/"
+    },
+    {
+      "description": "+の後のMinecraft版が同じ物だけを候補にする",
+      "customType": "regex",
+      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nfabric-api-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "net.fabricmc.fabric-api:fabric-api",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.fabricmc.net/",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+(?<compatibility>.+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "net.minecraftforge:forge",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.minecraftforge.net/",
+      "extractVersionTemplate": "^[^-]+-(?<version>[^-]+)$"
+    },
+    {
+      "description": "最後の数の前のMinecraft版が同じ物だけを候補にする",
+      "customType": "regex",
+      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nneoforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "net.neoforged:neoforge",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.neoforged.net/releases/",
+      "versioningTemplate": "regex:^(?<compatibility>\\d+\\.\\d+(\\.\\d+)?)\\.(?<patch>\\d+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Mendのアプリが足すバッジの列を消す",
+      "matchPackageNames": ["*"],
+      "prBodyColumns": ["Package", "Change"]
+    },
+    {
+      "matchDepNames": ["net.fabricmc:fabric-loader", "net.fabricmc.fabric-api:fabric-api"],
+      "groupName": "Fabric"
+    },
+    {
+      "matchDepNames": ["net.minecraftforge:forge"],
+      "groupName": "Forge"
+    },
+    {
+      "matchDepNames": ["net.neoforged:neoforge"],
+      "groupName": "NeoForge"
+    },
+    {
+      "description": "Forgeのmajorは別のMinecraft版なので除く",
+      "matchDepNames": ["net.minecraftforge:forge"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}
