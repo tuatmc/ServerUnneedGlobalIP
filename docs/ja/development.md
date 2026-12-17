@@ -42,7 +42,7 @@ mise run test
 | --- | --- |
 | `core/src/main` | Minecraftに触れないコード |
 | `core/src/minecraft`, `core/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
-| `core/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `core/src/minecraft-<バージョン>`, `core/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
 | `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース.`client`はクライアント用 |
 | `<ランタイム>/<バージョン>/src` | バージョンで違う,ランタイムに触れるコード |
 
