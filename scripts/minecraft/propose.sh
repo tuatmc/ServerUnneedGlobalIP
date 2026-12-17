@@ -5,7 +5,7 @@ set -euo pipefail
 
 runtime=$1
 version=$2
-branch=test155/$runtime/$version
+branch=test155b/$runtime/$version
 title="[確認用] ${runtime}の${version}に対応する"
 repository=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
 
