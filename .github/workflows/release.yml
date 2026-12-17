@@ -13,33 +13,9 @@ concurrency: release
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: version
-        run: grep '^version=' gradle.properties >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup-java
-      - uses: ./.github/actions/prepare-minecraft
-      # 整形と検査はmainへのPRで済んでいる
-      - run: ./gradlew assemble test
-      - name: Collect the jar of every module
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          mkdir release-jars
-          for module in */*/build.gradle.kts; do
-            cp "$(dirname "$module")"/build/libs/*-"$VERSION".jar release-jars/
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-jars
-          path: release-jars/
-          retention-days: 1
+    uses: ./.github/workflows/build.yml
+    with:
+      upload-jars: true
 
   publish:
     needs: build
@@ -55,8 +31,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-jars
+          pattern: jar-*
+          merge-multiple: true
           path: release-jars
+      - name: Check that the jar of every module is there
+        env:
+          MODULES: ${{ needs.build.outputs.modules }}
+        run: |
+          jars=$(find release-jars -name '*.jar' | wc -l)
+          modules=$(jq length <<< "$MODULES")
+          if [ "$jars" != "$modules" ]; then
+            echo "::error::$jars of $modules jars were found. Re-run all jobs."
+            exit 1
+          fi
       - name: Publish the release of this version
         env:
           NOTES: |

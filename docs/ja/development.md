@@ -101,7 +101,7 @@ mise run test
   - `main`: リリースするもの
   - `dev`: 開発中のもの
   - 作業ブランチ: `dev`から作り,`dev`にPRを出す
-- `dev`から`main`へのPRはmerge commitでマージする.squashは使わない
+- `dev`から`main`へのPRはmerge commitでマージする.squashは使わない.マージした後も`dev`は消さない
   - Issueを閉じる`Closes`はこのPRに書く.`dev`へのPRに書いても閉じない
 - PRを出す前に,手元で`mise run build`を通す.`dev`へのPRではビルドとテストを行わないため
 - PRの確認 (`.github/workflows/ci.yml`)
@@ -112,10 +112,17 @@ mise run test
 | `main`へのPR | 全てのビルドとテスト.整形と検査も含む |
 | `renovate/`,`minecraft/`で始まるブランチのPR | `dev`へのPRでも,`main`へのPRと同じ |
 
-- Minecraftの準備 (逆コンパイルなど) の結果をキャッシュする.全てのビルドは,無ければ20分から35分,あれば約4分かかる
-  - `dev`へのPRは読むだけで,保存しない.1つ約4GBあり,リポジトリの上限の10GBから`main`のものが追い出されるため
+- 全てのビルド (`.github/workflows/build.yml`)
+  - jarごとに別のjobで並列に行う.jobの一覧は`<ランタイム>/<バージョン>`のディレクトリから作るので,バージョンを足してもworkflowは直さない
+  - 1つが失敗しても他は最後まで動く.失敗したjarは`Forge:26.3`のようなjobの名前で分かる
+  - coreのテストは別のjobで1回だけ行う.手元では`mise run build <runtime:version>`で同じjarを作れる
+- キャッシュ
+  - どのjobも使うGradleのプラグインなどは,1つを共有する
+  - Forgeは準備 (逆コンパイルなど) に1つ4分から8分かかるので,結果をjarごとに保存する.Forgeの版を上げると,前の版の結果を読んで差分だけを準備する
+  - FabricとNeoForgeは準備が1分ほどで済むので保存しない
+  - 全てのビルドは,キャッシュがあれば約2分,Forgeの版を上げたときは約3分,無ければ約9分かかる
 - Release (`.github/workflows/release.yml`)
-  - `main`にマージすると全てをビルドする.`gradle.properties`の`version`のReleaseが無ければ,タグ`v<version>`とReleaseを作り,jarを載せて公開する
+  - `main`にマージすると全てをビルドする.`gradle.properties`の`version`のReleaseが無ければ,タグ`v<version>`とReleaseを作り,jarを載せて公開する.jarが1つでも欠けたら公開しない
   - リポジトリの変数`RELEASE_ENABLED`が`true`のときだけ公開する.それ以外はビルドだけを行う
   - 版を上げるときは,`dev`から`main`へのPRを出す前に`version`を変える.公開済みの版のままなら,PRに警告が出て,マージしても公開しない
   - 失敗したときや,変数を設定した後に公開するときは,Actionsの画面でReleaseを選び,`main`で`Run workflow`を押す.残った下書きは続きから使う
@@ -129,8 +136,8 @@ mise run test
 ## ライセンス
 
 - 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
-- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 4つのjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
-- 全てのjarが同梱 (Jar-in-Jar) する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 12個のjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
+- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 全てのFabric版のjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
+- 全てのjarが同梱 (Jar-in-Jar) する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 全てのjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
 
 ## 実装方針
 
