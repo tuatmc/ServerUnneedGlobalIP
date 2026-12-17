@@ -35,13 +35,13 @@ fun Project.registerRuns() {
 }
 
 fun Project.fillModsToml() {
-    val neoForge = the<NeoForgeExtension>()
+    val minimumLoader = extra["minimumLoader"]
     tasks.named<ProcessResources>("processResources") {
         val properties =
             mapOf(
                 "version" to project.version,
                 "minecraft" to compatibleVersions(project.name),
-                "neoforge" to neoForge.version,
+                "neoforge" to minimumLoader,
             )
         inputs.properties(properties)
         filesMatching("META-INF/neoforge.mods.toml") { expand(properties) }

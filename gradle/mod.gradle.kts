@@ -6,9 +6,18 @@ configure<BasePluginExtension> {
     archivesName = "serverunneedglobalip-${runtime.name.lowercase()}-${project.name}"
 }
 
+extra["minimumLoader"] = minimumLoader()
+
 readSharedSources()
 embedCore()
 includeLicenses()
+
+/** 利用者に求めるローダーの最低の版. */
+fun minimumLoader(): String {
+    val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
+    val key = "${runtime.name.lowercase()}-min-mc${project.name.replace(".", "")}"
+    return catalog.findVersion(key).get().requiredVersion
+}
 
 fun readSharedSources() {
     val sourceSets = the<SourceSetContainer>()

@@ -75,14 +75,14 @@ fun Project.enableMixins() {
 }
 
 fun Project.fillModsToml() {
+    val minimumLoader = extra["minimumLoader"] as String
     tasks.named<ProcessResources>("processResources") {
-        val forge = forgeVersion()
         val properties =
             mapOf(
                 "version" to project.version,
                 "minecraft" to compatibleVersions(project.name),
-                "forge" to forge,
-                "loader" to forge.substringBefore("."),
+                "forge" to minimumLoader,
+                "loader" to minimumLoader.substringBefore("."),
             )
         inputs.properties(properties)
         filesMatching("META-INF/mods.toml") { expand(properties) }
