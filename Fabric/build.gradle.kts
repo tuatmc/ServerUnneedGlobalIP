@@ -1,4 +1,5 @@
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
+import org.gradle.util.GradleVersion
 
 subprojects {
     // 難読化されている1.21.1だけがfabric-loom-remapを使う
@@ -10,6 +11,7 @@ subprojects {
             includeLibraries()
             includeNightConfigLicense()
             fillModJson()
+            if (isNewestVersion()) testSharedCode()
         }
     }
 }
@@ -51,5 +53,22 @@ fun Project.fillModJson() {
             )
         inputs.properties(properties)
         filesMatching("fabric.mod.json") { expand(properties) }
+    }
+}
+
+fun Project.isNewestVersion() = name == parent!!.childProjects.keys.maxBy(GradleVersion::version)
+
+/** 共有するコードのテストは, 重複して実行しないように1つのバージョンだけで行う. */
+fun Project.testSharedCode() {
+    the<SourceSetContainer>()["test"].java.srcDir(rootProject.file("Fabric/src/test/java"))
+    dependencies {
+        "testImplementation"(platform(rootProject.libs.junit.bom))
+        "testImplementation"(rootProject.libs.junit.jupiter)
+        "testRuntimeOnly"(rootProject.libs.junit.platform.launcher)
+    }
+    tasks.named<Test>("test") {
+        useJUnitPlatform()
+        systemProperty("junit.jupiter.execution.timeout.default", "5s")
+        systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "separate_thread")
     }
 }
