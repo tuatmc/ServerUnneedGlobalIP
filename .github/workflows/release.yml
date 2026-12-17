@@ -2,28 +2,48 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [verify/issue-131]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency: release
+concurrency: verify-131
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/verify/issue-131'
     uses: ./.github/workflows/build.yml
     with:
       upload-jars: true
 
+  verify-collect:
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: jar-*
+          merge-multiple: true
+          path: release-jars
+      - name: Check that the jar of every module is there
+        env:
+          MODULES: ${{ needs.build.outputs.modules }}
+        run: |
+          jars=$(find release-jars -name '*.jar' | wc -l)
+          modules=$(jq length <<< "$MODULES")
+          echo "$jars of $modules, version ${{ needs.build.outputs.version }}"
+          ls -l release-jars
+          test "$jars" = "$modules"
+
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && vars.RELEASE_ENABLED == 'true'
+    if: github.ref == 'refs/heads/verify/issue-131' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}

@@ -68,6 +68,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-gradle
+      - run: |
+          nohup bash -c 'while sleep 3; do free -m | awk "/Mem/{print \$7}" >> /tmp/available; done' > /dev/null 2>&1 &
+      - id: full
+        if: matrix.minecraft == '26.3' && matrix.runtime != 'Forge'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            !~/.gradle/caches/neoformruntime/assets
+          key: full-${{ matrix.runtime }}
       - if: matrix.runtime == 'Forge'
         uses: ./.github/actions/prepare-forge
         with:
@@ -76,6 +86,20 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime }}
           MINECRAFT: ${{ matrix.minecraft }}
+      - if: always()
+        name: Measure
+        run: |
+          ./gradlew --stop > /dev/null
+          df -h / | tail -1
+          echo "minimum available memory: $(sort -n /tmp/available | head -1) MB"
+          du -sm ~/.gradle/caches ~/.gradle/caches/* ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/* 2> /dev/null | sort -n | tail -15
+      - if: matrix.minecraft == '26.3' && matrix.runtime != 'Forge' && steps.full.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            !~/.gradle/caches/neoformruntime/assets
+          key: full-${{ matrix.runtime }}
       - if: inputs.upload-jars
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

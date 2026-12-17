@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main, verify/issue-131]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: github.base_ref == 'main'
+      - if: github.base_ref == 'verify/issue-131'
         name: Show whether the version is already released
         env:
           GH_TOKEN: ${{ github.token }}
