@@ -361,6 +361,8 @@ flowchart TB
     - `GET /serverinfo`が成功してから,NATチェック (STUN) を始める.このModのサーバか分からない相手のために,STUNに問い合わせない
     - ping以外を,通常のサーバと同じように表示する.結果は10秒間使い回す
   - 接続では,サーバ一覧でsugのサーバと推定したホストだけをこのModで接続する.それ以外は通常の接続
+    - ポートの付いたアドレス (`:25565`も含む) は,同じホスト名でも,一覧と接続の両方で通常のサーバとして扱う
+    - 転送先には必ずポートが付くので,`25565`なら付いていないものとして扱う
   - `GET /serverinfo`: `200`でserverinfoのJSONを返す
   - `POST /connect`: 本文は`{"client_ip":"<client_ip>","client_port":"<client_port>"}`で,値は接続ごとのNATチェック (STUN) の結果.応答は`200`で`{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - サーバはSTUNでグローバルのアドレスを調べてから返す.`CHECK_TIMEOUT`+5秒以内に返せなければ`503`

@@ -57,7 +57,7 @@ abstract class ConnectScreenMixin extends Screen {
             ServerData server,
             TransferState transfer,
             CallbackInfo info) {
-        if (!HttpModeServers.contains(address.getHost())) {
+        if (!HttpModeServers.contains(address, server.ip)) {
             return;
         }
         info.cancel();
