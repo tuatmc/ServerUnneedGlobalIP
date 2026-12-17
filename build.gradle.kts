@@ -6,13 +6,16 @@ plugins {
     alias(libs.plugins.spotless) apply false
 }
 
-subprojects {
+subprojects { repositories { mavenCentral() } }
+
+// 各バージョンのモジュールを設定するとMinecraftの準備が走るので, 整形と検査は親のモジュールで行う
+configure(childProjects.values) {
     apply(plugin = "checkstyle")
     apply(plugin = "com.diffplug.spotless")
 
-    repositories { mavenCentral() }
+    val sources = listOf("src/**/*.java", "*/src/**/*.java")
 
-    // 共有するソースを読み込むモジュールの数だけ検査しないように, ソースセットではなく自分のsrcを対象にする
+    // 共有するソースを読み込むモジュールの数だけ検査しないように, ソースセットではなくファイルを対象にする
     configure<CheckstyleExtension> {
         toolVersion = rootProject.libs.versions.checkstyle.get()
         maxWarnings = 0
@@ -21,9 +24,9 @@ subprojects {
 
     val checkstyle =
         tasks.register<Checkstyle>("checkstyle") {
-            source("src")
-            include("**/*.java")
-            exclude("test/**")
+            source(projectDir)
+            include(sources)
+            exclude("**/src/test/**")
             classpath = files()
         }
 
@@ -31,11 +34,13 @@ subprojects {
 
     configure<com.diffplug.gradle.spotless.SpotlessExtension> {
         java {
-            target("src/**/*.java")
+            target(sources)
             googleJavaFormat(rootProject.libs.versions.google.java.format.get()).aosp()
         }
     }
+}
 
+subprojects {
     pluginManager.withPlugin("java") {
         // releaseを21にしても, Java 25向けと宣言しているMinecraft側の依存を解決できるようにする
         configure<JavaPluginExtension> { disableAutoTargetJvm() }

@@ -20,7 +20,7 @@ mise run test
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
 - `mise run build`は,指定がなければすべてをビルドする
-  - 指定するとそのバージョンだけをビルドし,共有するソースの整形と検査はしない
+  - 指定するとそのバージョンだけをビルドし,整形と検査はしない
 
 ## ディレクトリ
 
@@ -51,7 +51,7 @@ mise run test
 - 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
 - 共有するコードはJava 21の構文で書く
 - 共有するコードのテストは,重複して実行しないように`Fabric/26.3`だけに置く
-- 整形と検査は,ファイルがある`core`,ランタイム,バージョンのモジュールで1回だけ行う
+- 整形と検査は,`core`とランタイムのモジュールで1回だけ行う.バージョンのディレクトリのファイルはランタイムのモジュールで行う
 - Minecraft,Fabric API,Fabric Loader,Forge,NeoForgeの版は`gradle/libs.versions.toml`にバージョンごとに書く
 - ビルドには最新のローダーを使う.利用者に求める最低の版は`<ランタイム>-min-mc<バージョン>`に別に書き,Modの情報にはこちらを入れる
   - 最低の版は,動くと確かめた最も古い版 (ベータ版を除く) にし,互換性が切れたときだけ手で上げる
@@ -77,10 +77,25 @@ mise run test
 
 ## CI/CD
 
-- GitHub ActionsでCI/CDを行う
-- リンターも行う
-- ビルドはGitHub Actionsで行う
-  - Release にビルド済みのjarをアップロードする
+- GitHub ActionsでCI/CDを行う.miseは使わない
+- ブランチ
+  - `main`: リリースするもの
+  - `dev`: 開発中のもの
+  - 作業ブランチ: `dev`から作り,`dev`にPRを出す
+- `dev`から`main`へのPRはmerge commitでマージする.squashは使わない
+  - Issueを閉じる`Closes`はこのPRに書く.`dev`へのPRに書いても閉じない
+- PRを出す前に,手元で`mise run build`を通す.`dev`へのPRではビルドとテストを行わないため
+- PRの確認 (`.github/workflows/ci.yml`)
+
+| PR | 内容 |
+| --- | --- |
+| `dev`へのPR | 整形と検査だけ |
+| `main`へのPR | 全てのビルドとテスト.整形と検査も含む |
+| `renovate/`,`minecraft/`で始まるブランチのPR | `dev`へのPRでも,`main`へのPRと同じ |
+
+- Minecraftの準備 (逆コンパイルなど) の結果をキャッシュする.全てのビルドは,無ければ20分から35分,あれば約4分かかる
+  - `dev`へのPRは読むだけで,保存しない.1つ約4GBあり,リポジトリの上限の10GBから`main`のものが追い出されるため
+- Release にビルド済みのjarをアップロードする
 - Modのランタイムの新しいバージョンがでたらrenovateでPRを作る
   - ビルドが通らなければそのrenovateが作ってきたPRのブランチで作業する
 
