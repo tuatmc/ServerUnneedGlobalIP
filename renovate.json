@@ -5,13 +5,32 @@
   "schedule": ["* * * * 1"],
   "updateNotScheduled": false,
   "prHourlyLimit": 0,
+  "respectLatest": false,
   "groupSingleUpdates": true,
   "group": { "commitMessageTopic": "{{{groupName}}}のビルドの版を上げる" },
   "commitMessageAction": "",
   "prBodyTemplate": "{{{table}}}{{{warnings}}}{{{controls}}}",
   "suppressNotifications": ["prEditedNotification"],
-  "enabledManagers": ["gradle", "custom.regex"],
+  "enabledManagers": ["custom.regex"],
   "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nfabric-loader-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "net.fabricmc:fabric-loader",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.fabricmc.net/"
+    },
+    {
+      "description": "+の後のMinecraft版が同じ物だけを候補にする",
+      "customType": "regex",
+      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nfabric-api-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "net.fabricmc.fabric-api:fabric-api",
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://maven.fabricmc.net/",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+(?<compatibility>.+)$"
+    },
     {
       "customType": "regex",
       "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
@@ -22,6 +41,7 @@
       "extractVersionTemplate": "^[^-]+-(?<version>[^-]+)$"
     },
     {
+      "description": "最後の数の前のMinecraft版が同じ物だけを候補にする",
       "customType": "regex",
       "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
       "matchStrings": ["\\nneoforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
@@ -33,34 +53,24 @@
   ],
   "packageRules": [
     {
-      "description": "Only the mod loaders are updated, and the Mend app's badge columns are dropped",
+      "description": "Mendのアプリが足すバッジの列を消す",
       "matchPackageNames": ["*"],
-      "enabled": false,
       "prBodyColumns": ["Package", "Change"]
     },
     {
       "matchDepNames": ["net.fabricmc:fabric-loader", "net.fabricmc.fabric-api:fabric-api"],
-      "enabled": true,
-      "groupName": "Fabric",
-      "registryUrls": ["https://maven.fabricmc.net/"]
-    },
-    {
-      "description": "Keep Fabric API on the Minecraft version after +",
-      "matchDepNames": ["net.fabricmc.fabric-api:fabric-api"],
-      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+(?<compatibility>.+)$"
-    },
-    {
-      "matchDepNames": ["net.neoforged:neoforge"],
-      "enabled": true,
-      "groupName": "NeoForge"
+      "groupName": "Fabric"
     },
     {
       "matchDepNames": ["net.minecraftforge:forge"],
-      "enabled": true,
       "groupName": "Forge"
     },
     {
-      "description": "A new Forge major is a new Minecraft version",
+      "matchDepNames": ["net.neoforged:neoforge"],
+      "groupName": "NeoForge"
+    },
+    {
+      "description": "Forgeのmajorは別のMinecraft版なので除く",
       "matchDepNames": ["net.minecraftforge:forge"],
       "matchUpdateTypes": ["major"],
       "enabled": false
