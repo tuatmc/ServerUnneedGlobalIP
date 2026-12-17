@@ -20,7 +20,7 @@ mise run test
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
 - `mise run build`は,指定がなければすべてをビルドする
-  - 指定するとそのバージョンだけをビルドし,共有するソースの整形と検査はしない
+  - 指定するとそのバージョンだけをビルドし,整形と検査はしない
 
 ## ディレクトリ
 
@@ -50,9 +50,11 @@ mise run test
   - mixinは,引数の型や数が違うものだけを各バージョンに置く
 - 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
 - 共有するコードはJava 21の構文で書く
-- 共有するコードのテストは,重複して実行しないように`Fabric/26.3`だけに置く
-- 整形と検査は,ファイルがある`core`,ランタイム,バージョンのモジュールで1回だけ行う
+- 共有するコードのテストは`Fabric/src/test`に置き,重複して実行しないように最新のバージョンだけで実行する
+- 整形と検査は,`core`とランタイムのモジュールで1回だけ行う.バージョンのディレクトリのファイルはランタイムのモジュールで行う
 - Minecraft,Fabric API,Fabric Loader,Forge,NeoForgeの版は`gradle/libs.versions.toml`にバージョンごとに書く
+- ビルドには最新のローダーを使う.利用者に求める最低の版は`<ランタイム>-min-mc<バージョン>`に別に書き,Modの情報にはこちらを入れる
+  - 最低の版は,動くと確かめた最も古い版 (ベータ版を除く) にし,互換性が切れたときだけ手で上げる
 
 ## 対応バージョン
 
@@ -73,20 +75,69 @@ mise run test
 
 - Fabric版はFabric APIが必要
 
+## 新しいMinecraftの版の追加
+
+- 新しい正式版に3つのローダーの対応版 (ベータ版を含む) が揃うと,GitHub Actions (`.github/workflows/new-minecraft.yml`) が`minecraft/<版>`のブランチに雛形を作り,`dev`へ下書きのPRを出す
+  - 1日1回調べる.手動でも動かせる.公開から14日たっても揃わなければIssueを作る
+  - 対象は,モジュールが無い最新の系列 (26.4など) だけ.系列の中では,対応版が揃った最も新しい修正版を選ぶ
+  - その系列のモジュール,ブランチ,PR (閉じたものも含む) のどれかがあれば何もしない.修正版 (26.4.1など) が後から出ても,モジュールは増やさない
+- 雛形は,最新のバージョンのモジュールをコピーし,ローダーの版などを書き換えただけのもの
+- PRが出たら,そのブランチで次を行う
+  1. ビルドを通す.CIは,ブランチにpushするか,PRの「Approve workflows to run」を押すと動く
+  2. 3つのローダーで,起動,サーバ一覧の表示,参加を実機で確かめる
+  3. Forgeの推奨版とNeoForgeの正式版が出たら,版を上げ,最低の版を決めてマージする.出るまではマージしない
+     - 修正版にしか出なければ,その修正版のモジュールに替える
+- 手元でも同じことができる.Python 3が要る
+
+```
+./scripts/minecraft/detect.py
+./scripts/minecraft/scaffold.py 26.4
+```
+
 ## CI/CD
 
-- GitHub ActionsでCI/CDを行う
-- リンターも行う
-- ビルドはGitHub Actionsで行う
-  - Release にビルド済みのjarをアップロードする
+- GitHub ActionsでCI/CDを行う.miseは使わない
+- ブランチ
+  - `main`: リリースするもの
+  - `dev`: 開発中のもの
+  - 作業ブランチ: `dev`から作り,`dev`にPRを出す
+- `dev`から`main`へのPRはmerge commitでマージする.squashは使わない.マージした後も`dev`は消さない
+  - Issueを閉じる`Closes`はこのPRに書く.`dev`へのPRに書いても閉じない
+- PRを出す前に,手元で`mise run build`を通す.`dev`へのPRではビルドとテストを行わないため
+- PRの確認 (`.github/workflows/ci.yml`)
+
+| PR | 内容 |
+| --- | --- |
+| `dev`へのPR | 整形と検査だけ |
+| `main`へのPR | 全てのビルドとテスト.整形と検査も含む |
+| `renovate/`,`minecraft/`で始まるブランチのPR | `dev`へのPRでも,`main`へのPRと同じ |
+
+- 全てのビルド (`.github/workflows/build.yml`)
+  - jarごとに別のjobで並列に行う.jobの一覧は`<ランタイム>/<バージョン>`のディレクトリから作るので,バージョンを足してもworkflowは直さない
+  - 1つが失敗しても他は最後まで動く.失敗したjarは`Forge:26.3`のようなjobの名前で分かる
+  - coreのテストは別のjobで1回だけ行う.手元では`mise run build <runtime:version>`で同じjarを作れる
+- キャッシュ
+  - どのjobも使うGradleのプラグインなどは,1つを共有する
+  - Forgeは準備 (逆コンパイルなど) に1つ4分から8分かかるので,結果をjarごとに保存する.Forgeの版を上げると,前の版の結果を読んで差分だけを準備する
+  - FabricとNeoForgeは準備が1分ほどで済むので保存しない
+  - 全てのビルドは,キャッシュがあれば約2分,Forgeの版を上げたときは約3分,無ければ約9分かかる
+- Release (`.github/workflows/release.yml`)
+  - `main`にマージすると全てをビルドする.`gradle.properties`の`version`のReleaseが無ければ,タグ`v<version>`とReleaseを作り,jarを載せて公開する.jarが1つでも欠けたら公開しない
+  - リポジトリの変数`RELEASE_ENABLED`が`true`のときだけ公開する.それ以外はビルドだけを行う
+  - 版を上げるときは,`dev`から`main`へのPRを出す前に`version`を変える.公開済みの版のままなら,PRに警告が出て,マージしても公開しない
+  - 失敗したときや,変数を設定した後に公開するときは,Actionsの画面でReleaseを選び,`main`で`Run workflow`を押す.残った下書きは続きから使う
+  - 同じ版のタグが別のコミットにあると失敗する.タグを消すか,版を上げる
 - Modのランタイムの新しいバージョンがでたらrenovateでPRを作る
-  - ビルドが通らなければそのrenovateが作ってきたPRのブランチで作業する
+  - 毎週月曜に,ランタイムごとに1本,`dev`に出る.ビルドの版だけを上げ,マージは手で行う
+  - ビルドが通らなければそのPRのブランチで直す.手でコミットした後は,RenovateはそのPRを更新しない
+  - マージせずに閉じたPRは,月曜に作り直される
+  - 設定は`main`の`renovate.json`が使われる.止めるときは`"enabled": false`を足して`main`に入れ,残ったPRを閉じる
 
 ## ライセンス
 
 - 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
-- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 4つのjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
-- 全てのjarが同梱 (Jar-in-Jar) する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 12個のjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
+- Fabric版のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 全てのFabric版のjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
+- 全てのjarが同梱 (Jar-in-Jar) する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 全てのjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
 
 ## 実装方針
 

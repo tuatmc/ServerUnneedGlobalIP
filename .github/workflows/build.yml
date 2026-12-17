@@ -1,0 +1,85 @@
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      upload-jars:
+        type: boolean
+        default: false
+    outputs:
+      version:
+        value: ${{ jobs.modules.outputs.version }}
+      modules:
+        value: ${{ jobs.modules.outputs.modules }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  modules:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.list.outputs.version }}
+      modules: ${{ steps.list.outputs.modules }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          {
+            grep '^version=' gradle.properties
+            printf 'modules='
+            dirname -- */*/build.gradle.kts | jq -Rnc '[inputs / "/" | {runtime: .[0], minecraft: .[1]}]'
+          } | tee -a "$GITHUB_OUTPUT"
+
+  core:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: gradle
+        uses: ./.github/actions/setup-gradle
+      - run: ./gradlew --no-daemon :core:test
+      - if: steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches
+          key: ${{ steps.gradle.outputs.cache-key }}
+
+  jar:
+    needs: modules
+    name: ${{ matrix.runtime }}:${{ matrix.minecraft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.modules.outputs.modules) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      - if: matrix.runtime == 'Forge'
+        uses: ./.github/actions/prepare-forge
+        with:
+          minecraft: ${{ matrix.minecraft }}
+      - run: ./gradlew ":$RUNTIME:$MINECRAFT:build"
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+          MINECRAFT: ${{ matrix.minecraft }}
+      - if: inputs.upload-jars
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jar-${{ matrix.runtime }}-${{ matrix.minecraft }}
+          path: ${{ matrix.runtime }}/${{ matrix.minecraft }}/build/libs/*-${{ needs.modules.outputs.version }}.jar
+          if-no-files-found: error
+          retention-days: 1

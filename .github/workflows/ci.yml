@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: github.base_ref == 'main'
+        name: Show whether the version is already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^version=//p' gradle.properties)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::warning file=gradle.properties::$tag is already released. Change the version to release this."
+          else
+            echo "::notice file=gradle.properties::$tag is not released yet."
+          fi
+      - uses: ./.github/actions/setup-gradle
+      - run: ./gradlew :{core,Fabric,Forge,NeoForge}:{spotlessCheck,checkstyle}
+
+  build:
+    if: github.base_ref == 'main' || startsWith(github.head_ref, 'renovate/') || startsWith(github.head_ref, 'minecraft/')
+    uses: ./.github/workflows/build.yml

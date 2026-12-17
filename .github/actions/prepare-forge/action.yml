@@ -1,0 +1,40 @@
+name: Prepare Forge
+description: Restore the decompiled and recompiled Minecraft for Forge, or create and cache it
+inputs:
+  minecraft:
+    description: Minecraft version
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: key
+      run: |
+        version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" gradle/libs.versions.toml; }
+        echo "key=forge-$MINECRAFT-$(version "forge-mc${MINECRAFT//./}")-$(version forge-gradle)" >> "$GITHUB_OUTPUT"
+      shell: bash
+      env:
+        MINECRAFT: ${{ inputs.minecraft }}
+    # Forgeの版が上がったときは, 前の版の逆コンパイルの結果を使い回す
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
+          !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: forge-${{ inputs.minecraft }}-
+    - if: steps.cache.outputs.cache-hit != 'true'
+      name: Drop the results for the previous Forge version and prepare this one
+      run: |
+        rm -rf ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/forge/net
+        ./gradlew ":Forge:$MINECRAFT:help"
+      shell: bash
+      env:
+        MINECRAFT: ${{ inputs.minecraft }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
+          !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
+        key: ${{ steps.key.outputs.key }}

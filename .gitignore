@@ -36,6 +36,9 @@ mise.local.toml
 hs_err_pid*.log
 replay_pid*.log
 
+# Python
+__pycache__/
+
 # OS
 .DS_Store
 Thumbs.db
