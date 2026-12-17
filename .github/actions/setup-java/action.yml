@@ -1,0 +1,13 @@
+name: Set up Java
+description: Install the JDKs that Gradle needs
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: |
+          21
+          25
+    - run: echo "JDK21=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      shell: bash
