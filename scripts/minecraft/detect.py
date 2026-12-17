@@ -13,12 +13,12 @@ from mojang import releases
 from repository import (
     RUNTIMES,
     build_minecraft,
-    has_series,
     is_patchable,
     module_name,
     modules,
     newest_module,
     parse,
+    series_module,
     series_of,
 )
 
@@ -52,9 +52,10 @@ def find_proposals():
 def find_updates(runtime):
     """モジュールが無い新しい系列と, モジュールがある系列の修正リリースから, ローダーが対応する最新のものを返す."""
     newest = parse(series_of(newest_module(runtime)))
-    new_series = [v for v in releases() if parse(series_of(v)) > newest and parse(v) >= parse(module_name(v))]
-    patchable = sorted(filter(is_patchable, modules(runtime)), key=parse, reverse=True)
-    patches = [newer_patches(build_minecraft(runtime, module)) for module in patchable]
+    new_series = [v for v in releases() if parse(series_of(v)) > newest and parse(v) >= parse(module_name(runtime, v))]
+    patchable = {series_module(module, runtime) for module in modules(runtime) if is_patchable(module)}
+    newest_first = sorted(patchable, key=parse, reverse=True)
+    patches = [newer_patches(build_minecraft(runtime, module)) for module in newest_first]
     return filter(None, (newest_supported(runtime, versions) for versions in [new_series, *patches]))
 
 
@@ -71,10 +72,10 @@ def newest_supported(runtime, versions):
 def is_blocked(runtime, minecraft, proposals):
     """同じもののPRを出したことがあるか. まだどのモジュールも無い系列では, 共有のコードを直しているPRも待つ."""
     same_series = [proposal for proposal in proposals if series_of(proposal[1]) == series_of(minecraft)]
-    if not has_series(minecraft) and any(state == "OPEN" for _, _, state in same_series):
+    if not series_module(minecraft) and any(state == "OPEN" for _, _, state in same_series):
         return True
     own = [version for proposed, version, _ in same_series if proposed == runtime]
-    return minecraft in own if has_series(minecraft, runtime) else bool(own)
+    return minecraft in own if series_module(minecraft, runtime) else bool(own)
 
 
 if __name__ == "__main__":

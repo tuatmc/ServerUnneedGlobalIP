@@ -31,9 +31,10 @@ def newest_module(runtime):
     return max(modules(runtime), key=parse)
 
 
-def has_series(minecraft, runtime=r"\w+"):
-    """Minecraftと同じ系列のモジュールがあるか."""
-    return series_of(minecraft) in map(series_of, modules(runtime))
+def series_module(minecraft, runtime=r"\w+"):
+    """Minecraftと同じ系列の, 最新のモジュールを返す. 無ければNone."""
+    same_series = [module for module in modules(runtime) if series_of(module) == series_of(minecraft)]
+    return max(same_series, key=parse, default=None)
 
 
 def is_patchable(module):
@@ -41,9 +42,9 @@ def is_patchable(module):
     return not module.startswith("1.")
 
 
-def module_name(minecraft):
-    """Minecraftに使うモジュールの名前を返す. 同じ系列なら, どのランタイムでも先に作ったものに合わせる."""
-    return next((module for module in modules() if series_of(module) == series_of(minecraft)), minecraft)
+def module_name(runtime, minecraft):
+    """Minecraftに使うモジュールの名前を返す. ランタイムに同じ系列のモジュールが無ければ, 他のランタイムに合わせる."""
+    return series_module(minecraft, runtime) or series_module(minecraft) or minecraft
 
 
 def build_minecraft(runtime, module):

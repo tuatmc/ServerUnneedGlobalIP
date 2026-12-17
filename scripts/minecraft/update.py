@@ -14,11 +14,11 @@ from repository import (
     RUNTIMES,
     build_minecraft,
     catalog_key,
-    has_series,
     is_patchable,
     module_name,
     newest_module,
     parse,
+    series_module,
     series_of,
     substitute,
 )
@@ -33,8 +33,8 @@ def main():
     if minecraft not in releases() or loader is None:
         sys.exit(f"{runtime}は, Minecraftの正式リリースの{minecraft}に対応していない")
 
-    module = module_name(minecraft)
-    if has_series(minecraft, runtime):
+    module = module_name(runtime, minecraft)
+    if series_module(minecraft, runtime):
         upgrade_module(runtime, module, minecraft, loader)
         summary = f"{runtime}の{module}のモジュールを, Minecraft {minecraft}でビルドする."
     else:
