@@ -4,24 +4,29 @@ fabric-api-mc1211 = "0.116.19+1.21.1"
 fabric-api-mc2612 = "0.155.4+26.1.2"
 fabric-api-mc262 = "0.161.1+26.2"
 fabric-api-mc263 = "0.169.0+26.3"
+fabric-api-mc264 = "0.169.4+26.4"
 fabric-loader-mc1211 = "0.20.1"
 fabric-loader-mc2612 = "0.20.1"
 fabric-loader-mc262 = "0.20.1"
 fabric-loader-mc263 = "0.20.1"
+fabric-loader-mc264 = "0.20.1"
 fabric-loom = "1.20.2"
 fabric-min-mc1211 = "0.15.11"
 fabric-min-mc2612 = "0.18.4"
 fabric-min-mc262 = "0.18.4"
 fabric-min-mc263 = "0.19.3"
+fabric-min-mc264 = "0.20.1"
 forge-gradle = "7.0.42"
 forge-mc1211 = "52.1.20"
 forge-mc2612 = "64.1.5"
 forge-mc262 = "65.1.8"
 forge-mc263 = "66.1.11"
+forge-mc264 = "67.0.6"
 forge-min-mc1211 = "52.0.0"
 forge-min-mc2612 = "64.1.0"
 forge-min-mc262 = "65.1.0"
 forge-min-mc263 = "66.1.0"
+forge-min-mc264 = "67.0.6"
 google-java-format = "2.0.0"
 gson = "2.10.1"
 jsch = "2.28.9"
@@ -30,14 +35,17 @@ minecraft-mc1211 = "1.21.1"
 minecraft-mc2612 = "26.1.2"
 minecraft-mc262 = "26.2"
 minecraft-mc263 = "26.3"
+minecraft-mc264 = "26.4"
 neoforge-mc1211 = "21.1.268"
 neoforge-mc2612 = "26.1.2.130"
 neoforge-mc262 = "26.2.0.95"
 neoforge-mc263 = "26.3.0.119"
+neoforge-mc264 = "26.4.0.34-beta"
 neoforge-min-mc1211 = "21.1.1"
 neoforge-min-mc2612 = "26.1.2.71"
 neoforge-min-mc262 = "26.2.0.57"
 neoforge-min-mc263 = "26.3.0.76"
+neoforge-min-mc264 = "26.4.0.34-beta"
 neoforge-moddev = "2.0.150"
 night-config = "3.9.0"
 slf4j = "2.0.9"
@@ -48,10 +56,12 @@ fabric-api-mc1211 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref
 fabric-api-mc2612 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc2612" }
 fabric-api-mc262 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc262" }
 fabric-api-mc263 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc263" }
+fabric-api-mc264 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api-mc264" }
 fabric-loader-mc1211 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc1211" }
 fabric-loader-mc2612 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc2612" }
 fabric-loader-mc262 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc262" }
 fabric-loader-mc263 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc263" }
+fabric-loader-mc264 = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader-mc264" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -61,6 +71,7 @@ minecraft-mc1211 = { module = "com.mojang:minecraft", version.ref = "minecraft-m
 minecraft-mc2612 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc2612" }
 minecraft-mc262 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc262" }
 minecraft-mc263 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc263" }
+minecraft-mc264 = { module = "com.mojang:minecraft", version.ref = "minecraft-mc264" }
 night-config-core = { module = "com.electronwill.night-config:core", version.ref = "night-config" }
 night-config-toml = { module = "com.electronwill.night-config:toml", version.ref = "night-config" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
