@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """モジュールが無い新しいMinecraftの系列を探し, 結果を `名前=値` の行で出す.
 
-state: none (新しい版は無い), waiting (ローダーを待つ), overdue (長く揃わない), ready (揃った)
+state: none (新しいバージョンは無い), waiting (ローダーを待つ), overdue (長く揃わない), ready (揃った)
 """
 
 import sys
@@ -29,9 +29,9 @@ def detect(current, releases, now):
 
 
 def newest_series(current, releases):
-    """currentより新しい系列のうち, 最新の系列の正式版を新しい順に返す.
+    """currentより新しい系列のうち, 最新の系列の正式リリースを新しい順に返す.
 
-    ローダーの正式版は系列の最後の修正版にだけ出ることがあるので, 新しい修正版を優先する.
+    ローダーの正式リリースは系列の最後の修正リリースにだけ出ることがあるので, 新しい修正リリースを優先する.
     """
     newer = [version for version in releases if is_newer_series(version, current)]
     newer.sort(key=parse, reverse=True)
@@ -39,7 +39,7 @@ def newest_series(current, releases):
 
 
 def check_sources(current, releases):
-    """対応済みの版も見つからなければ, 配布元の形式が変わったとみなして止める."""
+    """対応済みのバージョンも見つからなければ, 配布元の形式が変わったとみなして止める."""
     missing = missing_loaders(current) + ([] if current in releases else ["Minecraft"])
     if missing:
         sys.exit(f"配布元の情報を読めない. {current}用が見つからない: {', '.join(missing)}")

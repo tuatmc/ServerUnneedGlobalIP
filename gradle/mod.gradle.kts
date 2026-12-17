@@ -2,21 +2,32 @@
 
 val runtime = project.parent!!
 
-configure<BasePluginExtension> {
-    archivesName = "serverunneedglobalip-${runtime.name.lowercase()}-${project.name}"
-}
-
+extra["loader"] = loader()
 extra["minimumLoader"] = minimumLoader()
 
+nameJar()
 readSharedSources()
 embedCore()
 includeLicenses()
 
-/** 利用者に求めるローダーの最低の版. */
-fun minimumLoader(): String {
+/** ビルドに使うローダーのバージョン. */
+fun loader() = catalogVersion(if (runtime.name == "Fabric") "fabric-loader" else runtime.name.lowercase())
+
+/** 利用者に求めるローダーの最低のバージョン. */
+fun minimumLoader() = catalogVersion("${runtime.name.lowercase()}-min")
+
+/** gradle/libs.versions.tomlの, このMinecraft用のバージョン. */
+fun catalogVersion(name: String): String {
     val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
-    val key = "${runtime.name.lowercase()}-min-mc${project.name.replace(".", "")}"
-    return catalog.findVersion(key).get().requiredVersion
+    return catalog.findVersion("$name-mc${project.name.replace(".", "")}").get().requiredVersion
+}
+
+/** ローダーの更新だけでも名前が変わるように, Modのバージョンの他にローダーのバージョンも入れる. */
+fun nameJar() {
+    configure<BasePluginExtension> {
+        archivesName = "serverunneedglobalip-$version-${runtime.name.lowercase()}-${project.name}"
+    }
+    tasks.withType<AbstractArchiveTask>().configureEach { archiveVersion = loader() }
 }
 
 fun readSharedSources() {

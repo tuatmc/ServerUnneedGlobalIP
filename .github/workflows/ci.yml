@@ -26,7 +26,7 @@ jobs:
         run: |
           tag="v$(sed -n 's/^version=//p' gradle.properties)"
           if gh release view "$tag" > /dev/null 2>&1; then
-            echo "::warning file=gradle.properties::$tag is already released. Change the version to release this."
+            echo "::notice file=gradle.properties::$tag is already released. Merging this updates its jars. Change the version if the code of the mod changed."
           else
             echo "::notice file=gradle.properties::$tag is not released yet."
           fi

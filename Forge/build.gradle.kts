@@ -28,7 +28,7 @@ fun Project.addRepositories() {
 }
 
 fun Project.addForge() {
-    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${forgeVersion()}")
+    val forge = the<MinecraftExtensionForProject>().dependency("net.minecraftforge:forge:$name-${extra["loader"]}")
     dependencies { "implementation"(forge) }
 }
 
@@ -90,7 +90,7 @@ fun Project.fillModsToml() {
     }
 }
 
-/** ForgeのMixinは, 版の指定が無いとエラーを出す. 共有のファイルは他のランタイムのjarに入るので変えない. */
+/** ForgeのMixinは, バージョンの指定が無いとエラーを出す. 共有のファイルは他のランタイムのjarに入るので変えない. */
 fun ProcessResources.addMixinMinVersion() {
     val anchor = "\"required\": true,"
     filesMatching("*.mixins.json") { filter { it.replace(anchor, "$anchor \"minVersion\": \"0.8\",") } }
@@ -102,13 +102,7 @@ fun ProcessResources.addMixinMinVersion() {
     }
 }
 
-/** gradle/libs.versions.tomlの, このMinecraftのバージョン用のForgeの版. */
-fun Project.forgeVersion(): String {
-    val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
-    return catalog.findVersion("forge-mc${name.replace(".", "")}").get().requiredVersion
-}
-
-/** NeoForge版と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
+/** NeoForge用と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
 fun compatibleVersions(minecraft: String): String {
     if (minecraft.startsWith("1.")) return "[$minecraft]"
     val (year, drop) = minecraft.split(".").map(String::toInt)

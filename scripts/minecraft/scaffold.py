@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""最新の版のモジュールをコピーして, 新しいMinecraftの版の雛形を作る.
+"""最新のモジュールをコピーして, 新しいMinecraftのバージョンの雛形を作る.
 
 使い方: ./scripts/minecraft/scaffold.py 26.4
-使ったローダーの版を, Markdownの表で出す.
+使ったローダーのバージョンを, Markdownの表で出す.
 """
 
 import re
@@ -16,7 +16,7 @@ from repository import ROOT, RUNTIMES, is_newer_series, newest_module
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("使い方: scaffold.py <Minecraftの版>")
+        sys.exit("使い方: scaffold.py <Minecraftのバージョン>")
     new, old = sys.argv[1], newest_module()
     check_addable(new, old)
     versions = {loader.name: loader.version for loader in find_loaders(new)}
@@ -33,11 +33,11 @@ def main():
 
 def check_addable(new, old):
     if new not in release_dates():
-        sys.exit(f"{new}はMinecraftの正式版ではない")
+        sys.exit(f"{new}はMinecraftの正式リリースではない")
     if not is_newer_series(new, old):
         sys.exit(f"{old}と同じか古い系列は追加できない: {new}")
     if missing := missing_loaders(new):
-        sys.exit(f"{new}に対応する版が無い: {', '.join(missing)}")
+        sys.exit(f"{new}に対応するバージョンが無い: {', '.join(missing)}")
 
 
 def copy_sources(old, new):
@@ -74,7 +74,7 @@ def include_modules(old, new):
 
 
 def add_to_catalog(old, new, versions):
-    """最低の版には, 動くと確かめるまでビルドの版を入れておく."""
+    """最低のバージョンには, 動くと確かめるまでビルドに使うバージョンを入れておく."""
     values = {
         "fabric-api": versions["Fabric API"],
         "fabric-loader": versions["Fabric Loader"],
@@ -131,7 +131,7 @@ def catalog_key(minecraft):
 
 def loader_table(minecraft):
     rows = [f"| {loader.name} | {loader.version} | {loader.status} |" for loader in find_loaders(minecraft)]
-    return "\n".join(["| ローダー | 版 | 状態 |", "| --- | --- | --- |", *rows])
+    return "\n".join(["| ローダー | バージョン | 状態 |", "| --- | --- | --- |", *rows])
 
 
 if __name__ == "__main__":
