@@ -14,20 +14,27 @@ runs:
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
-    # mainは古い版の結果を持ち越さないように, 一致するキャッシュだけを使う
+    # Forgeの版が上がったときは, 前の版の逆コンパイルの結果を使い回す
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.gradle/caches/minecraftforge
+        path: |
+          ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
+          !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
         key: ${{ steps.key.outputs.key }}
-        restore-keys: ${{ github.event_name == 'pull_request' && format('forge-{0}-', inputs.minecraft) || '' }}
+        restore-keys: forge-${{ inputs.minecraft }}-
     - if: steps.cache.outputs.cache-hit != 'true'
-      run: ./gradlew ":Forge:$MINECRAFT:help"
+      name: Drop the results for the previous Forge version and prepare this one
+      run: |
+        rm -rf ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/forge/net
+        ./gradlew ":Forge:$MINECRAFT:help"
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
     - if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.gradle/caches/minecraftforge
+        path: |
+          ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
+          !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
         key: ${{ steps.key.outputs.key }}

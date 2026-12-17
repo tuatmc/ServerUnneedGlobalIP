@@ -367,4 +367,4 @@ net.core.rmem_max = 4194304
 - `GITHUBLAB_USER` を使った,名前のアドレス
 - srv.usとの長時間の接続
 - 実際のCloudflare Tunnelとngrokを使ったHTTPモード
-- 26.2と26.1.2でのSRV_USモードの参加,NeoForgeとForgeの1.21.1での参加
+- 26.2と26.1.2でのSRV_USモードの参加
