@@ -5,7 +5,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.status.ClientStatusPacketListener;
 import net.minecraft.network.protocol.status.ClientboundStatusResponsePacket;
 
-/** つながずに, 用意した応答だけを返す接続. 送ったパケットは捨てられる. */
+/** つながずに, 用意した応答だけを返す接続. 送ったパケットは捨てられる. 問い合わせを始めるメソッドの引数がMinecraftのバージョンで違う. */
 final class ReplayConnection extends Connection {
     /** 返す応答. */
     private final ClientboundStatusResponsePacket response;
