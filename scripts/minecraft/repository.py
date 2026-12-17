@@ -20,31 +20,38 @@ def series_of(version):
     return ".".join(version.split(".")[:2])
 
 
-def is_newer_series(version, than):
-    """versionの系列が, thanの系列より新しいか."""
-    return parse(series_of(version)) > parse(series_of(than))
-
-
-def modules():
-    """モジュールがあるバージョンを返す."""
+def modules(runtime=r"\w+"):
+    """ランタイムにモジュールがあるバージョンを返す. ランタイムを省くと全て."""
     settings = (ROOT / "settings.gradle.kts").read_text()
-    return set(re.findall(r'^include\(":\w+:(.+)"\)$', settings, re.MULTILINE))
+    return set(re.findall(rf'^include\(":{runtime}:(.+)"\)$', settings, re.MULTILINE))
 
 
-def newest_module():
+def newest_module(runtime):
     """モジュールがある最新のバージョンを返す."""
-    return max(modules(), key=parse)
+    return max(modules(runtime), key=parse)
 
 
-def upgradable_modules():
-    """系列と, その修正リリースにも対応するモジュールを返す. 1.21.xは最後の数字が違うだけでも互換性がない."""
-    return {series_of(module): module for module in sorted(modules(), key=parse) if not module.startswith("1.")}
+def has_series(minecraft, runtime=r"\w+"):
+    """Minecraftと同じ系列のモジュールがあるか."""
+    return series_of(minecraft) in map(series_of, modules(runtime))
 
 
-def build_minecraft(module):
-    """モジュールのビルドに使うMinecraftのバージョンを返す."""
-    catalog = tomllib.loads((ROOT / CATALOG).read_text())
-    return catalog["versions"][f"minecraft-{catalog_key(module)}"]
+def is_patchable(module):
+    """修正リリースにも対応するモジュールか. 1.21.xは最後の数字が違うだけでも互換性がない."""
+    return not module.startswith("1.")
+
+
+def module_name(minecraft):
+    """Minecraftに使うモジュールの名前を返す. 同じ系列なら, どのランタイムでも先に作ったものに合わせる."""
+    return next((module for module in modules() if series_of(module) == series_of(minecraft)), minecraft)
+
+
+def build_minecraft(runtime, module):
+    """モジュールのビルドに使うMinecraftのバージョンを返す. NeoForgeのバージョンはMinecraftの3つの数字で始まる."""
+    versions = tomllib.loads((ROOT / CATALOG).read_text())["versions"]
+    if runtime == "NeoForge":
+        return ".".join(versions[f"neoforge-{catalog_key(module)}"].split(".")[:3]).removesuffix(".0")
+    return versions[f"{runtime.lower()}-minecraft-{catalog_key(module)}"]
 
 
 def catalog_key(module):
@@ -52,10 +59,10 @@ def catalog_key(module):
     return f"mc{module.replace('.', '')}"
 
 
-def substitute(path, pattern, replacement, count):
-    """ちょうどcount個を置き換える. 数が違えば, ファイルの形が変わっているので止める."""
+def substitute(path, pattern, replacement):
+    """ちょうど1個を置き換える. 数が違えば, ファイルの形が変わっているので止める."""
     file = ROOT / path
     text, replaced = re.subn(pattern, replacement, file.read_text(), flags=re.MULTILINE)
-    if replaced != count:
-        sys.exit(f"{path}の形が想定と違う. {pattern} が{count}個ではなく{replaced}個ある")
+    if replaced != 1:
+        sys.exit(f"{path}の形が想定と違う. {pattern} が1個ではなく{replaced}個ある")
     file.write_text(text)

@@ -2,7 +2,7 @@ name: New Minecraft
 
 on:
   schedule:
-    - cron: "23 4 * * *"
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -22,60 +22,90 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      state: ${{ steps.detect.outputs.state }}
-      series: ${{ steps.detect.outputs.series }}
-      missing: ${{ steps.detect.outputs.missing }}
-      versions: ${{ steps.detect.outputs.versions }}
+      runtime: ${{ steps.detect.outputs.runtime }}
+      version: ${{ steps.detect.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
           persist-credentials: false
       - id: detect
-        run: ./scripts/minecraft/list-proposals.sh | xargs -d '\n' ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
 
   propose:
     needs: detect
-    if: needs.detect.outputs.versions != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+    if: needs.detect.outputs.version != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write
-      issues: read
       pull-requests: write
+    outputs:
+      module: ${{ steps.propose.outputs.module }}
+      commit: ${{ steps.propose.outputs.commit }}
+      pull-request: ${{ steps.propose.outputs.pull-request }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
-      - run: |
+      - id: propose
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ./scripts/minecraft/propose.sh "$VERSION"
+          ./scripts/minecraft/propose.sh "$RUNTIME" "$VERSION" | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ matrix.version }}
+          RUNTIME: ${{ needs.detect.outputs.runtime }}
+          VERSION: ${{ needs.detect.outputs.version }}
 
-  report-delay:
-    needs: detect
-    if: needs.detect.outputs.state == 'overdue'
+  # GITHUB_TOKENで出したPRのCIは承認を待つので, 同じ確認をここで行う
+  check:
+    needs: propose
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.propose.outputs.commit }}
+      module: ${{ needs.propose.outputs.module }}
+    permissions:
+      contents: read
+
+  merge:
+    needs: [detect, propose, check]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: write
       issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PULL_REQUEST: ${{ needs.propose.outputs.pull-request }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: dev
-          persist-credentials: false
-      - run: ./scripts/minecraft/report-delay.sh "$SERIES" "$MISSING"
+      # ブランチにコミットが増えたか, devと競合していれば, マージできずに失敗する
+      - run: |
+          gh pr ready "$PULL_REQUEST"
+          gh pr merge "$PULL_REQUEST" --repo "$GH_REPO" --merge --match-head-commit "$COMMIT" --delete-branch ||
+            { gh pr ready --undo "$PULL_REQUEST"; exit 1; }
+        env:
+          COMMIT: ${{ needs.propose.outputs.commit }}
+      - run: |
+          gh issue create --title "${RUNTIME}の${VERSION}を実機で確かめる" --body "$PULL_REQUEST を自動でマージした. \`dev\`を\`main\`にマージする前に, [手順]($GUIDE)のとおりに確かめる."
+        env:
+          RUNTIME: ${{ needs.detect.outputs.runtime }}
+          VERSION: ${{ needs.detect.outputs.version }}
+          GUIDE: ${{ github.server_url }}/${{ github.repository }}/blob/dev/docs/ja/development.md#新しいminecraftのバージョンの追加
+
+  # 1回の実行では1つだけを扱うので, 残りを続けて調べる
+  next:
+    needs: [propose, merge]
+    if: ${{ !cancelled() && needs.propose.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run new-minecraft.yml --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
-          SERIES: ${{ needs.detect.outputs.series }}
-          MISSING: ${{ needs.detect.outputs.missing }}

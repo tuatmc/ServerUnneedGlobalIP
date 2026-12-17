@@ -3,6 +3,12 @@ name: Build
 on:
   workflow_call:
     inputs:
+      ref:
+        description: Commit to build instead of the one that triggered the workflow
+        type: string
+      module:
+        description: Module to build, such as Fabric/26.4. All modules if omitted
+        type: string
       upload-jars:
         type: boolean
         default: false
@@ -29,11 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
           fetch-depth: 2
       # Renovateのdevへのpull requestでバージョンの一覧だけが変わったときは, そのローダーだけを選ぶ
       - id: list
         env:
+          MODULE: ${{ inputs.module }}
           BRANCH: ${{ github.base_ref == 'dev' && github.head_ref || '' }}
         run: |
           if [ "$(git diff --name-only HEAD^ HEAD)" != gradle/libs.versions.toml ]; then
@@ -42,8 +50,8 @@ jobs:
           {
             grep '^version=' gradle.properties
             printf 'modules='
-            dirname -- */*/build.gradle.kts | jq -Rnc --arg branch "$BRANCH" '
-              [inputs / "/" | {runtime: .[0], minecraft: .[1]}]
+            dirname -- */*/build.gradle.kts | jq -Rnc --arg branch "$BRANCH" --arg module "$MODULE" '
+              [inputs | select($module == "" or . == $module) / "/" | {runtime: .[0], minecraft: .[1]}]
               | (map(select("renovate/" + (.runtime | ascii_downcase) == $branch)) | select(. != [])) // .'
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -53,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - id: gradle
         uses: ./.github/actions/setup-gradle
@@ -75,6 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup-gradle
       - if: matrix.runtime == 'Forge'
