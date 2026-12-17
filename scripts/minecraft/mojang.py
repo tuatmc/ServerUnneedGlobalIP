@@ -11,7 +11,7 @@ MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
 
 def release_dates():
-    """正式版と, その公開日時を返す."""
+    """正式リリースと, その公開日時を返す."""
     return {
         entry["id"]: datetime.fromisoformat(entry["releaseTime"])
         for entry in download_json(MANIFEST)["versions"]

@@ -12,7 +12,7 @@ readSharedSources()
 embedCore()
 includeLicenses()
 
-/** 利用者に求めるローダーの最低の版. */
+/** 利用者に求めるローダーの最低のバージョン. */
 fun minimumLoader(): String {
     val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
     val key = "${runtime.name.lowercase()}-min-mc${project.name.replace(".", "")}"

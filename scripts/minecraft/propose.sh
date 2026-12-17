@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 雛形を作り, minecraft/<版> のブランチからdevへの下書きのPRを出す. 使い方: propose.sh 26.4
+# 雛形を作り, minecraft/<バージョン> のブランチからdevへの下書きのPRを出す. 使い方: propose.sh 26.4
 set -euo pipefail
 
 version=$1
@@ -20,7 +20,7 @@ push_scaffold() {
 
 describe() {
     cat <<BODY
-Minecraft ${version}のモジュールの雛形を足す. 一つ前の版をコピーしただけで, 移植はまだ. $1
+Minecraft ${version}のモジュールの雛形を足す. 一つ前のバージョンをコピーしただけで, 移植はまだ. $1
 
 $2
 
@@ -28,8 +28,8 @@ $2
 
 - [ ] コンパイルエラーを直し, 全てのビルドを通す
 - [ ] 3つのローダーで, 起動, サーバ一覧の表示, 参加を実機で確かめる
-- [ ] Forgeの推奨版とNeoForgeの正式版に上げる. 出るまでマージしない
-- [ ] 最低の版 (\`*-min-mc${version//./}\`) と使い方の表を, 動くと確かめた版にする
+- [ ] Forgeの推奨バージョンとNeoForgeの正式リリースに上げる. 出るまでマージしない
+- [ ] 最低のバージョン (\`*-min-mc${version//./}\`) と使い方の表を, 動くと確かめたバージョンにする
 
 CIは, このブランチにpushするか, 「Approve workflows to run」を押すと動く.
 BODY

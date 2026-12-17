@@ -1,13 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "baseBranchPatterns": ["dev"],
-  "timezone": "Asia/Tokyo",
-  "schedule": ["* * * * 1"],
-  "updateNotScheduled": false,
   "prHourlyLimit": 0,
   "respectLatest": false,
   "groupSingleUpdates": true,
-  "group": { "commitMessageTopic": "{{{groupName}}}のビルドの版を上げる" },
+  "group": { "commitMessageTopic": "{{{groupName}}}のビルドのバージョンを上げる" },
   "commitMessageAction": "",
   "prBodyTemplate": "{{{table}}}{{{warnings}}}{{{controls}}}",
   "suppressNotifications": ["prEditedNotification"],
@@ -22,7 +19,7 @@
       "registryUrlTemplate": "https://maven.fabricmc.net/"
     },
     {
-      "description": "+の後のMinecraft版が同じ物だけを候補にする",
+      "description": "+の後のMinecraftのバージョンが同じ物だけを候補にする",
       "customType": "regex",
       "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
       "matchStrings": ["\\nfabric-api-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
@@ -41,7 +38,7 @@
       "extractVersionTemplate": "^[^-]+-(?<version>[^-]+)$"
     },
     {
-      "description": "最後の数の前のMinecraft版が同じ物だけを候補にする",
+      "description": "最後の数の前のMinecraftのバージョンが同じ物だけを候補にする",
       "customType": "regex",
       "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
       "matchStrings": ["\\nneoforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
@@ -70,7 +67,7 @@
       "groupName": "NeoForge"
     },
     {
-      "description": "Forgeのmajorは別のMinecraft版なので除く",
+      "description": "Forgeのmajorは別のMinecraft用なので除く",
       "matchDepNames": ["net.minecraftforge:forge"],
       "matchUpdateTypes": ["major"],
       "enabled": false

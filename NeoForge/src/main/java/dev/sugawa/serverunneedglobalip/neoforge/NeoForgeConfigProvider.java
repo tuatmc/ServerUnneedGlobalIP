@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** NeoForgeの標準のConfigで読んだ値を返すConfigProvider. 参加先のサーバがNeoForgeの側の値を変えても, 読んだときの値を使う. */
 public final class NeoForgeConfigProvider implements ConfigProvider {
-    /** Fabric版が作るファイルと同じ見た目にする. */
+    /** Fabric用のjarが作るファイルと同じ見た目にする. */
     private static final String COMMENT_PREFIX = " ";
 
     /** 読んだ値. */
@@ -129,7 +129,7 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
                 .define(item.name(), item.defaultValue(), Objects::nonNull);
     }
 
-    /** Fabric版と同じファイル名を返す. */
+    /** Fabric用と同じファイル名を返す. */
     private static String fileName(String modId, ConfigType type) {
         return modId + "-" + type.name().toLowerCase(Locale.ROOT) + ".toml";
     }

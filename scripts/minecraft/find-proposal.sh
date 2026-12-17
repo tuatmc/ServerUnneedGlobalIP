@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# その系列の版のブランチかPR (閉じたものも含む) があるかを出す. 使い方: find-proposal.sh 26.4
+# その系列のブランチかPR (閉じたものも含む) があるかを出す. 使い方: find-proposal.sh 26.4
 set -euo pipefail
 
 series=$1

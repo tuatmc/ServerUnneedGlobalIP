@@ -18,7 +18,7 @@ runs:
           25
     - run: echo "JDK21=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       shell: bash
-    # Minecraftの版ごとの行を除き, ローダーの更新では作り直さないようにする
+    # Minecraftのバージョンごとの行を除き, ローダーの更新では作り直さないようにする
     - id: key
       run: |
         hash=$(grep -v -- '-mc[0-9]' gradle/libs.versions.toml | cat - gradle/wrapper/gradle-wrapper.properties | sha256sum)
