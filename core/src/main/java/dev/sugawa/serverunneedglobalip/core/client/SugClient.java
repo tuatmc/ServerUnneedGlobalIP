@@ -48,7 +48,7 @@ public final class SugClient implements Closeable {
     /**
      * HTTPモードのサーバでありうるアドレスか. 通常のサーバに問い合わせを送らないように, 試す対象を絞る.
      *
-     * @param address プレイヤーが入力したままのアドレス. ポートが付いていればfalse
+     * @param address プレイヤーが入力したアドレスのホスト名とポート. ポートが付いていればfalse
      */
     public static boolean mayBeHttpServer(String address) {
         return HttpServerAddress.isCandidate(address);

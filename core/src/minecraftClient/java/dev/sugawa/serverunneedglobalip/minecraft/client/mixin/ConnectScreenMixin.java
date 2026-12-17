@@ -1,9 +1,9 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client.mixin;
 
+import dev.sugawa.serverunneedglobalip.minecraft.client.AddressProperties;
 import dev.sugawa.serverunneedglobalip.minecraft.client.HttpModeServers;
 import dev.sugawa.serverunneedglobalip.minecraft.client.ScreenSwitcher;
 import dev.sugawa.serverunneedglobalip.minecraft.client.SugConnector;
-import java.net.InetSocketAddress;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -68,7 +68,11 @@ abstract class ConnectScreenMixin extends Screen {
                         minecraft,
                         () -> updateStatus(Component.translatable("connect.connecting")),
                         destination ->
-                                connect(minecraft, toServerAddress(destination), server, transfer),
+                                connect(
+                                        minecraft,
+                                        AddressProperties.redirect(address, destination),
+                                        server,
+                                        transfer),
                         this::showFailure);
         sugConnector.start();
     }
@@ -86,11 +90,5 @@ abstract class ConnectScreenMixin extends Screen {
     @Unique
     private void showFailure(Component reason) {
         ScreenSwitcher.show(minecraft, new DisconnectedScreen(parent, connectFailedTitle, reason));
-    }
-
-    /** バニラの接続先の形にする. */
-    @Unique
-    private static ServerAddress toServerAddress(InetSocketAddress destination) {
-        return new ServerAddress(destination.getAddress().getHostAddress(), destination.getPort());
     }
 }
