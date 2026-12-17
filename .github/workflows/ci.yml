@@ -32,19 +32,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-java
-      - uses: ./.github/actions/gradle-cache
       - run: |
-          free -m; swapon --show; df -m / "$HOME" /mnt 2>/dev/null; nproc; du -sm ~/.gradle 2>/dev/null || true
-          (while true; do
-            echo "$(date +%T) $(awk '/^(MemAvailable|SwapFree)/{printf "%s%d ", $1, $2/1024}' /proc/meminfo) disk:$(df -m --output=avail / | tail -1) $(ps -eo rss,comm,args --sort=-rss --no-headers | head -3 | awk '{m=$0; gsub(/.*(mavenizer|neoform-runtime|nfrt|vineflower|GradleDaemon|GradleWorkerMain|KotlinCompileDaemon).*/,"", m); match($0,/(mavenizer|neoform-runtime|nfrt|vineflower|GradleDaemon|GradleWorkerMain|KotlinCompileDaemon)/); match($0,/-Xmx[0-9a-zA-Z]+/); printf "%d:%s:%s ", $1/1024, $2, substr($0,RSTART,RLENGTH)}')"
-            sleep 5
-          done) > "$RUNNER_TEMP/usage.log" &
-          ./gradlew build
+          free -m; df -m /
+          cat > "$RUNNER_TEMP/sample.sh" <<'S'
+          while true; do
+            echo "$(date +%T) $(awk '/^(MemAvailable|SwapFree)/{printf "%s%d ", $1, $2/1024}' /proc/meminfo) disk:$(df -m --output=avail / | tail -1)"
+            sleep 3
+          done
+          S
+          nohup bash "$RUNNER_TEMP/sample.sh" > "$RUNNER_TEMP/usage.log" 2>&1 &
+      - uses: ./.github/actions/prepare-minecraft
+      - run: ./gradlew build --continue
       - if: always()
         run: |
           cat "$RUNNER_TEMP/usage.log"
-          free -m; df -m /
-          du -m ~/.gradle/caches | awk "\$1 >= 25" | sort -n -k1,1 | tail -120
-          du -sm .gradle build ./*/build ./*/*/build
-          ls -d ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
-          sudo dmesg | grep -i -E 'oom|killed' | tail || true
+          df -m /; du -sm ~/.gradle/caches .gradle
