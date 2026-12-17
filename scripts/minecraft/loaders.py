@@ -1,4 +1,4 @@
-"""Minecraftの版に対応する, 各ローダーの最新の版."""
+"""各ローダーの, Minecraftに対応する最新のバージョン."""
 
 import re
 from dataclasses import dataclass
@@ -14,15 +14,15 @@ NEOFORGE = "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-me
 
 @dataclass(frozen=True)
 class Loader:
-    """ローダーの版. 対応版が無ければversionはNone."""
+    """ローダーのバージョン. 対応するものが無ければversionはNone."""
 
     name: str
     version: str | None
-    status: str = "正式版"
+    status: str = "正式リリース"
 
 
 def find_loaders(minecraft):
-    """全てのローダーの版を返す."""
+    """全てのローダーのバージョンを返す."""
     return [
         _fabric_loader(minecraft),
         _fabric_api(minecraft),
@@ -32,7 +32,7 @@ def find_loaders(minecraft):
 
 
 def missing_loaders(minecraft):
-    """対応版が無いローダーの名前を返す."""
+    """対応するバージョンが無いローダーの名前を返す."""
     return [loader.name for loader in find_loaders(minecraft) if loader.version is None]
 
 
@@ -45,7 +45,7 @@ def _fabric_loader(minecraft):
 
 
 def _fabric_api(minecraft):
-    """snapshotの段階から正式版と同じ名前で出るので, これだけでは対応したと言えない."""
+    """snapshotの段階から正式リリースと同じ名前で出るので, これだけでは対応したと言えない."""
     suffix = f"+{minecraft}"
     versions = [v for v in maven_versions(FABRIC_API) if re.fullmatch(r"[\d.]+" + re.escape(suffix), v)]
     newest = max(versions, key=lambda v: parse(v.removesuffix(suffix)), default=None)
@@ -55,14 +55,14 @@ def _fabric_api(minecraft):
 def _forge(minecraft):
     promotions = download_json(FORGE)["promos"]
     if recommended := promotions.get(f"{minecraft}-recommended"):
-        return Loader("Forge", recommended, "推奨版")
-    return Loader("Forge", promotions.get(f"{minecraft}-latest"), "推奨版ではない")
+        return Loader("Forge", recommended, "推奨バージョン")
+    return Loader("Forge", promotions.get(f"{minecraft}-latest"), "推奨バージョンではない")
 
 
 def _neoforge(minecraft):
-    """版はMinecraftの3つの数字の後に番号が付く. 26.4用は26.4.0.1, 26.4.1用は26.4.1.1."""
+    """バージョンはMinecraftの3つの数字の後に番号が付く. 26.4用は26.4.0.1, 26.4.1用は26.4.1.1."""
     prefix = minecraft if minecraft.count(".") == 2 else f"{minecraft}.0"
     versions = [v for v in maven_versions(NEOFORGE) if re.fullmatch(re.escape(prefix) + r"\.\d+(-beta)?", v)]
     releases = [v for v in versions if not v.endswith("-beta")]
     newest = max(releases or versions, key=lambda v: parse(v.removesuffix("-beta")), default=None)
-    return Loader("NeoForge", newest, "正式版" if releases else "ベータ版")
+    return Loader("NeoForge", newest, "正式リリース" if releases else "ベータ")

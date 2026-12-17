@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      # Renovateのdevへのpull requestで版の一覧だけが変わったときは, そのローダーだけを選ぶ
+      # Renovateのdevへのpull requestでバージョンの一覧だけが変わったときは, そのローダーだけを選ぶ
       - id: list
         env:
           BRANCH: ${{ github.base_ref == 'dev' && github.head_ref || '' }}

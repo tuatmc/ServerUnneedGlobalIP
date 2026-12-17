@@ -8,9 +8,9 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 
 | ローダー | Minecraft | 必要なもの |
 | --- | --- | --- |
-| Fabric | 26.3, 26.2, 26.1.2, 1.21.1 | 下の表の版以上のFabric Loader,Fabric API |
-| Forge | 26.3, 26.2, 26.1.2, 1.21.1 | 下の表の版以上のForge |
-| NeoForge | 26.3, 26.2, 26.1.2, 1.21.1 | 下の表の版以上のNeoForge |
+| Fabric | 26.3, 26.2, 26.1.2, 1.21.1 | 下の表のバージョン以上のFabric Loader,Fabric API |
+| Forge | 26.3, 26.2, 26.1.2, 1.21.1 | 下の表のバージョン以上のForge |
+| NeoForge | 26.3, 26.2, 26.1.2, 1.21.1 | 下の表のバージョン以上のNeoForge |
 
 | Minecraft | Fabric Loader | Forge | NeoForge | Java |
 | --- | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 | 1.21.1 | 0.15.11 | 52.0.0 | 21.1.1 | 21 |
 
 - 使うローダーとMinecraftのバージョンに合うjarを選んでください
-- 各jarは,そのバージョン以上で,次の版より前のMinecraftで動きます.例: 26.3用は26.3.x,26.1.2用は26.1.2以上の26.1.x
+- 各jarは,そのバージョン以上で,次のバージョンより前のMinecraftで動きます.例: 26.3用は26.3.x,26.1.2用は26.1.2以上の26.1.x
 - 1.21.1用のjarは1.21.1だけで動きます
 - 専用サーバだけに対応します.LANに公開したシングルプレイには対応しません
 
@@ -344,7 +344,7 @@ net.core.rmem_max = 4194304
 - サーバは,次のものをhttpsで公開します.サーバアドレスを知っている人と,srv.usかトンネルの運営者に見えます
   - グローバルIPとポート,LANのIPとMinecraftのポート
   - 通常のサーバが一覧のために答えるものと同じ情報: MOTD,バージョン,アイコン,人数,参加しているプレイヤーの名前とUUID (最大12人),署名付きチャットを必須にしているか
-  - MODの情報.ForgeではMODの一覧と版,Fabric 26.3では互換性の確認を宣言したMODだけ,NeoForgeではMODが入っていることだけ
+  - MODの情報.ForgeではMODの一覧とバージョン,Fabric 26.3では互換性の確認を宣言したMODだけ,NeoForgeではMODが入っていることだけ
 - `server.properties` で,公開する情報を減らせます
   - `hide-online-players=true`: 参加しているプレイヤーの名前とUUIDを出しません.人数は出ます
   - `enable-status=false`: アドレスだけを出します.一覧のMOTDは空になり,人数は `???` になります

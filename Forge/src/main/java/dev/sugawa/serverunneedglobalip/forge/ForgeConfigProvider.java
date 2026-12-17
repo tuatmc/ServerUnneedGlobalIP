@@ -18,7 +18,7 @@ import net.minecraftforge.fml.loading.FMLPaths;
  * 参加先のサーバからの上書きを受けない.
  */
 public final class ForgeConfigProvider implements ConfigProvider {
-    /** Fabric版が作るファイルと同じ見た目にする. */
+    /** Fabric用のjarが作るファイルと同じ見た目にする. */
     private static final String COMMENT_PREFIX = " ";
 
     /** 読んだ値. */
@@ -105,7 +105,7 @@ public final class ForgeConfigProvider implements ConfigProvider {
         return FMLPaths.CONFIGDIR.get().resolve(fileName(type));
     }
 
-    /** Fabric版, NeoForge版と同じファイル名を返す. */
+    /** Fabric用, NeoForge用と同じファイル名を返す. */
     private static String fileName(ConfigType type) {
         return SugMod.MOD_ID + "-" + type.name().toLowerCase(Locale.ROOT) + ".toml";
     }
