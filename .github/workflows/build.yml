@@ -92,7 +92,7 @@ jobs:
           ./gradlew --stop > /dev/null
           df -h / | tail -1
           echo "minimum available memory: $(sort -n /tmp/available | head -1) MB"
-          du -sm ~/.gradle/caches ~/.gradle/caches/* ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/* 2> /dev/null | sort -n | tail -15
+          du -sm ~/.gradle/caches ~/.gradle/caches/* ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/* 2> /dev/null | sort -n | tail -15 || true
       - if: matrix.minecraft == '26.3' && matrix.runtime != 'Forge' && steps.full.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
