@@ -22,5 +22,5 @@ def download_json(url):
 
 
 def maven_versions(url):
-    """maven-metadata.xmlの版の一覧を読む."""
+    """maven-metadata.xmlのバージョンの一覧を読む."""
     return [node.text for node in ElementTree.fromstring(download(url)).iter("version")]

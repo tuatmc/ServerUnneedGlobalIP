@@ -48,7 +48,7 @@ fun Project.fillModsToml() {
     }
 }
 
-/** Fabric版と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
+/** Fabric用と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
 fun compatibleVersions(minecraft: String): String {
     if (minecraft.startsWith("1.")) return "[$minecraft]"
     val (year, drop) = minecraft.split(".").map(String::toInt)
