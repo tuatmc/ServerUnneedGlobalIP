@@ -76,13 +76,10 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      issues: write
       pull-requests: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUNTIME: ${{ needs.detect.outputs.runtime }}
-      VERSION: ${{ needs.detect.outputs.version }}
       BRANCH: minecraft/${{ needs.detect.outputs.runtime }}/${{ needs.detect.outputs.version }}
       PULL_REQUEST: ${{ needs.propose.outputs.pull-request }}
     steps:
@@ -90,7 +87,7 @@ jobs:
       - name: Merge the checked commit into dev
         run: |
           current=$(gh pr view "$PULL_REQUEST" --json baseRefName,headRefOid,state --jq '"\(.baseRefName) \(.headRefOid) \(.state)"')
-          if [[ $current != "dev $COMMIT "@(OPEN|MERGED) ]]; then
+          if [[ $current != "dev $COMMIT OPEN" ]]; then
             echo "::error::The pull request is not the one that was checked: $current"
             exit 1
           fi
@@ -98,11 +95,6 @@ jobs:
             -f commit_message="Merge pull request #${PULL_REQUEST##*/} from $BRANCH"
         env:
           COMMIT: ${{ needs.propose.outputs.commit }}
-      - name: Create an issue to verify it in the game
-        run: |
-          gh issue create --title "${RUNTIME}の${VERSION}を実機で確かめる" --body "$PULL_REQUEST を自動でマージした. \`dev\`を\`main\`にマージする前に, [手順]($GUIDE)のとおりに確かめる."
-        env:
-          GUIDE: ${{ github.server_url }}/${{ github.repository }}/blob/dev/docs/ja/development.md#新しいminecraftのバージョンの追加
       # GitHubがPRをマージ済みにする前に消すと, 閉じただけの扱いになる
       - name: Delete the branch
         continue-on-error: true

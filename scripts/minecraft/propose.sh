@@ -21,7 +21,7 @@ updated=$(./scripts/minecraft/update.py "$runtime" "$version")
 # ブランチだけが残ると, 次の実行でpushできない
 url=$(gh pr create --draft --base dev --head "$branch" --title "$title" --body "${updated#*$'\n'}
 
-[CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`dev\`にマージし, 実機で確かめるためのIssueを作る.
+[CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`dev\`にマージする.
 
 CIが終わってもこのPRが開いていれば, 失敗している. [手順]($repository/blob/dev/docs/ja/development.md#新しいminecraftのバージョンの追加)のとおりに, このブランチで直す.") ||
     { git push origin --delete "$branch" >&2; exit 1; }
