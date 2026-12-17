@@ -38,11 +38,13 @@ fun Project.includeNightConfigLicense() {
 fun Project.fillModJson() {
     val loom = the<LoomGradleExtensionAPI>()
     val toolchain = the<JavaPluginExtension>().toolchain
+    val minimumLoader = extra["minimumLoader"]
     tasks.named<ProcessResources>("processResources") {
         val minecraft = loom.minecraftVersion.get()
         val properties =
             mapOf(
                 "version" to project.version,
+                "loader" to minimumLoader,
                 // 1.21.xは最後の数字が違うだけでも互換性がない
                 "minecraft" to if (minecraft.startsWith("1.")) minecraft else "~$minecraft",
                 "java" to toolchain.languageVersion.get(),
