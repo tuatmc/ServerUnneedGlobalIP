@@ -44,7 +44,7 @@ jobs:
         run: |
           cat "$RUNNER_TEMP/usage.log"
           free -m; df -m /
-          du -m --max-depth=3 ~/.gradle | sort -n | tail -40
+          du -m ~/.gradle/caches | awk "\$1 >= 25" | sort -n -k1,1 | tail -120
           du -sm .gradle build ./*/build ./*/*/build
           ls -d ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
           sudo dmesg | grep -i -E 'oom|killed' | tail || true
