@@ -56,6 +56,7 @@ class SrvUsModeTest {
         }
         assertTrue(tunnel.closedBeforeHttp);
 
+        Thread.sleep(500);
         try (SugServer server = server()) {
             server.start();
             assertEquals(firstKey, tunnel.key.publicKey());
