@@ -118,7 +118,7 @@ mise run test
   - coreのテストは別のjobで1回だけ行う.手元では`mise run build <runtime:version>`で同じjarを作れる
 - キャッシュ
   - どのjobも使うGradleのプラグインなどは,1つを共有する
-  - Forgeは準備 (逆コンパイルなど) に1つ約8分かかるので,結果をjarごとに保存する.Forgeの版を上げると,前の版の結果を読んで差分だけを準備する
+  - Forgeは準備 (逆コンパイルなど) に1つ4分から8分かかるので,結果をjarごとに保存する.Forgeの版を上げると,前の版の結果を読んで差分だけを準備する
   - FabricとNeoForgeは準備が1分ほどで済むので保存しない
   - 全てのビルドは,キャッシュがあれば約2分,Forgeの版を上げたときは約3分,無ければ約9分かかる
 - Release (`.github/workflows/release.yml`)
