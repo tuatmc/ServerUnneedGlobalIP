@@ -27,7 +27,7 @@ public final class SugServerPing {
         String host = ServerAddress.parseString(data.ip).getHost();
         if (HttpModePing.isNormalPing()
                 || StatusReplay.isReplaying()
-                || !SugClient.mayBeHttpServer(ServerAddresses.hostAndPort(data.ip))) {
+                || !SugClient.mayBeHttpServer(AddressProperties.removeFrom(data.ip))) {
             return false;
         }
         HttpModePing.ping(data, host, onPongResponse, normalPing);

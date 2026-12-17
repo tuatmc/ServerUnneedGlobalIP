@@ -1,8 +1,8 @@
 package dev.sugawa.serverunneedglobalip.minecraft.client.mixin;
 
+import dev.sugawa.serverunneedglobalip.minecraft.client.AddressProperties;
 import dev.sugawa.serverunneedglobalip.minecraft.client.HttpModeServers;
 import dev.sugawa.serverunneedglobalip.minecraft.client.ScreenSwitcher;
-import dev.sugawa.serverunneedglobalip.minecraft.client.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.minecraft.client.SugConnector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -70,7 +70,7 @@ abstract class ConnectScreenMixin extends Screen {
                         destination ->
                                 connect(
                                         minecraft,
-                                        ServerAddresses.redirect(address, destination),
+                                        AddressProperties.redirect(address, destination),
                                         server,
                                         transfer),
                         this::showFailure);
