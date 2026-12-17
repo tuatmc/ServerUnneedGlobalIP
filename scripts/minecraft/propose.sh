@@ -1,47 +1,31 @@
 #!/usr/bin/env bash
-# 雛形を作り, minecraft/<バージョン> のブランチからdevへの下書きのPRを出す. 使い方: propose.sh 26.4
+# minecraft/<ランタイム>/<バージョン> のブランチからdevへ下書きのPRを出し, CIに渡すものを `名前=値` の行で出す.
+# 使い方: propose.sh Fabric 26.5
 set -euo pipefail
 
-version=$1
-branch=minecraft/$version
-series=$(cut -d. -f1,2 <<<"$version")
-
-find_issue() {
-    gh issue list --limit 1000 --json number,title \
-        --jq ".[] | select(.title == \"Minecraft ${series}に対応する\") | \"対応: #\(.number)\""
-}
-
-push_scaffold() {
-    git switch -c "$branch"
-    git add -A
-    git commit -m "Minecraft ${version}の雛形を足す"
-    git push origin "$branch"
-}
-
-describe() {
-    cat <<BODY
-Minecraft ${version}のモジュールの雛形を足す. 一つ前のバージョンをコピーしただけで, 移植はまだ. $1
-
-$2
-
-このブランチで行うこと
-
-- [ ] コンパイルエラーを直し, 全てのビルドを通す
-- [ ] 3つのローダーで, 起動, サーバ一覧の表示, 参加を実機で確かめる
-- [ ] 最低のバージョン (\`*-min-mc${version//./}\`) と使い方の表を, 動くと確かめたバージョンにする
-
-全て済んだらマージする. ローダーの正式リリースや推奨バージョンは待たない.
-
-CIは, このブランチにpushするか, 「Approve workflows to run」を押すと動く.
-BODY
-}
+runtime=$1
+version=$2
+branch=minecraft/$runtime/$version
+title="${runtime}の${version}に対応する"
+repository=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
 
 cd "$(dirname "$0")/../.."
-issue=$(find_issue)
-loaders=$(./scripts/minecraft/scaffold.py "$version")
-body=$(describe "$issue" "$loaders")
-push_scaffold
+updated=$(./scripts/minecraft/update.py "$runtime" "$version")
+{
+    git switch -c "$branch"
+    git add -A
+    git commit -m "$title"
+    git push origin "$branch"
+} >&2
 
-# ブランチだけが残ると, 次の実行でPRがあるとみなしてしまう
-gh pr create --draft --base dev --head "$branch" --title "Minecraft ${version}に対応する" --body "$body" ||
-    { git push origin --delete "$branch"; exit 1; }
+# ブランチだけが残ると, 次の実行でpushできない
+url=$(gh pr create --draft --base dev --head "$branch" --title "$title" --body "${updated#*$'\n'}
+
+[CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`dev\`にマージし, 実機で確かめるためのIssueを作る.
+
+CIが終わってもこのPRが開いていれば, 失敗している. [手順]($repository/blob/dev/docs/ja/development.md#新しいminecraftのバージョンの追加)のとおりに, このブランチで直す.") ||
+    { git push origin --delete "$branch" >&2; exit 1; }
+
+echo "module=${updated%%$'\n'*}"
+echo "commit=$(git rev-parse HEAD)"
+echo "pull-request=$url"

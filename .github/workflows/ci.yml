@@ -3,6 +3,16 @@ name: CI
 on:
   pull_request:
     branches: [dev, main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check
+        type: string
+        required: true
+      module:
+        description: Module to build, such as Fabric/26.4
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -18,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - if: github.base_ref == 'main'
         name: Show whether the version is already released
@@ -34,5 +45,8 @@ jobs:
       - run: ./gradlew :{core,Fabric,Forge,NeoForge}:{spotlessCheck,checkstyle}
 
   build:
-    if: github.base_ref == 'main' || startsWith(github.head_ref, 'renovate/') || startsWith(github.head_ref, 'minecraft/')
+    if: inputs.ref || github.base_ref == 'main' || startsWith(github.head_ref, 'renovate/') || startsWith(github.head_ref, 'minecraft/')
     uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+      module: ${{ inputs.module }}

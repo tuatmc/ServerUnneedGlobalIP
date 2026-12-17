@@ -3,20 +3,15 @@
 import io
 import json
 import zipfile
-from datetime import datetime
 
 from download import download, download_json
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
 
-def release_dates():
-    """正式リリースと, その公開日時を返す."""
-    return {
-        entry["id"]: datetime.fromisoformat(entry["releaseTime"])
-        for entry in download_json(MANIFEST)["versions"]
-        if entry["type"] == "release"
-    }
+def releases():
+    """正式リリースのバージョンを返す."""
+    return [entry["id"] for entry in download_json(MANIFEST)["versions"] if entry["type"] == "release"]
 
 
 def pack_formats(minecraft):

@@ -2,6 +2,7 @@
 
 val runtime = project.parent!!
 
+if (runtime.name == "Forge") extra["minecraft"] = catalogVersion("forge-minecraft")
 extra["loader"] = loader()
 extra["minimumLoader"] = minimumLoader()
 
