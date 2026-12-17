@@ -120,6 +120,7 @@ jobs:
     permissions:
       actions: write
     steps:
-      - run: gh workflow run new-minecraft.yml --repo "$GITHUB_REPOSITORY"
+      # --refが無いと既定のブランチを調べるために, contents: readが要る
+      - run: gh workflow run new-minecraft.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ github.token }}
