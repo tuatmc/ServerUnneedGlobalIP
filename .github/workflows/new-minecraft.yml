@@ -8,7 +8,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: new-minecraft
+  group: test-155
 
 defaults:
   run:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: test/issue-155-base
           persist-credentials: false
       - id: detect
         run: ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: test/issue-155-base
       - id: propose
         run: |
           git config user.name "github-actions[bot]"
@@ -91,7 +91,7 @@ jobs:
         env:
           COMMIT: ${{ needs.propose.outputs.commit }}
       - run: |
-          gh issue create --title "${RUNTIME}の${VERSION}を実機で確かめる" --body "$PULL_REQUEST を自動でマージした. \`dev\`を\`main\`にマージする前に, [手順]($GUIDE)のとおりに確かめる."
+          gh issue create --title "[確認用] ${RUNTIME}の${VERSION}を実機で確かめる" --body "$PULL_REQUEST を自動でマージした. \`dev\`を\`main\`にマージする前に, [手順]($GUIDE)のとおりに確かめる."
         env:
           RUNTIME: ${{ needs.detect.outputs.runtime }}
           VERSION: ${{ needs.detect.outputs.version }}
@@ -106,6 +106,6 @@ jobs:
     permissions:
       actions: write
     steps:
-      - run: gh workflow run new-minecraft.yml --repo "$GITHUB_REPOSITORY"
+      - run: gh workflow run new-minecraft.yml --ref test/issue-155-base --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}

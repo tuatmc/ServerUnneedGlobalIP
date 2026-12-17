@@ -9,7 +9,6 @@ pluginManagement {
 rootProject.name = "ServerUnneedGlobalIP"
 
 include(":core")
-include(":Fabric:26.4")
 include(":Fabric:26.3")
 include(":Fabric:26.2")
 include(":Fabric:26.1.2")
@@ -19,7 +18,6 @@ include(":Forge:26.3")
 include(":Forge:26.2")
 include(":Forge:26.1.2")
 include(":Forge:1.21.1")
-include(":NeoForge:26.4")
 include(":NeoForge:26.3")
 include(":NeoForge:26.2")
 include(":NeoForge:26.1.2")

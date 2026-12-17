@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [test/issue-155-base, test/issue-155-main]
   workflow_call:
     inputs:
       ref:
