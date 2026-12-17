@@ -67,7 +67,7 @@ jobs:
           fi
 
           if [ "$state" = none ]; then
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" --generate-notes --notes "$NOTES"
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --notes "$NOTES"
           fi
           gh release upload "$TAG" --clobber release-jars/*.jar
           gh release edit "$TAG" --target "$GITHUB_SHA" --draft=false
