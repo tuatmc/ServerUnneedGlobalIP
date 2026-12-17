@@ -450,13 +450,13 @@ sequenceDiagram
 ## 接続のID
 
 - 26.4以降の`server.properties`の`allowed-connection-ids`に,コンマ区切りでIDを書いたサーバは,そのIDを付けた相手だけに答える
-- クライアントは,アドレスに付いたIDを,`GET /serverinfo`と`POST /connect`の両方のクエリに`?_id_<ID>`として付ける
+- クライアントは,アドレスに付いたIDを,`GET /serverinfo`と`POST /connect`の両方のクエリに`?_id=<ID>`として付ける
   - IDは`<ID>@<ホスト名>`か`<ホスト名>?_id=<ID>`で付ける.Minecraftがどちらも同じIDとして読む
-  - エンコードは,Minecraftが通常の接続でサーバに送るときと同じ (`application/x-www-form-urlencoded`,UTF-8).キーと値の区切りだけが違い,通常の接続では`_id=<ID>`
+  - 形とエンコード (`application/x-www-form-urlencoded`,UTF-8) は,Minecraftが通常の接続でサーバに送るものと同じ
   - 26.3以前のクライアントはIDを付けられない
 - サーバは,他の処理より先にIDを確かめる.断る相手には,グローバルIPも`status`も返さず,STUNへの問い合わせもHELLOパケットの送信もしない.受け付けの制限にも数えない
   - 基準は通常の接続と同じで,Minecraftのメソッドで比べる.完全に一致するもの (大文字小文字を区別する) だけを受け入れ,`allowed-connection-ids`が空なら全て受け入れる
-  - クエリにIDが複数あれば,最後のものを使う.他のキーは無視する
+  - クエリの読み方もMinecraftと同じで,`_id`が複数あれば最後のものを使う.他のキーは無視する
   - 断るときは,無いパスと同じ`404`を返す.IDが要ることは知らせない.通常の接続でも,Minecraftは理由を送らずに切る
 - クライアントは,断られるとsugのサーバではないとみなし,通常の接続の結果 (「サーバーに接続できません」) を表示する
   - 同じホストでも,IDが違う項目は別のサーバとして問い合わせ,結果を使い回さない

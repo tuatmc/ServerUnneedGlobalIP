@@ -123,7 +123,7 @@ class HttpSignalingTest {
 
     @Test
     void answersOnlyAllowedConnectionIds() throws Exception {
-        Optional<String> allowed = Optional.of("a b&_id_c=%41あ");
+        Optional<String> allowed = Optional.of("a b&_id=%41あ");
         connectionIds = allowed::equals;
         start();
         for (Optional<String> id : List.of(Optional.<String>empty(), Optional.of("A b"))) {
@@ -132,7 +132,7 @@ class HttpSignalingTest {
             assertThrows(SignalingException.class, () -> client.request(CLIENT, TIMEOUT));
             assertThrows(SignalingException.class, () -> client.request(CLIENT, TIMEOUT));
         }
-        String blocked = send(HttpRequest.newBuilder(uri("/serverinfo?_id_x")).GET()).body();
+        String blocked = send(HttpRequest.newBuilder(uri("/serverinfo?_id=x")).GET()).body();
         connectionIds = id -> true;
         assertEquals(blocked, send(HttpRequest.newBuilder(uri("/serverinfo/x")).GET()).body());
 
@@ -145,9 +145,9 @@ class HttpSignalingTest {
 
     @Test
     void readsLastConnectionIdAmongOtherParameters() {
-        assertEquals(Optional.empty(), ConnectionIdQuery.read(uriWith("a=_id_b&_id=c")));
-        assertEquals(Optional.of("b"), ConnectionIdQuery.read(uriWith("_id_a&_id_b&x=1")));
-        assertEquals(Optional.of(""), ConnectionIdQuery.read(uriWith("_id_")));
+        assertEquals(Optional.empty(), ConnectionIdQuery.read(uriWith("a=_id&_id_=b")));
+        assertEquals(Optional.of("b=c"), ConnectionIdQuery.read(uriWith("_id=a&_id=b=c&x=1")));
+        assertEquals(Optional.of(""), ConnectionIdQuery.read(uriWith("_id")));
     }
 
     @Test
