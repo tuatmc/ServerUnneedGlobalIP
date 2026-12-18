@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: main
           persist-credentials: false
       - id: detect
         run: ./scripts/minecraft/detect.py | tee -a "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: main
       - id: propose
         run: |
           git config user.name "github-actions[bot]"
@@ -75,6 +75,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
+      actions: write
       contents: write
       pull-requests: read
     env:
@@ -83,18 +84,21 @@ jobs:
       BRANCH: minecraft/${{ needs.detect.outputs.runtime }}/${{ needs.detect.outputs.version }}
       PULL_REQUEST: ${{ needs.propose.outputs.pull-request }}
     steps:
-      # PRをマージすると, 宛先がmainに変わっていればmainに入る. 宛先を指定できるAPIで, 確かめたコミットをdevに入れる
-      - name: Merge the checked commit into dev
+      # PRをマージすると, 宛先が変わっていればそこに入る. 宛先を指定できるAPIで, 確かめたコミットをmainに入れる
+      - name: Merge the checked commit into main
         run: |
           current=$(gh pr view "$PULL_REQUEST" --json baseRefName,headRefOid,state --jq '"\(.baseRefName) \(.headRefOid) \(.state)"')
-          if [[ $current != "dev $COMMIT OPEN" ]]; then
+          if [[ $current != "main $COMMIT OPEN" ]]; then
             echo "::error::The pull request is not the one that was checked: $current"
             exit 1
           fi
-          gh api --silent "repos/$GH_REPO/merges" -f base=dev -f head="$COMMIT" \
+          gh api --silent "repos/$GH_REPO/merges" -f base=main -f head="$COMMIT" \
             -f commit_message="Merge pull request #${PULL_REQUEST##*/} from $BRANCH"
         env:
           COMMIT: ${{ needs.propose.outputs.commit }}
+      # GITHUB_TOKENでのpushではReleaseが動かない
+      - name: Run the release
+        run: gh workflow run release.yml --ref main
       # GitHubがPRをマージ済みにする前に消すと, 閉じただけの扱いになる
       - name: Delete the branch
         continue-on-error: true
