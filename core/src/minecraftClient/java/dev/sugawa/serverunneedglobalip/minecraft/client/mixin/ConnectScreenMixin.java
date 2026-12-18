@@ -57,14 +57,14 @@ abstract class ConnectScreenMixin extends Screen {
             ServerData server,
             TransferState transfer,
             CallbackInfo info) {
-        if (!HttpModeServers.contains(address.getHost())) {
+        if (!HttpModeServers.contains(address, server.ip)) {
             return;
         }
         info.cancel();
         updateStatus(Component.translatable("serverunneedglobalip.connect.checking"));
         sugConnector =
                 new SugConnector(
-                        address.getHost(),
+                        AddressProperties.targetOf(address),
                         minecraft,
                         () -> updateStatus(Component.translatable("connect.connecting")),
                         destination ->

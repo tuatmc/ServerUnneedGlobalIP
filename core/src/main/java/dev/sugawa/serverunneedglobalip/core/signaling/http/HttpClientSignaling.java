@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
+import java.util.Optional;
 
 /** HTTPモードのクライアント側のシグナリング. */
 public final class HttpClientSignaling implements Closeable {
@@ -25,10 +26,14 @@ public final class HttpClientSignaling implements Closeable {
     /** サーバのURL. 末尾は/. */
     private final URI baseUri;
 
+    /** 全てのリクエストに付ける接続のID. */
+    private final Optional<String> connectionId;
+
     /** baseUriは{@code https://<ホスト名>/}の形. */
-    public HttpClientSignaling(HttpClient http, URI baseUri) {
+    public HttpClientSignaling(HttpClient http, URI baseUri, Optional<String> connectionId) {
         this.transport = new HttpTransport(http);
         this.baseUri = baseUri;
+        this.connectionId = connectionId;
     }
 
     /** {@code GET /serverinfo}で取得する. */
@@ -73,9 +78,11 @@ public final class HttpClientSignaling implements Closeable {
         transport.close();
     }
 
-    /** リクエストを作り始める. 切れた接続を使い回さないようHTTP/1.1にする. */
+    /** リクエストを作り始める. 切れた接続を使い回さないようHTTP/1.1にする. 使えないURLの例外の文に入らないように, IDは後から付ける. */
     private HttpRequest.Builder request(String path) {
-        return HttpRequest.newBuilder(baseUri.resolve(path.substring(1)))
+        String target = ConnectionIdQuery.appendTo(path.substring(1), connectionId);
+        return HttpRequest.newBuilder(baseUri)
+                .uri(baseUri.resolve(target))
                 .version(HttpClient.Version.HTTP_1_1)
                 .header("Accept", "application/json");
     }

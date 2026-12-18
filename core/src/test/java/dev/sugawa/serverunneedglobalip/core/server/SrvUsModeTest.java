@@ -86,6 +86,7 @@ class SrvUsModeTest {
                 new SrvUsMode(gameDirectory, config, tunnel, listener),
                 25565,
                 Optional::empty,
+                connectionId -> true,
                 listener,
                 client -> true);
     }

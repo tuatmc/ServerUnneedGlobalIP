@@ -21,7 +21,7 @@ final class ServerListing {
     private static final String NAT_KEY = "nat";
 
     /** サーバごとのserverinfo. */
-    private final RecentResults<String, ServerInfo> infos;
+    private final RecentResults<TargetServer, ServerInfo> infos;
 
     /** NATチェックの結果. */
     private final RecentResults<String, InetSocketAddress> natChecks;
@@ -33,7 +33,9 @@ final class ServerListing {
 
     /** 両方の終わりを待つ. このModのサーバか分からない相手のために, STUNに問い合わせない. */
     ListedServer list(
-            String server, Callable<ServerInfo> fetchInfo, Callable<InetSocketAddress> checkNat)
+            TargetServer server,
+            Callable<ServerInfo> fetchInfo,
+            Callable<InetSocketAddress> checkNat)
             throws SugException, IOException {
         try {
             ServerInfo info = resultOf(infos.get(server, fetchInfo));

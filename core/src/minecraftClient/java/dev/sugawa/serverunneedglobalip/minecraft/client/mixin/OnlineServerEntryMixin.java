@@ -3,7 +3,6 @@ package dev.sugawa.serverunneedglobalip.minecraft.client.mixin;
 import dev.sugawa.serverunneedglobalip.minecraft.client.HttpModeServers;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +23,7 @@ abstract class OnlineServerEntryMixin {
     /** 問い合わせに成功したときのpingを消す. 他の状態のアイコンは残す. */
     @Inject(method = "refreshStatus", at = @At("TAIL"))
     private void showSugStatus(CallbackInfo info) {
-        if (!HttpModeServers.contains(ServerAddress.parseString(serverData.ip).getHost())) {
+        if (!HttpModeServers.contains(serverData.ip)) {
             return;
         }
         if (serverData.state() == ServerData.State.SUCCESSFUL) {
