@@ -37,22 +37,15 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-          fetch-depth: 2
-      # Renovateのdevへのpull requestでバージョンの一覧だけが変わったときは, そのローダーだけを選ぶ
       - id: list
         env:
           MODULE: ${{ inputs.module }}
-          BRANCH: ${{ github.base_ref == 'dev' && github.head_ref || '' }}
         run: |
-          if [ "$(git diff --name-only HEAD^ HEAD)" != gradle/libs.versions.toml ]; then
-            BRANCH=
-          fi
           {
             grep '^version=' gradle.properties
             printf 'modules='
-            dirname -- */*/build.gradle.kts | jq -Rnc --arg branch "$BRANCH" --arg module "$MODULE" '
-              [inputs | select($module == "" or . == $module) / "/" | {runtime: .[0], minecraft: .[1]}]
-              | (map(select("renovate/" + (.runtime | ascii_downcase) == $branch)) | select(. != [])) // .'
+            dirname -- */*/build.gradle.kts | jq -Rnc --arg module "$MODULE" '
+              [inputs | select($module == "" or . == $module) / "/" | {runtime: .[0], minecraft: .[1]}]'
           } | tee -a "$GITHUB_OUTPUT"
 
   core:
