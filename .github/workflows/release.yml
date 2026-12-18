@@ -15,6 +15,22 @@ defaults:
     shell: bash
 
 jobs:
+  merge-into-dev:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Merge main into dev
+        run: |
+          if ! gh api --silent "repos/$GITHUB_REPOSITORY/merges" -f base=dev -f head="$GITHUB_SHA" -f commit_message="mainを取り込む"; then
+            echo "::error::Could not merge main into dev. If .github/workflows changed, call the same API with your own token. If they conflict, merge main into a branch from dev and open a pull request to dev."
+            exit 1
+          fi
+
   build:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/build.yml
@@ -110,7 +126,7 @@ jobs:
             fi
           done
           if [ -n "$kept" ]; then
-            echo "::warning::These jars differ from the ones in $TAG and were not replaced. If the code of the mod changed, change the version:$kept"
+            echo "::warning::These jars differ from the ones in $TAG and were not replaced. If the code of the mod changed, change the version. Otherwise, to replace them, delete them from $TAG and run this workflow on main:$kept"
           fi
       - name: Remove the jars that are not in this build
         run: |

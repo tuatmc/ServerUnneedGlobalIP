@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# minecraft/<ランタイム>/<バージョン> のブランチからdevへ下書きのPRを出し, CIに渡すものを `名前=値` の行で出す.
+# minecraft/<ランタイム>/<バージョン> のブランチからmainへ下書きのPRを出し, CIに渡すものを `名前=値` の行で出す.
 # 使い方: propose.sh Fabric 26.5
 set -euo pipefail
 
@@ -19,11 +19,11 @@ updated=$(./scripts/minecraft/update.py "$runtime" "$version")
 } >&2
 
 # ブランチだけが残ると, 次の実行でpushできない
-url=$(gh pr create --draft --base dev --head "$branch" --title "$title" --body "${updated#*$'\n'}
+url=$(gh pr create --draft --base main --head "$branch" --title "$title" --body "${updated#*$'\n'}
 
-[CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`dev\`にマージする.
+[CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`main\`にマージする.
 
-CIが終わってもこのPRが開いていれば, 失敗している. [手順]($repository/blob/dev/docs/ja/development.md#新しいminecraftのバージョンの追加)のとおりに, このブランチで直す.") ||
+CIが終わってもこのPRが開いていれば, 失敗している. [手順]($repository/blob/main/docs/ja/development.md#新しいminecraftのバージョンの追加)のとおりに, このブランチで直す.") ||
     { git push origin --delete "$branch" >&2; exit 1; }
 
 echo "module=${updated%%$'\n'*}"

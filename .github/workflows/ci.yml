@@ -30,7 +30,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - if: github.base_ref == 'main'
+      - if: github.base_ref == 'main' && github.head_ref == 'dev'
         name: Show whether the version is already released
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +45,7 @@ jobs:
       - run: ./gradlew :{core,Fabric,Forge,NeoForge}:{spotlessCheck,checkstyle}
 
   build:
-    if: inputs.ref || github.base_ref == 'main' || startsWith(github.head_ref, 'renovate/') || startsWith(github.head_ref, 'minecraft/')
+    if: inputs.ref || github.base_ref == 'main'
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ inputs.ref }}
