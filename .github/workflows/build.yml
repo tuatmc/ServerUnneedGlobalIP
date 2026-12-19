@@ -7,7 +7,7 @@ on:
         description: Commit to build instead of the one that triggered the workflow
         type: string
       module:
-        description: Module to build, such as Fabric/26.4. All modules if omitted
+        description: Modules to build, separated by spaces, such as Fabric/26.4. All modules if omitted
         type: string
       upload-jars:
         type: boolean
@@ -45,7 +45,8 @@ jobs:
             grep '^version=' gradle.properties
             printf 'modules='
             dirname -- */*/build.gradle.kts | jq -Rnc --arg module "$MODULE" '
-              [inputs | select($module == "" or . == $module) / "/" | {runtime: .[0], minecraft: .[1]}]'
+              ($module | split(" ") | map(select(. != ""))) as $wanted
+              | [inputs | select($wanted == [] or IN($wanted[])) / "/" | {runtime: .[0], minecraft: .[1]}]'
           } | tee -a "$GITHUB_OUTPUT"
 
   core:
