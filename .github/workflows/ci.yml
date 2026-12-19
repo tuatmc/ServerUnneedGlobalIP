@@ -10,7 +10,7 @@ on:
         type: string
         required: true
       module:
-        description: Module to build, such as Fabric/26.4
+        description: Modules to build, separated by spaces, such as Fabric/26.4
         type: string
         required: true
 
@@ -44,9 +44,27 @@ jobs:
       - uses: ./.github/actions/setup-gradle
       - run: ./gradlew :{core,Fabric,Forge,NeoForge}:{spotlessCheck,checkstyle}
 
+  # ローダーのバージョンの行だけを変えたPRでは, そのモジュールだけをビルドする
+  changes:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      modules: ${{ steps.list.outputs.modules }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # PRのマージコミットを1つ目の親 (宛先) と比べるので, PRに取り込んだmainの変更は数えない
+      - id: list
+        run: echo "modules=$(./scripts/ci/modules.sh HEAD^1 HEAD)" | tee -a "$GITHUB_OUTPUT"
+
   build:
-    if: inputs.ref || github.base_ref == 'main'
+    needs: changes
+    # changesが動かない (new-minecraft.ymlから呼ばれた) ときもビルドする
+    if: ${{ !cancelled() && needs.changes.result != 'failure' && (inputs.ref || github.base_ref == 'main') }}
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ inputs.ref }}
-      module: ${{ inputs.module }}
+      module: ${{ inputs.module || needs.changes.outputs.modules }}
