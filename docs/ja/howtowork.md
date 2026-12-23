@@ -369,7 +369,7 @@ flowchart TB
   - `POST /connect`: 本文は`{"client_ip":"<client_ip>","client_port":"<client_port>"}`で,値は接続ごとのNATチェック (STUN) の結果.応答は`200`で`{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - サーバはSTUNでグローバルのアドレスを調べてから返す.`CHECK_TIMEOUT`+5秒以内に返せなければ`503`
     - `client_ip`がグローバルなユニキャストのIPv4でなければ,HELLOパケットを送らずに`429`を返す
-    - クライアントは`CHECK_TIMEOUT`+10秒待つ.`GET /serverinfo`は10秒待つ.応答の本文は128KiBまで読む
+    - クライアントは30秒待つ.`CHECK_TIMEOUT`+10秒の方が長ければ,その時間待つ.`GET /serverinfo`は10秒待つ.応答の本文は128KiBまで読む
   - 本文はどれもUTF-8のJSON.エラーの本文は`{"error":"<理由>"}`
   - 応答のスレッドは32本.スレッドを待つ要求は32件までで,超えた接続はすぐ閉じる
   - 1件の要求がスレッドを使える時間は,要求を読み終えるまで5秒,`POST /connect`は読み終えてから`CHECK_TIMEOUT`+10秒.過ぎたら接続を閉じる (途中までのヘッダや,届かない本文でスレッドを占有させない)
@@ -671,7 +671,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | `STUN1` | `stun.l.google.com:19302` | `COMMON` | STUNサーバ1のアドレス |
 | `STUN2` | `stun.cloudflare.com:3478` | `COMMON` | STUNサーバ2のアドレス |
-| `CHECK_TIMEOUT` | `5s` | `COMMON` | STUNチェックのタイムアウト時間 |
+| `CHECK_TIMEOUT` | `5s` | `COMMON` | STUNチェックのタイムアウト時間.サーバが`20s`より長くするなら,クライアントも同じ値にする |
 | `HELLO_TIMEOUT` | `5s` | `COMMON` | HELLOパケットのタイムアウト時間 |
 | `HELLO_COUNT` | `3` | `COMMON` | HELLOパケットの送信回数 |
 | `RETRANSMIT_TIMEOUT` | `1s` | `COMMON` | 再送タイムアウト |

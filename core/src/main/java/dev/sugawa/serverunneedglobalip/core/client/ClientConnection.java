@@ -30,6 +30,9 @@ final class ClientConnection implements Closeable {
      */
     private static final Duration RESPONSE_MARGIN = Duration.ofSeconds(10);
 
+    /** Shortest time to wait for the response, as the server's STUN timeout may be longer. */
+    private static final Duration MIN_RESPONSE_TIMEOUT = Duration.ofSeconds(30);
+
     /** Socket used for sending and receiving. */
     private final UdpEndpoint endpoint = UdpEndpoint.open(0);
 
@@ -48,8 +51,14 @@ final class ClientConnection implements Closeable {
     ClientConnection(CommonConfig config, Consumer<ClientConnection> onClosed) throws IOException {
         nat = new NatChecker(endpoint, config.stun1(), config.stun2(), config.checkTimeout());
         sessions = new SessionManager(endpoint, sessionConfig(config));
-        responseTimeout = config.checkTimeout().plus(RESPONSE_MARGIN);
+        responseTimeout = responseTimeout(config.checkTimeout());
         this.onClosed = onClosed;
+    }
+
+    /** Returns the time to wait for the response. */
+    static Duration responseTimeout(Duration checkTimeout) {
+        Duration timeout = checkTimeout.plus(RESPONSE_MARGIN);
+        return timeout.compareTo(MIN_RESPONSE_TIMEOUT) > 0 ? timeout : MIN_RESPONSE_TIMEOUT;
     }
 
     /** Extracts the session settings. */

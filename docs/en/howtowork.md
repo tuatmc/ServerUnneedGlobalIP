@@ -369,7 +369,7 @@ flowchart TB
   - `POST /connect`: the body is `{"client_ip":"<client_ip>","client_port":"<client_port>"}`, with the values from the NAT check (STUN) done for each connection. The response is `200` with `{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - The server looks up its global address with STUN before it responds. If it cannot respond within `CHECK_TIMEOUT` + 5 seconds, it returns `503`
     - If `client_ip` is not a global unicast IPv4 address, it returns `429` without sending HELLO packets
-    - The client waits for `CHECK_TIMEOUT` + 10 seconds. For `GET /serverinfo`, it waits 10 seconds. It reads up to 128KiB of the response body
+    - The client waits for 30 seconds, or for `CHECK_TIMEOUT` + 10 seconds if that is longer. For `GET /serverinfo`, it waits 10 seconds. It reads up to 128KiB of the response body
   - Every body is JSON in UTF-8. The body of an error is `{"error":"<reason>"}`
   - There are 32 response threads. Up to 32 requests can wait for a thread, and connections beyond that are closed immediately
   - The time that one request can use a thread is 5 seconds until the request has been read, and for `POST /connect`, `CHECK_TIMEOUT` + 10 seconds after that. The connection is then closed (so that a partial header or a body that never arrives cannot occupy a thread)
@@ -671,7 +671,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | `STUN1` | `stun.l.google.com:19302` | `COMMON` | Address of STUN server 1 |
 | `STUN2` | `stun.cloudflare.com:3478` | `COMMON` | Address of STUN server 2 |
-| `CHECK_TIMEOUT` | `5s` | `COMMON` | Timeout of the STUN check |
+| `CHECK_TIMEOUT` | `5s` | `COMMON` | Timeout of the STUN check. If the server uses more than `20s`, the clients should use the same value |
 | `HELLO_TIMEOUT` | `5s` | `COMMON` | Timeout of the HELLO packet |
 | `HELLO_COUNT` | `3` | `COMMON` | Number of HELLO packets to send |
 | `RETRANSMIT_TIMEOUT` | `1s` | `COMMON` | Retransmission timeout |
