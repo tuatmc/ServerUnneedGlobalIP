@@ -1,5 +1,7 @@
 # 仕組み
 
+[English](../en/howtowork.md)
+
 ## アーキテクチャ
 
 ### 従来のMinecraftの通信
