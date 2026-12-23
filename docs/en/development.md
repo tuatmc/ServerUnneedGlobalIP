@@ -213,9 +213,11 @@ mise run test
 ### Wording
 
 - Write logs (everything from info to debug) and exception messages in English. Write texts shown on the screen in `lang/`, for each Minecraft language
-  - Write the comments in the config files and the mod description in Japanese
+  - Write the comments in the config files and the mod description in English too
 - Write source comments, Javadoc, commit messages and PRs in English
 - When you change `docs/ja` or `docs/en`, make the same change in both
+- When you change a config item, also change the example files in `docs/ja/config` and `docs/en/config`
+  - The ones in `docs/en/config` are the same as the files generated with the default values. The ones in `docs/ja/config` differ only in that the comments are in Japanese
 
 ### Config
 
@@ -228,6 +230,7 @@ mise run test
   - On NeoForge, the config type for servers (`SERVER`, or `SYNCED` on 26.3 and later) is not used, so that the server settings are not sent to players
   - On NeoForge, the standard feature is not allowed to recreate files that cannot be read as toml or files edited while running. The values read at startup stay in use
   - On NeoForge, when missing config items and the like are added, unknown items and comments written by the user are removed. The original file remains as `.bak`
+    - The comments are compared too, so changing the description of a config item rewrites existing files once at the next start
   - On Forge, the file is read only once with the standard config definition (`ForgeConfigSpec`), and it is not registered with Forge's management
     - If it were registered, it would be reread and rewritten on edits while running, and written back at shutdown too. The server that the player joins could also change the values
     - Adding missing config items and the like works in the same way as on NeoForge, and the original file remains as `.bak`

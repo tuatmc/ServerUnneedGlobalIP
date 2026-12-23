@@ -32,7 +32,7 @@ final class SshConnection implements SrvUsConnection {
 
     /**
      * Time without receiving anything before checking the connection. srv.us sends something every
-     * 5 seconds. The connection is considered lost after two such intervals in a row.
+     * 5 seconds. The connection is considered lost when nothing is received for twice this time.
      */
     private static final Duration KEEPALIVE_INTERVAL = Duration.ofSeconds(10);
 

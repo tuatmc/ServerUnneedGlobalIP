@@ -1,0 +1,16 @@
+# サーバのLANのIPv4アドレス. 空のときは自動で取得する
+SERVER_IP = ""
+# サーバの情報のうち, アドレスを更新する間隔. 1以上の整数と単位 (ms, s, m, h). 例: 10m
+SERVERINFO_INTERVAL = "10m"
+# UDP hole punchingに使うUDPのポート. 1から65535
+SUG_PORT = 8080
+# HTTPを待ち受ける127.0.0.1のTCPのポート. 1から65535
+HTTP_PORT = 8080
+# SRV_USかHTTP. SRV_USはsrv.usを通してhttpsで公開する. HTTPは自分で用意したトンネルで公開する
+MODE = "SRV_US"
+# SRV_USモードで使うSSHの秘密鍵のファイル. パスワード付きの鍵は使えない. 空のときは ./config/ServerUnneedGlobalIP/ の鍵を使い (無ければ作る), そのパスをここに書く. 相対パスはサーバのディレクトリから. 区切りは /. 例: ./config/ServerUnneedGlobalIP/ed25519
+KEY = ""
+# KEYの公開鍵を登録したGitHubかGitLabのユーザー名. <ユーザー名>.gh.srv.us か <ユーザー名>-1.gl.srv.us でも公開される. 空でもよい
+GITHUBLAB_USER = ""
+# KEYが空のときに使う鍵の種類 (無ければ作る). ED25519, ECDSA, RSA
+GENERATE_KEY_TYPE = "ED25519"

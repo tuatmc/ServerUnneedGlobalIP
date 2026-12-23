@@ -1,0 +1,16 @@
+# LAN IPv4 address of the server. Leave empty to detect it automatically
+SERVER_IP = ""
+# Interval for updating the addresses in the server info. An integer of 1 or more with a unit (ms, s, m, h). Example: 10m
+SERVERINFO_INTERVAL = "10m"
+# UDP port used for UDP hole punching. 1 to 65535
+SUG_PORT = 8080
+# TCP port of 127.0.0.1 to listen on for HTTP. 1 to 65535
+HTTP_PORT = 8080
+# SRV_US or HTTP. SRV_US exposes the server over https through srv.us. HTTP exposes it through a tunnel that you set up yourself
+MODE = "SRV_US"
+# SSH private key file used in SRV_US mode. Keys with a passphrase cannot be used. Leave empty to use the key in ./config/ServerUnneedGlobalIP/ (created if there is none) and have its path written here. Relative paths start from the server directory. Use / as the separator. Example: ./config/ServerUnneedGlobalIP/ed25519
+KEY = ""
+# GitHub or GitLab user name where the public key of KEY is registered. The server is then also exposed at <user name>.gh.srv.us or <user name>-1.gl.srv.us. May be empty
+GITHUBLAB_USER = ""
+# Type of the key to use when KEY is empty (created if there is none). ED25519, ECDSA or RSA
+GENERATE_KEY_TYPE = "ED25519"

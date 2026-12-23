@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "ServerUnneedGlobalIP",
   "license": "MIT",
-  "description": "グローバルIP不要なMinecraftサーバを構築するためのMod",
+  "description": "Host a Minecraft server without a global IP or port forwarding.",
   "authors": ["tuatmc"],
   "environment": "*",
   "entrypoints": {

@@ -7,8 +7,8 @@ modId = "serverunneedglobalip"
 version = "${version}"
 displayName = "ServerUnneedGlobalIP"
 authors = "tuatmc"
-description = "グローバルIP不要なMinecraftサーバを構築するためのMod"
-# サーバにもクライアントにも必須ではない
+description = "Host a Minecraft server without a global IP or port forwarding."
+# Not required on the server or on the client
 displayTest = "IGNORE_SERVER_VERSION"
 
 [[dependencies.serverunneedglobalip]]
