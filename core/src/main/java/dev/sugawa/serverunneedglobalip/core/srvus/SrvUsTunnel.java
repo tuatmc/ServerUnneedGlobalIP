@@ -7,31 +7,34 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-/** HTTPの待ち受けをsrv.usで公開し続ける. 切れたらつなぎ直す. 1つにつき1回だけ始められる. */
+/**
+ * Tunnel that keeps the HTTP listener exposed through srv.us. Reconnects when disconnected. Each
+ * instance can be started only once.
+ */
 public final class SrvUsTunnel implements Closeable {
-    /** 接続を作る. */
+    /** Factory of connections. */
     private final Supplier<? extends SrvUsConnection> connector;
 
-    /** つなぎ直すまでの待ち時間. */
+    /** Delay before reconnecting. */
     private final ReconnectPolicy policy;
 
-    /** 通知先. */
+    /** Receiver of the notifications. */
     private final SrvUsListener listener;
 
-    /** 接続と再接続を行うスレッド. */
+    /** Thread that connects and reconnects. */
     private final Thread thread =
             Thread.ofPlatform().name("sug-srvus").daemon().unstarted(this::run);
 
-    /** 閉じたら0になる. */
+    /** Latch that reaches 0 when closed. */
     private final CountDownLatch closed = new CountDownLatch(1);
 
-    /** 今の接続. 始める前はnull. */
+    /** Current connection. Null before starting. */
     private SrvUsConnection current;
 
-    /** 最後に知らせたアドレス. 一度もつながっていなければnull. */
+    /** Last reported addresses. Null if never connected. */
     private SrvUsAddresses published;
 
-    /** つながらないことを知らせた後か. */
+    /** Whether the disconnection has already been reported. */
     private boolean disconnectionReported;
 
     SrvUsTunnel(
@@ -44,15 +47,15 @@ public final class SrvUsTunnel implements Closeable {
     }
 
     /**
-     * 鍵を読み, ホスト鍵のファイルを用意する. まだつながない.
+     * Reads the key and prepares the host key file. Does not connect yet.
      *
-     * @param gameDirectory Minecraftのゲームディレクトリ
-     * @param key 接続に使う鍵
-     * @param user 設定のGITHUBLAB_USER. 空でもよい
-     * @param httpPort 公開する{@code 127.0.0.1}のHTTPのポート
-     * @param listener 通知先
-     * @return 始める前のトンネル
-     * @throws SrvUsException ホスト鍵のファイルを使えないとき. 文に対処を含む
+     * @param gameDirectory Minecraft game directory
+     * @param key key used for the connection
+     * @param user configured GITHUBLAB_USER. May be empty
+     * @param httpPort HTTP port on {@code 127.0.0.1} to expose
+     * @param listener receiver of the notifications
+     * @return tunnel that has not been started
+     * @throws SrvUsException if the host key file cannot be used. The message says what to do
      */
     public static SrvUsTunnel create(
             Path gameDirectory, SshKey key, String user, int httpPort, SrvUsListener listener)
@@ -68,12 +71,12 @@ public final class SrvUsTunnel implements Closeable {
                 listener);
     }
 
-    /** 別のスレッドでつなぎ始める. つながるのを待たない. */
+    /** Starts connecting on another thread. Does not wait for the connection. */
     public void start() {
         thread.start();
     }
 
-    /** 切って, つなぎ直すのをやめる. ブロックしない. */
+    /** Disconnects and stops reconnecting. Does not block. */
     @Override
     public synchronized void close() {
         closed.countDown();
@@ -82,7 +85,7 @@ public final class SrvUsTunnel implements Closeable {
         }
     }
 
-    /** 閉じられるか, ホスト鍵が合わなくなるまで, つなぎ続ける. */
+    /** Keeps connecting until closed or until the host key does not match. */
     private void run() {
         Duration delay = Duration.ZERO;
         try {
@@ -96,7 +99,9 @@ public final class SrvUsTunnel implements Closeable {
         }
     }
 
-    /** 1回つなぎ, 切れるまで待つ. 公開していた時間を返す. */
+    /**
+     * Connects once and waits until disconnected. Returns how long the HTTP listener was exposed.
+     */
     private Duration connectOnce() throws HostKeyMismatchException {
         try (SrvUsConnection connection = connector.get()) {
             if (!use(connection)) {
@@ -116,13 +121,13 @@ public final class SrvUsTunnel implements Closeable {
         }
     }
 
-    /** {@link #close}で切れるようにする. 既に閉じていればfalse. */
+    /** Lets {@link #close} disconnect the connection. Returns false if already closed. */
     private synchronized boolean use(SrvUsConnection connection) {
         current = connection;
         return !isClosed();
     }
 
-    /** つながったことを, 停止中でなければ知らせる. */
+    /** Reports the connection unless closing. */
     private void reportConnected(SrvUsAddresses addresses) {
         disconnectionReported = false;
         if (isClosed()) {
@@ -136,7 +141,7 @@ public final class SrvUsTunnel implements Closeable {
         }
     }
 
-    /** つながらないことを, 停止中でなければ最初の1回だけ知らせる. */
+    /** Reports a lost or failed connection, only the first time and unless closing. */
     private void reportDisconnected(SrvUsException cause) {
         if (!disconnectionReported && !isClosed()) {
             disconnectionReported = true;
@@ -144,19 +149,22 @@ public final class SrvUsTunnel implements Closeable {
         }
     }
 
-    /** 閉じたか. */
+    /** Returns whether this is closed. */
     private boolean isClosed() {
         return closed.getCount() == 0;
     }
 
-    /** 閉じられるか時間が過ぎるまで待つ. 閉じたならtrue. 停止にinterruptは使わず, jschが遅れて送ることがあるので, 無視して待ち直す. */
+    /**
+     * Waits until closed or until the delay passes. Returns true if closed. Interrupts are not used
+     * for stopping, and jsch may send one late, so they are ignored and the wait resumes.
+     */
     private boolean awaitClosed(Duration delay) {
         long deadline = System.nanoTime() + delay.toNanos();
         while (true) {
             try {
                 return closed.await(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
             } catch (InterruptedException e) {
-                // 待ち直す
+                // Wait again
             }
         }
     }

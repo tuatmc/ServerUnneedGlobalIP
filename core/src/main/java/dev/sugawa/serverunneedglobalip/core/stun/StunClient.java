@@ -16,18 +16,21 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Binding要求を送り, 応答をtransaction IDで対応づける. 同時に複数の問い合わせができる. */
+/**
+ * Client that sends Binding requests and matches the responses by transaction ID. Several queries
+ * can run at the same time.
+ */
 final class StunClient implements DatagramHandler {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(StunClient.class);
 
-    /** 要求の送信に使うソケット. */
+    /** Socket used to send requests. */
     private final UdpEndpoint endpoint;
 
-    /** 最初の再送までの時間. 再送のたびに倍にする. */
+    /** Time until the first retransmission. Doubled on every retransmission. */
     private final Duration initialRetransmitTimeout;
 
-    /** 応答を待っている問い合わせ. */
+    /** Queries waiting for a response. */
     private final Map<TransactionId, Query> queries = new ConcurrentHashMap<>();
 
     StunClient(UdpEndpoint endpoint, Duration initialRetransmitTimeout) {
@@ -35,7 +38,7 @@ final class StunClient implements DatagramHandler {
         this.initialRetransmitTimeout = initialRetransmitTimeout;
     }
 
-    /** 問い合わせ先が一致する応答だけを受け取る. */
+    /** Accepts only responses that come from the queried server. */
     @Override
     public boolean handle(InetSocketAddress from, ByteBuffer data) {
         Optional<StunResponse> response = StunCodec.decodeResponse(data);
@@ -50,7 +53,7 @@ final class StunClient implements DatagramHandler {
         return true;
     }
 
-    /** グローバルアドレスを問い合わせ, 期限まで再送しながら待つ. */
+    /** Queries the global address, and waits until the deadline while retransmitting. */
     InetSocketAddress query(InetSocketAddress server, long deadlineNanos)
             throws StunConnectionFaildException, InterruptedException {
         TransactionId id = TransactionId.random();
@@ -67,7 +70,7 @@ final class StunClient implements DatagramHandler {
         }
     }
 
-    /** 応答が来るまで間隔を倍にしながら送る. */
+    /** Sends the request at doubling intervals until a response arrives. */
     private StunResponse exchange(Query query, ByteBuffer request, long deadlineNanos)
             throws StunConnectionFaildException, InterruptedException {
         long interval = initialRetransmitTimeout.toNanos();
@@ -93,10 +96,10 @@ final class StunClient implements DatagramHandler {
     }
 
     /**
-     * 応答を待っている問い合わせ.
+     * Query waiting for a response.
      *
-     * @param server 問い合わせ先
-     * @param responses 届いた応答. 最初の1つだけ入る
+     * @param server queried server
+     * @param responses received response. Holds only the first one
      */
     private record Query(InetSocketAddress server, BlockingQueue<StunResponse> responses) {}
 }

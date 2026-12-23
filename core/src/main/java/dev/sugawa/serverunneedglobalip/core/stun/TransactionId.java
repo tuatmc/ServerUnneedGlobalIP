@@ -3,16 +3,16 @@ package dev.sugawa.serverunneedglobalip.core.stun;
 import java.security.SecureRandom;
 
 /**
- * 要求と応答を対応づける96bitの値.
+ * 96-bit value that matches a response to its request.
  *
- * @param high 上位32bit
- * @param low 下位64bit
+ * @param high upper 32 bits
+ * @param low lower 64 bits
  */
 record TransactionId(int high, long low) {
-    /** 推測されない値の生成元. */
+    /** Generator of values that cannot be guessed. */
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** 新しい値を作る. */
+    /** Creates a new value. */
     static TransactionId random() {
         return new TransactionId(RANDOM.nextInt(), RANDOM.nextLong());
     }

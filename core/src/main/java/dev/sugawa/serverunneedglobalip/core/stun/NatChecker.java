@@ -8,24 +8,27 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** 2つのSTUNサーバの応答を比べてNATを判定する. {@link UdpEndpoint}ごとに1つ作って使い回す. */
+/**
+ * Checker that determines the NAT type by comparing the responses of two STUN servers. Create one
+ * for each {@link UdpEndpoint} and reuse it.
+ */
 public final class NatChecker {
-    /** RFC 8489が推奨する最初の再送までの時間. */
+    /** Time until the first retransmission, as recommended by RFC 8489. */
     private static final Duration INITIAL_RETRANSMIT_TIMEOUT = Duration.ofMillis(500);
 
-    /** 2つの問い合わせで共用するクライアント. */
+    /** Client shared by the two queries. */
     private final StunClient client;
 
-    /** 1つ目のSTUNサーバ. */
+    /** First STUN server. */
     private final String stun1;
 
-    /** 2つ目のSTUNサーバ. */
+    /** Second STUN server. */
     private final String stun2;
 
-    /** 名前解決を含む, 2つ合わせた制限時間. */
+    /** Time limit for both queries together, including name resolution. */
     private final Duration timeout;
 
-    /** STUNサーバは"ホスト:ポート"で渡す. */
+    /** STUN servers are given as "host:port". */
     public NatChecker(UdpEndpoint endpoint, String stun1, String stun2, Duration timeout) {
         this(endpoint, stun1, stun2, timeout, INITIAL_RETRANSMIT_TIMEOUT);
     }
@@ -43,7 +46,10 @@ public final class NatChecker {
         endpoint.addHandler(client);
     }
 
-    /** 同じポートから2つに同時に問い合わせ, 一致したグローバルのIPとポートを返す. */
+    /**
+     * Queries both servers at the same time from the same port, and returns the global IP and port
+     * that they agree on.
+     */
     public InetSocketAddress check() throws StunConnectionFaildException, UnSupportedNATException {
         long deadlineNanos = System.nanoTime() + timeout.toNanos();
         FutureTask<InetSocketAddress> query1 = startQuery(stun1, deadlineNanos);
@@ -56,7 +62,10 @@ public final class NatChecker {
         return address1;
     }
 
-    /** 名前解決が制限時間を超えても呼び出し側が待たないように, 別のスレッドで問い合わせる. */
+    /**
+     * Queries on another thread so that the caller does not wait even if name resolution exceeds
+     * the time limit.
+     */
     private FutureTask<InetSocketAddress> startQuery(String server, long deadlineNanos) {
         FutureTask<InetSocketAddress> query =
                 new FutureTask<>(
@@ -65,7 +74,7 @@ public final class NatChecker {
         return query;
     }
 
-    /** 期限まで結果を待つ. */
+    /** Waits for the result until the deadline. */
     private static InetSocketAddress await(
             FutureTask<InetSocketAddress> query, String server, long deadlineNanos)
             throws StunConnectionFaildException {

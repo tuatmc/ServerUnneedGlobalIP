@@ -1,15 +1,18 @@
 package dev.sugawa.serverunneedglobalip.core.stream;
 
-/** 32bitで一周するseqnumと, 一周しない64bitの位置の変換. */
+/**
+ * Conversion between a seqnum, which wraps around at 32 bits, and a 64-bit position, which does not
+ * wrap around.
+ */
 final class StreamPosition {
     private StreamPosition() {}
 
-    /** seqnumが指す位置のうち, 基準に最も近いもの. */
+    /** Returns the position closest to the reference among those the seqnum can point to. */
     static long fromSeqnum(int seqnum, long reference) {
         return reference + (seqnum - (int) reference);
     }
 
-    /** 位置をseqnumにする. */
+    /** Converts the position to a seqnum. */
     static int toSeqnum(long position) {
         return (int) position;
     }

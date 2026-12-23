@@ -7,21 +7,24 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** 接続のIDを運ぶ, URLのクエリの{@code _id=<ID>}. Minecraftが接続のホスト名に付けるものと同じ形で, 同じように読む. */
+/**
+ * The {@code _id=<ID>} in the URL query that carries the connection ID. It has the same form as the
+ * one Minecraft adds to the host name of a connection, and is read the same way.
+ */
 final class ConnectionIdQuery {
-    /** IDのキー. */
+    /** Key of the ID. */
     private static final String KEY = "_id";
 
     private ConnectionIdQuery() {}
 
-    /** IDがあればパスに付ける. */
+    /** Appends the ID to the path if there is one. */
     static String appendTo(String path, Optional<String> connectionId) {
         return connectionId
                 .map(id -> path + "?" + KEY + "=" + URLEncoder.encode(id, StandardCharsets.UTF_8))
                 .orElse(path);
     }
 
-    /** IDを取り出す. 複数あれば, Minecraftと同じく最後のものを使う. */
+    /** Extracts the ID. If there are several, uses the last one, as Minecraft does. */
     static Optional<String> read(URI uri) {
         return Stream.ofNullable(uri.getRawQuery())
                 .flatMap(query -> Stream.of(query.split("&")))
@@ -31,7 +34,7 @@ final class ConnectionIdQuery {
                 .map(parameter -> parameter.length == 1 ? "" : decode(parameter[1]));
     }
 
-    /** キーか値をデコードする. */
+    /** Decodes a key or a value. */
     private static String decode(String encoded) {
         return URLDecoder.decode(encoded, StandardCharsets.UTF_8);
     }

@@ -6,40 +6,40 @@ import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
- * 再送付きの双方向ストリーム. スレッドもタイマーもロックも持たない.
+ * Bidirectional stream with retransmission. Has no threads, timers, or locks.
  *
- * <p>時刻には{@link System#nanoTime()}と同じ性質の値を渡す. 操作のたびに{@link #pollPacket()}, {@link #pollData()},
- * {@link #nextDeadlineNanos()}を見る.
+ * <p>Times passed in must have the same properties as {@link System#nanoTime()}. After every
+ * operation, check {@link #pollPacket()}, {@link #pollData()}, and {@link #nextDeadlineNanos()}.
  */
 public final class ReliableStream {
-    /** 未ACKと受信データをそれぞれ保持する上限のバイト数. */
+    /** Maximum number of bytes to hold, for unacknowledged data and for received data each. */
     public static final int MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
 
-    /** 送信側. */
+    /** Sending side. */
     private final SendBuffer sender;
 
-    /** 受信側. */
+    /** Receiving side. */
     private final ReceiveBuffer receiver;
 
-    /** ACKの時期. */
+    /** Timing of ACKs. */
     private final AckTimer ackTimer;
 
-    /** ACKが進まないことの検出. */
+    /** Detection of ACKs that do not advance. */
     private final StallDetector stallDetector = new StallDetector();
 
-    /** 切断の進み具合. */
+    /** Progress of closing. */
     private final CloseState closeState;
 
     /**
-     * ストリームを作る.
+     * Creates a stream.
      *
-     * @param config 設定
+     * @param config settings
      */
     public ReliableStream(StreamConfig config) {
         this(config, 0);
     }
 
-    /** 両方向の最初のseqnumを指定して作る. */
+    /** Creates a stream with the first seqnum of both directions. */
     ReliableStream(StreamConfig config, int firstSeqnum) {
         long start = Integer.toUnsignedLong(firstSeqnum);
         sender = new SendBuffer(config, start);
@@ -49,10 +49,10 @@ public final class ReliableStream {
     }
 
     /**
-     * データを送る. {@link #finish}の後は無視する.
+     * Sends data. Ignored after {@link #finish}.
      *
-     * @param data 送るデータ. 以後書き換えてはいけない
-     * @param nowNanos 現在時刻
+     * @param data data to send. Must not be modified afterwards
+     * @param nowNanos current time
      */
     public void write(ByteBuffer data, long nowNanos) {
         if (closeState.isFinishing() || finished()) {
@@ -63,10 +63,10 @@ public final class ReliableStream {
     }
 
     /**
-     * 相手からのパケットを処理する. 不正な位置を指すものは無視する.
+     * Processes a packet from the peer. Ignores packets that point to an invalid position.
      *
-     * @param packet 受信したパケット
-     * @param nowNanos 現在時刻
+     * @param packet received packet
+     * @param nowNanos current time
      */
     public void receive(Packet packet, long nowNanos) {
         if (finished()) {
@@ -84,7 +84,7 @@ public final class ReliableStream {
         completeIfClosed();
     }
 
-    /** 相手のacknumを反映する. */
+    /** Applies the peer's acknum. */
     private void receiveAcknum(int acknum, boolean gap, long nowNanos) {
         boolean progressed = sender.acknowledge(acknum, gap, nowNanos);
         if (!closeState.isFinishing()) {
@@ -92,14 +92,14 @@ public final class ReliableStream {
         }
     }
 
-    /** DATAを受け取り, ACKを予定する. */
+    /** Receives DATA and schedules an ACK. */
     private void receiveData(Packet.Data data, long nowNanos) {
         if (receiver.accept(data.seqnum(), data.payload())) {
             scheduleAck(nowNanos);
         }
     }
 
-    /** FINを受け取り, 欠落が埋まるのを待つ上限を決める. */
+    /** Receives a FIN and sets the limit on waiting for the gap to be filled. */
     private void receiveFin(Packet.Fin fin, long nowNanos) {
         if (receiver.acceptFin(fin.seqnum())) {
             closeState.startLimit(nowNanos);
@@ -107,7 +107,7 @@ public final class ReliableStream {
         }
     }
 
-    /** ACKを予定する. 相手のデータがすべて揃ったら待たない. */
+    /** Schedules an ACK. Does not wait if all data from the peer has arrived. */
     private void scheduleAck(long nowNanos) {
         if (receiver.isComplete()) {
             ackTimer.sendNow();
@@ -116,7 +116,7 @@ public final class ReliableStream {
         }
     }
 
-    /** 上限を待たずに破棄してよいかを判定する. */
+    /** Decides whether the stream may be discarded without waiting for the limit. */
     private void completeIfClosed() {
         boolean nothingToSend = sender.unackedBytes() == 0 || receiver.isFinReceived();
         if (receiver.isComplete() || closeState.isFinishing() && nothingToSend) {
@@ -125,9 +125,9 @@ public final class ReliableStream {
     }
 
     /**
-     * 期限を過ぎた再送, ACK, 打ち切りを行う.
+     * Performs the retransmissions, ACKs, and aborts whose deadline has passed.
      *
-     * @param nowNanos 現在時刻
+     * @param nowNanos current time
      */
     public void advance(long nowNanos) {
         if (finished()) {
@@ -145,9 +145,10 @@ public final class ReliableStream {
     }
 
     /**
-     * 送信を終え, 残りのDATAの後にFINを送る. 以後に届いたDATAは捨てる. 2回目以降は無視する.
+     * Ends sending, and sends a FIN after the remaining DATA. DATA that arrives later is discarded.
+     * Ignored from the second call on.
      *
-     * @param nowNanos 現在時刻
+     * @param nowNanos current time
      */
     public void finish(long nowNanos) {
         if (closeState.isFinishing() || finished()) {
@@ -160,9 +161,9 @@ public final class ReliableStream {
     }
 
     /**
-     * 送るパケットを1つ取り出す. {@link #finished()}の後も残りを返す.
+     * Takes out one packet to send. Still returns the rest after {@link #finished()}.
      *
-     * @return 送るパケット. 無ければ空
+     * @return packet to send, or empty if there is none
      */
     public Optional<Packet> pollPacket() {
         Optional<Segment> segment = sender.poll();
@@ -179,7 +180,7 @@ public final class ReliableStream {
                 : Optional.empty();
     }
 
-    /** 最新のacknumを載せたDATAにする. */
+    /** Converts the segment to DATA that carries the latest acknum. */
     private Packet toData(Segment segment) {
         return new Packet.Data(
                 StreamPosition.toSeqnum(segment.start()),
@@ -190,18 +191,19 @@ public final class ReliableStream {
     }
 
     /**
-     * 連続して受信できたデータを1つ取り出す. {@link #finished()}の後も残りを返す.
+     * Takes out one piece of contiguously received data. Still returns the rest after {@link
+     * #finished()}.
      *
-     * @return 受信したデータ. 無ければ空
+     * @return received data, or empty if there is none
      */
     public Optional<ByteBuffer> pollData() {
         return receiver.poll();
     }
 
     /**
-     * 次に{@link #advance}を呼ぶ時刻.
+     * Returns the next time to call {@link #advance}.
      *
-     * @return 時刻. 予定が無ければ空
+     * @return time, or empty if nothing is scheduled
      */
     public OptionalLong nextDeadlineNanos() {
         return finished()
@@ -214,36 +216,39 @@ public final class ReliableStream {
     }
 
     /**
-     * ACKされていないバイト数.
+     * Returns the number of unacknowledged bytes.
      *
-     * @return {@link #MAX_BUFFERED_BYTES}以上の間は{@link #write}を控える
+     * @return number of bytes. Hold back {@link #write} while it is at least {@link
+     *     #MAX_BUFFERED_BYTES}
      */
     public int unackedBytes() {
         return sender.unackedBytes();
     }
 
     /**
-     * 破棄してよいか.
+     * Returns whether the stream may be discarded.
      *
-     * @return 切断が済んだか, 打ち切ったらtrue
+     * @return true if closing has completed or the stream was aborted
      */
     public boolean finished() {
         return closeState.isFinished();
     }
 
     /**
-     * 相手のFINから上限までに届かなかったバイト数.
+     * Returns the number of bytes that still had not arrived when the limit after the peer's FIN
+     * passed.
      *
-     * @return 普段は0
+     * @return normally 0
      */
     public int missingBytes() {
         return closeState.missingBytes();
     }
 
     /**
-     * 未ACKが上限に達したままACKが進まず打ち切ったか.
+     * Returns whether the stream was aborted because the ACKs did not advance while the
+     * unacknowledged data was at its limit.
      *
-     * @return 打ち切ったら{@link #finished()}とともにtrue
+     * @return true if aborted, together with {@link #finished()}
      */
     public boolean stalled() {
         return closeState.isStalled();

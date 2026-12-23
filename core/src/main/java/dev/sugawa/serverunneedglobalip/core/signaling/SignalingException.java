@@ -2,7 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.signaling;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 
-/** シグナリングの失敗. */
+/** Thrown when signaling fails. */
 public class SignalingException extends SugException {
     private static final long serialVersionUID = 1L;
 

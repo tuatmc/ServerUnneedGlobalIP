@@ -1,2 +1,2 @@
-/** 再送付きUDPストリーム. */
+/** UDP stream with retransmission. */
 package dev.sugawa.serverunneedglobalip.core.stream;

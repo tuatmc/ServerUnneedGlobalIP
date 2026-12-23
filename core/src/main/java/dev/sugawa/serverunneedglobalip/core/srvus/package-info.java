@@ -1,2 +1,2 @@
-/** srv.usを通した公開. */
+/** Exposure through srv.us. */
 package dev.sugawa.serverunneedglobalip.core.srvus;

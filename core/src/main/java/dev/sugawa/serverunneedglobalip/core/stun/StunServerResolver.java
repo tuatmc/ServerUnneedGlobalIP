@@ -6,11 +6,11 @@ import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
 import java.util.Arrays;
 
-/** "ホスト:ポート"の形のSTUNサーバをIPv4アドレスにする. */
+/** Resolver that converts a STUN server in the form "host:port" to an IPv4 address. */
 public final class StunServerResolver {
     private StunServerResolver() {}
 
-    /** 名前解決する. 形が正しくないかIPv4アドレスが無ければ失敗する. */
+    /** Resolves the name. Fails if the form is invalid or there is no IPv4 address. */
     public static InetSocketAddress resolve(String server) throws StunConnectionFaildException {
         int separator = server.lastIndexOf(':');
         if (separator <= 0) {
@@ -27,7 +27,7 @@ public final class StunServerResolver {
         }
     }
 
-    /** 最初のIPv4アドレスを選ぶ. */
+    /** Selects the first IPv4 address. */
     private static InetAddress resolveIpv4(String host) throws UnknownHostException {
         return Arrays.stream(InetAddress.getAllByName(host))
                 .filter(Inet4Address.class::isInstance)

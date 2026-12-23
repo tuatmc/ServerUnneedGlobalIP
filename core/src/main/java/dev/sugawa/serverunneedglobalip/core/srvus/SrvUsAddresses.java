@@ -8,26 +8,29 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * srv.usで公開したホスト名.
+ * Host names exposed through srv.us.
  *
- * @param hosts ホスト名. プレイヤーに案内する順で, 1つ以上ある
+ * @param hosts host names, at least one, in the order they are shown to players
  */
 public record SrvUsAddresses(List<String> hosts) {
-    /** 1番のポートの公開先を並べた行の先頭. */
+    /** Start of the line that lists the exposed addresses of port 1. */
     private static final String LINE_PREFIX = "1: ";
 
-    /** 受け取るURL. */
+    /** Accepted URL. */
     private static final Pattern URL =
             Pattern.compile(
                     "https://([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.gh|\\.gl)?\\.srv\\.us)/");
 
-    /** GitHubのユーザー名のホスト名の末尾. */
+    /** End of a host name with a GitHub user name. */
     private static final String GITHUB_SUFFIX = ".gh.srv.us";
 
-    /** GitLabのユーザー名のホスト名の末尾. */
+    /** End of a host name with a GitLab user name. */
     private static final String GITLAB_SUFFIX = ".gl.srv.us";
 
-    /** srv.usの出力の1行を読む. 公開先の行でないか, 使えるURLが無ければ空. */
+    /**
+     * Parses one line of the srv.us output. Returns empty if it is not the line with the exposed
+     * addresses or has no usable URL.
+     */
     static Optional<SrvUsAddresses> parse(String line) {
         if (!line.startsWith(LINE_PREFIX)) {
             return Optional.empty();
@@ -43,12 +46,12 @@ public record SrvUsAddresses(List<String> hosts) {
         return hosts.isEmpty() ? Optional.empty() : Optional.of(new SrvUsAddresses(hosts));
     }
 
-    /** GitHubかGitLabのユーザー名のホスト名があるか. */
+    /** Returns whether there is a host name with a GitHub or GitLab user name. */
     public boolean hasUserName() {
         return guidanceOrder(hosts.getFirst()) < 2;
     }
 
-    /** 案内する順. 読みやすいものを先にする. */
+    /** Returns the display order. More readable names come first. */
     private static int guidanceOrder(String host) {
         if (host.endsWith(GITHUB_SUFFIX)) {
             return 0;

@@ -13,45 +13,54 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** HTTPモードのサーバ側のシグナリング. 127.0.0.1だけで待ち受ける. */
+/** Server side of the HTTP signaling. Listens only on 127.0.0.1. */
 public final class HttpServerSignaling implements Closeable {
-    /** 応答に使うスレッドの数. */
+    /** Number of threads used for responses. */
     private static final int HANDLER_THREADS = 32;
 
-    /** スレッドを待つ要求の上限. 超えた接続はすぐ閉じる. */
+    /**
+     * Maximum number of requests waiting for a thread. Connections over the limit are closed
+     * immediately.
+     */
     private static final int QUEUED_REQUESTS = 32;
 
-    /** 要求を読み終えるまでにスレッドを使える時間. 遅い要求でスレッドを占有させない. */
+    /**
+     * Time a request may use a thread until it has been read completely. Keeps slow requests from
+     * occupying threads.
+     */
     static final Duration READ_LIMIT = Duration.ofSeconds(5);
 
-    /** 待ち受けるアドレス. */
+    /** Address to listen on. */
     private final InetSocketAddress address;
 
-    /** 接続要求の応答を待つ時間. */
+    /** Time to wait for the response to a connect request. */
     private final Duration responseTimeout;
 
-    /** 接続要求の数の制限. */
+    /** Limit on the number of connect requests. */
     private final RequestRateLimit rateLimit;
 
-    /** serverinfoの応答. */
+    /** Handler for serverinfo. */
     private final ServerInfoHandler serverInfo;
 
-    /** 接続のIDの確認. */
+    /** Check of the connection ID. */
     private final ConnectionIdGate gate;
 
-    /** 待ち受け. 始める前と閉じた後はnull. */
+    /** Listener. Null before starting and after closing. */
     private HttpServer server;
 
-    /** 接続要求の応答. 始める前はnull. */
+    /** Handler for connect requests. Null before starting. */
     private ConnectHandler connect;
 
-    /** 応答のスレッド. */
+    /** Handler threads. */
     private final HandlerThreads handlers;
 
-    /** 閉じたか. */
+    /** Whether this is closed. */
     private boolean closed;
 
-    /** responseTimeoutはサーバのSTUNの制限時間より長くする. statusはserverinfoを返すたびに, 応答のスレッドで呼ぶ. */
+    /**
+     * {@code responseTimeout} must be longer than the STUN time limit of the server. {@code status}
+     * is called on a handler thread each time serverinfo is returned.
+     */
     public HttpServerSignaling(
             int port,
             Duration responseTimeout,
@@ -81,7 +90,7 @@ public final class HttpServerSignaling implements Closeable {
         this.handlers = handlers;
     }
 
-    /** 待ち受けを始める. onRequestは応答のスレッドで呼ぶので, ブロックしてはいけない. */
+    /** Starts listening. {@code onRequest} is called on a handler thread, so it must not block. */
     public synchronized void start(
             ServerAddresses addresses, Consumer<HttpConnectRequest> onRequest)
             throws SignalingException {
@@ -97,17 +106,20 @@ public final class HttpServerSignaling implements Closeable {
         server.start();
     }
 
-    /** serverinfoで返すアドレスを変える. */
+    /** Changes the addresses returned by serverinfo. */
     public void publish(ServerAddresses addresses) {
         serverInfo.update(addresses);
     }
 
-    /** 実際に待ち受けているアドレス. 始める前は設定の値. */
+    /** Returns the address actually listened on. Before starting, returns the configured value. */
     public synchronized InetSocketAddress address() {
         return server == null ? address : server.getAddress();
     }
 
-    /** 待っている接続要求に失敗を返し, 待ち受けをやめる. 応答のスレッドの終了は待たない. */
+    /**
+     * Fails the waiting connect requests and stops listening. Does not wait for the handler threads
+     * to end.
+     */
     @Override
     public synchronized void close() {
         closed = true;
@@ -120,12 +132,12 @@ public final class HttpServerSignaling implements Closeable {
         server = null;
     }
 
-    /** 接続のIDを確かめてから処理させる. */
+    /** Registers the handler to run after the connection ID check. */
     private void handle(String path, HttpHandler handler) {
         server.createContext(path, handler).getFilters().add(gate);
     }
 
-    /** 待ち受けを用意する. 失敗したら応答のスレッドも止める. */
+    /** Prepares the listener. On failure, also stops the handler threads. */
     private HttpServer bind() throws HttpPortUnavailableException {
         try {
             return HttpServer.create(address, 0);

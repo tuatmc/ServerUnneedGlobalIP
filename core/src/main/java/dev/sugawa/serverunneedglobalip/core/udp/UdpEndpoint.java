@@ -13,27 +13,36 @@ import jdk.net.ExtendedSocketOptions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** IPv4のUDPソケットと受信スレッドを1つずつ持ち, 受信したものをhandlerに順に渡す. */
+/**
+ * Endpoint with one IPv4 UDP socket and one receive thread. Passes received data to the handlers in
+ * order.
+ */
 public final class UdpEndpoint implements Closeable {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(UdpEndpoint.class);
 
-    /** UDPで受信しうる最大の長さ. */
+    /** Maximum length that UDP can receive. */
     private static final int MAX_DATAGRAM_SIZE = 65_535;
 
-    /** 要求する受信バッファの大きさ. 未ACK上限の8MiBの半分で, 数MBの集中送信を受け止める. */
+    /**
+     * Receive buffer size to request. Half of the 8 MiB limit on unacknowledged data, to absorb
+     * bursts of several MB.
+     */
     private static final int RECEIVE_BUFFER_BYTES = 4 * 1024 * 1024;
 
-    /** 待ち受けるアドレス. 省略するとJVMの設定によってIPv6になり, IPv4のソケットで使えない. */
+    /**
+     * Address to listen on. If omitted, it can become IPv6 depending on the JVM settings, which an
+     * IPv4 socket cannot use.
+     */
     private static final String IPV4_WILDCARD = "0.0.0.0";
 
-    /** 送受信に使うチャネル. */
+    /** Channel used to send and receive. */
     private final DatagramChannel channel;
 
-    /** DFビットを立てられたか. */
+    /** Whether the DF bit was set. */
     private final boolean dontFragment;
 
-    /** 登録順に呼ぶhandler. */
+    /** Handlers, called in order of registration. */
     private final List<DatagramHandler> handlers = new CopyOnWriteArrayList<>();
 
     private UdpEndpoint(DatagramChannel channel, boolean dontFragment) {
@@ -41,7 +50,7 @@ public final class UdpEndpoint implements Closeable {
         this.dontFragment = dontFragment;
     }
 
-    /** ポートを開いて受信を始める. 0ならOSが割り当てる. */
+    /** Opens the port and starts receiving. The OS assigns a port if it is 0. */
     public static UdpEndpoint open(int port) throws IOException {
         DatagramChannel channel = DatagramChannel.open(StandardProtocolFamily.INET);
         try {
@@ -57,7 +66,10 @@ public final class UdpEndpoint implements Closeable {
         }
     }
 
-    /** 受信バッファを広げる. OSの上限で切り詰められたらINFOを出し, 失敗したら警告し, 設定できなくても起動は続ける. */
+    /**
+     * Enlarges the receive buffer. Logs at INFO if the OS limit cuts it short, and a warning on
+     * failure. Startup continues even if it cannot be set.
+     */
     private static void enlargeReceiveBuffer(DatagramChannel channel) {
         try {
             channel.setOption(StandardSocketOptions.SO_RCVBUF, RECEIVE_BUFFER_BYTES);
@@ -74,7 +86,7 @@ public final class UdpEndpoint implements Closeable {
         }
     }
 
-    /** 対応していればDFビットを立てる. */
+    /** Sets the DF bit if supported. */
     private static boolean enableDontFragment(DatagramChannel channel) throws IOException {
         if (!channel.supportedOptions().contains(ExtendedSocketOptions.IP_DONTFRAGMENT)) {
             return false;
@@ -83,28 +95,34 @@ public final class UdpEndpoint implements Closeable {
         return true;
     }
 
-    /** handlerを末尾に登録する. */
+    /** Registers a handler at the end. */
     public void addHandler(DatagramHandler handler) {
         handlers.add(handler);
     }
 
-    /** 送信する. interruptされたスレッドから呼ぶとソケットが閉じるので, 呼ぶスレッドをinterruptしない. */
+    /**
+     * Sends the data. Calling this from an interrupted thread closes the socket, so do not
+     * interrupt the calling threads.
+     */
     public void send(ByteBuffer data, InetSocketAddress to) throws IOException {
         channel.send(data, to);
     }
 
-    /** DFビットを立てられたか. */
+    /** Returns whether the DF bit was set. */
     public boolean dontFragment() {
         return dontFragment;
     }
 
-    /** ソケットを閉じて受信を止める. 受信スレッドの終了を待たないので, 直後は同じポートを開けないことがある. */
+    /**
+     * Closes the socket and stops receiving. Does not wait for the receive thread to end, so the
+     * same port may not be available right afterwards.
+     */
     @Override
     public void close() throws IOException {
         channel.close();
     }
 
-    /** 閉じるまで受信を続ける. 想定外に終わるときもソケットを閉じる. */
+    /** Keeps receiving until closed. Also closes the socket when it ends unexpectedly. */
     private void receiveLoop() {
         try (channel) {
             ByteBuffer buffer = ByteBuffer.allocateDirect(MAX_DATAGRAM_SIZE);
@@ -116,7 +134,7 @@ public final class UdpEndpoint implements Closeable {
         }
     }
 
-    /** 1つ受信してhandlerに渡す. */
+    /** Receives one datagram and passes it to the handlers. */
     private void receiveOne(ByteBuffer buffer) {
         try {
             InetSocketAddress from = (InetSocketAddress) channel.receive(buffer.clear());
@@ -128,12 +146,12 @@ public final class UdpEndpoint implements Closeable {
         }
     }
 
-    /** 届いた長さの新しいバッファに写す. */
+    /** Copies the data to a new buffer of the received length. */
     private static ByteBuffer copyOf(ByteBuffer received) {
         return ByteBuffer.allocate(received.remaining()).put(received).flip();
     }
 
-    /** 処理されるまでhandlerを順に呼ぶ. */
+    /** Calls the handlers in order until one handles the data. */
     private void dispatch(InetSocketAddress from, ByteBuffer data) {
         for (DatagramHandler handler : handlers) {
             if (handleSafely(handler, from, data.duplicate())) {
@@ -142,7 +160,7 @@ public final class UdpEndpoint implements Closeable {
         }
     }
 
-    /** handlerの失敗で受信スレッドを止めない. */
+    /** Keeps a handler failure from stopping the receive thread. */
     private static boolean handleSafely(
             DatagramHandler handler, InetSocketAddress from, ByteBuffer data) {
         try {

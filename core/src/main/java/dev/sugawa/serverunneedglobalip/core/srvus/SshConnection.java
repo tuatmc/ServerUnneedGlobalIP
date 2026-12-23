@@ -14,45 +14,50 @@ import java.net.Socket;
 import java.time.Duration;
 
 /**
- * srv.usへの1回のSSHの接続. shellを開いてHTTPの待ち受けへの転送を要求し, shellの出力からアドレスを読む.
+ * One SSH connection to srv.us. Opens a shell, requests forwarding to the HTTP listener, and reads
+ * the addresses from the shell output.
  *
- * <p>切るときはソケットを閉じるだけにする. jschの{@code disconnect}は書き込みで止まることがある. 残りはjschの受信のスレッドが片付ける.
+ * <p>Disconnecting only closes the sockets, because {@code disconnect} of jsch can block on a
+ * write. The receive thread of jsch cleans up the rest.
  */
 final class SshConnection implements SrvUsConnection {
-    /** 接続先. */
+    /** Host to connect to. */
     static final String HOST = "srv.us";
 
-    /** 接続先のポート. */
+    /** Port to connect to. */
     private static final int PORT = 22;
 
-    /** つながるまでと, アドレスを受け取るまでに待つ時間. */
+    /** Time to wait for the connection, and for the addresses. */
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
-    /** 何も届かないときに確かめるまでの時間. srv.usは5秒ごとに送ってくる. 2回続けて届かなければ切れたとみなす. */
+    /**
+     * Time without receiving anything before checking the connection. srv.us sends something every
+     * 5 seconds. The connection is considered lost after two such intervals in a row.
+     */
     private static final Duration KEEPALIVE_INTERVAL = Duration.ofSeconds(10);
 
-    /** srv.usで公開するポート. URLの番号になる. */
+    /** Port exposed on srv.us. It becomes the number of the URL. */
     private static final int REMOTE_PORT = 1;
 
-    /** 鍵とホスト鍵を持つjsch. */
+    /** jsch instance that holds the key and the host key. */
     private final JSch jsch;
 
-    /** srv.usのホスト鍵. */
+    /** Host key of srv.us. */
     private final HostKeys hostKeys;
 
-    /** srv.usに送るユーザー名. */
+    /** User name sent to srv.us. */
     private final String user;
 
-    /** 公開するHTTPのポート. */
+    /** HTTP port to expose. */
     private final int httpPort;
 
-    /** srv.usへのソケット. 先に作っておき, 接続の途中でも閉じられるようにする. */
+    /** Socket to srv.us. Created in advance so that it can be closed even while connecting. */
     private final Socket socket = new Socket();
 
-    /** HTTPの待ち受けへのソケット. */
+    /** Sockets to the HTTP listener. */
     private final HttpSockets httpSockets = new HttpSockets();
 
-    /** shellの出力. */
+    /** Shell output. */
     private final ShellOutput output = new ShellOutput();
 
     SshConnection(JSch jsch, HostKeys hostKeys, String user, int httpPort) {
@@ -62,7 +67,7 @@ final class SshConnection implements SrvUsConnection {
         this.httpPort = httpPort;
     }
 
-    /** つないで公開する. */
+    /** Connects and exposes the HTTP listener. */
     @Override
     public SrvUsAddresses open() throws SrvUsException {
         try {
@@ -77,13 +82,13 @@ final class SshConnection implements SrvUsConnection {
         return output.awaitAddresses(TIMEOUT);
     }
 
-    /** 切れるまで待つ. */
+    /** Waits until disconnected. */
     @Override
     public void awaitDisconnected() {
         output.awaitClosed();
     }
 
-    /** ソケットを閉じ, 待っているスレッドを起こす. */
+    /** Closes the sockets and wakes the waiting threads. */
     @Override
     public void close() {
         closeQuietly(socket);
@@ -91,16 +96,19 @@ final class SshConnection implements SrvUsConnection {
         output.close();
     }
 
-    /** 失敗を無視して閉じる. */
+    /** Closes the socket, ignoring failures. */
     static void closeQuietly(Socket socket) {
         try {
             socket.close();
         } catch (IOException e) {
-            // 閉じる途中の失敗でできることは無い
+            // Nothing can be done about a failure while closing
         }
     }
 
-    /** SSHでつなぐ. ホスト鍵は認証の前に保存されるので, 失敗しても知らせる. */
+    /**
+     * Connects over SSH. The host key is saved before authentication, so it is reported even on
+     * failure.
+     */
     private Session connect() throws JSchException {
         boolean known = hostKeys.isKnown();
         Session session = jsch.getSession(user, HOST, PORT);
@@ -120,7 +128,10 @@ final class SshConnection implements SrvUsConnection {
         return session;
     }
 
-    /** shellを開く. 1秒以内に転送を要求しないと切られるので, shellの要求の返事を待つ{@code connect(int)}とptyは使わない. */
+    /**
+     * Opens a shell. srv.us disconnects unless forwarding is requested within 1 second, so neither
+     * a pty nor {@code connect(int)}, which waits for the reply to the shell request, is used.
+     */
     private void openShell(Session session) throws JSchException {
         ChannelShell shell = (ChannelShell) session.openChannel("shell");
         shell.setPty(false);
@@ -128,7 +139,10 @@ final class SshConnection implements SrvUsConnection {
         shell.connect();
     }
 
-    /** HTTPの待ち受けへの転送を要求する. jschは返事が届くとこのスレッドをinterruptするので, 状態を戻す. */
+    /**
+     * Requests forwarding to the HTTP listener. jsch interrupts this thread when the reply arrives,
+     * so the interrupt status is cleared.
+     */
     private void requestForwarding(Session session) throws JSchException {
         try {
             session.setPortForwardingR(
@@ -138,22 +152,22 @@ final class SshConnection implements SrvUsConnection {
         }
     }
 
-    /** 用意したソケットでsrv.usにつなぐ. */
+    /** Factory that connects to srv.us with the prepared socket. */
     private final class SshSocketFactory implements SocketFactory {
-        /** つなぐ. */
+        /** Connects. */
         @Override
         public Socket createSocket(String host, int port) throws IOException {
             socket.connect(new InetSocketAddress(host, port), (int) TIMEOUT.toMillis());
             return socket;
         }
 
-        /** ソケットから読む. */
+        /** Reads from the socket. */
         @Override
         public InputStream getInputStream(Socket connected) throws IOException {
             return connected.getInputStream();
         }
 
-        /** ソケットに書く. */
+        /** Writes to the socket. */
         @Override
         public OutputStream getOutputStream(Socket connected) throws IOException {
             return connected.getOutputStream();

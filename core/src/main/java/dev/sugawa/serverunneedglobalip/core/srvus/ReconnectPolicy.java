@@ -3,17 +3,21 @@ package dev.sugawa.serverunneedglobalip.core.srvus;
 import java.time.Duration;
 
 /**
- * つなぎ直すまでの待ち時間.
+ * Delay before reconnecting.
  *
- * @param minDelay 最初の待ち時間
- * @param maxDelay 失敗が続いたときの上限. これ以上つながっていれば, 最初の待ち時間に戻す
+ * @param minDelay first delay
+ * @param maxDelay maximum delay while failures continue. A connection that lasts at least this long
+ *     resets the delay to the first one
  */
 record ReconnectPolicy(Duration minDelay, Duration maxDelay) {
-    /** 標準の値. */
+    /** Standard values. */
     static final ReconnectPolicy DEFAULT =
             new ReconnectPolicy(Duration.ofSeconds(1), Duration.ofSeconds(30));
 
-    /** 次の待ち時間. previousは前の待ち時間で, 最初は0. connectedはつながっていた時間. */
+    /**
+     * Returns the next delay. {@code previous} is the previous delay, 0 at first. {@code connected}
+     * is how long the connection lasted.
+     */
     Duration nextDelay(Duration previous, Duration connected) {
         if (previous.isZero() || connected.compareTo(maxDelay) >= 0) {
             return minDelay;

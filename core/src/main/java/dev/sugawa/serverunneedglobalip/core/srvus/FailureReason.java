@@ -4,17 +4,20 @@ import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.JSchSessionDisconnectException;
 import java.util.regex.Pattern;
 
-/** jschの例外を, ログに出してよい文にする. 相手が送った文字列を含むことがある. */
+/**
+ * Conversion of jsch exceptions into text that may be logged. The exceptions can contain strings
+ * sent by the peer.
+ */
 final class FailureReason {
-    /** 文の長さの上限. */
+    /** Maximum length of the text. */
     private static final int MAX_LENGTH = 200;
 
-    /** 端末の表示を乱す文字. */
+    /** Characters that disturb the terminal display. */
     private static final Pattern UNPRINTABLE = Pattern.compile("[\\p{C}\\p{Zl}\\p{Zp}]");
 
     private FailureReason() {}
 
-    /** 原因があれば原因の文を使う. */
+    /** Returns the text of the cause if there is one. */
     static String of(Exception failure) {
         if (failure instanceof JSchSessionDisconnectException disconnect) {
             return "srv.us refused the connection (SSH reason code: "

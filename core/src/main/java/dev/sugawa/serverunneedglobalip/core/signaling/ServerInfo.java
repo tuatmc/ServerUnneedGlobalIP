@@ -3,9 +3,10 @@ package dev.sugawa.serverunneedglobalip.core.signaling;
 import java.util.Optional;
 
 /**
- * サーバ一覧の表示と接続に使うサーバの情報.
+ * Server info used for the server list display and for connecting.
  *
- * @param addresses サーバのアドレス
- * @param status Minecraftが通常の問い合わせで返すJSON. 返さないサーバなら空
+ * @param addresses addresses of the server
+ * @param status JSON that Minecraft returns for a normal status ping, or empty if the server does
+ *     not return it
  */
 public record ServerInfo(ServerAddresses addresses, Optional<String> status) {}

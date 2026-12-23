@@ -10,38 +10,41 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
 
-/** 上限までの本文をUTF-8の文字列で受け取る. 超えたら打ち切って失敗する. HTTPモードでないサーバも問い合わせるため. */
+/**
+ * Subscriber that receives a body up to a limit as a UTF-8 string. Aborts and fails when the limit
+ * is exceeded. The limit is needed because servers that do not use this signaling are queried too.
+ */
 final class LimitedBody implements BodySubscriber<String> {
-    /** 本文の上限. */
+    /** Maximum body size. */
     private final int maxBytes;
 
-    /** 届いた本文. */
+    /** Body received so far. */
     private final ByteArrayOutputStream received = new ByteArrayOutputStream();
 
-    /** 本文の結果. */
+    /** Result of the body. */
     private final CompletableFuture<String> body = new CompletableFuture<>();
 
-    /** 打ち切る先. */
+    /** Subscription to cancel when aborting. */
     private Flow.Subscription subscription;
 
     LimitedBody(int maxBytes) {
         this.maxBytes = maxBytes;
     }
 
-    /** 本文の結果を返す. */
+    /** Returns the result of the body. */
     @Override
     public CompletionStage<String> getBody() {
         return body;
     }
 
-    /** すべて要求する. 上限を超えたら打ち切る. */
+    /** Requests everything. Aborted later if the limit is exceeded. */
     @Override
     public void onSubscribe(Flow.Subscription subscription) {
         this.subscription = subscription;
         subscription.request(Long.MAX_VALUE);
     }
 
-    /** 届いた分を足す. */
+    /** Appends the received part. */
     @Override
     public void onNext(List<ByteBuffer> buffers) {
         for (ByteBuffer buffer : buffers) {
@@ -60,13 +63,13 @@ final class LimitedBody implements BodySubscriber<String> {
         }
     }
 
-    /** 途中で切れたことを伝える. */
+    /** Reports that the body was cut off. */
     @Override
     public void onError(Throwable error) {
         body.completeExceptionally(error);
     }
 
-    /** 本文の終わりを伝える. */
+    /** Reports the end of the body. */
     @Override
     public void onComplete() {
         body.complete(received.toString(StandardCharsets.UTF_8));
