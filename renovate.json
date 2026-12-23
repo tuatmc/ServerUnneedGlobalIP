@@ -7,7 +7,7 @@
   "automergeStrategy": "merge-commit",
   "rebaseWhen": "conflicted",
   "groupSingleUpdates": true,
-  "group": { "commitMessageTopic": "{{{groupName}}}のビルドのバージョンを上げる" },
+  "group": { "commitMessageTopic": "Raise the {{{groupName}}} build version" },
   "commitMessageAction": "",
   "prBodyTemplate": "{{{table}}}{{{warnings}}}{{{controls}}}",
   "suppressNotifications": ["prEditedNotification"],
@@ -22,7 +22,7 @@
       "registryUrlTemplate": "https://maven.fabricmc.net/"
     },
     {
-      "description": "+の後のMinecraftのバージョンが同じ物だけを候補にする",
+      "description": "Only offer versions with the same Minecraft version after +",
       "customType": "regex",
       "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
       "matchStrings": ["\\nfabric-api-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
@@ -41,7 +41,7 @@
       "extractVersionTemplate": "^[^-]+-(?<version>[^-]+)$"
     },
     {
-      "description": "Minecraftのバージョンが同じ物だけを候補にする. ベータは, 今のバージョンもベータのときだけ",
+      "description": "Only offer versions for the same Minecraft version. Betas only if the current version is also a beta",
       "customType": "regex",
       "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
       "matchStrings": ["\\nneoforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
@@ -53,7 +53,7 @@
   ],
   "packageRules": [
     {
-      "description": "Mendのアプリが足すバッジの列を消す",
+      "description": "Remove the badge columns that the Mend app adds",
       "matchPackageNames": ["*"],
       "prBodyColumns": ["Package", "Change"]
     },
@@ -70,7 +70,7 @@
       "groupName": "NeoForge"
     },
     {
-      "description": "Forgeのmajorは別のMinecraft用なので除く",
+      "description": "Exclude Forge majors, which are for another Minecraft",
       "matchDepNames": ["net.minecraftforge:forge"],
       "matchUpdateTypes": ["major"],
       "enabled": false

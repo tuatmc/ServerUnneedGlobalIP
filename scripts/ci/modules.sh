@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# baseからheadへの変更が, gradle/libs.versions.tomlのMinecraftごとの行 (-mc<数字>) だけなら,
-# ビルドするモジュール (例: NeoForge/26.4) を空白区切りで出す. それ以外は何も出さない (全てをビルドする).
-# 使い方: modules.sh <base> <head>
+# If only per-Minecraft lines (-mc<digits>) of gradle/libs.versions.toml changed from base to head,
+# print the modules to build (e.g. NeoForge/26.4), separated by spaces. Otherwise print nothing (build all).
+# Usage: modules.sh <base> <head>
 set -euo pipefail
 
 base=$1
@@ -18,15 +18,15 @@ while IFS= read -r line; do
     [[ $line =~ $re ]] || exit 0
     runtime=${runtimes[${BASH_REMATCH[1]}]}
     digits=${BASH_REMATCH[3]}
-    # -mcの後の数字は, バージョンのディレクトリ名から点を除いたもの (26.1.2なら2612)
+    # The digits after -mc are the version directory name without dots (2612 for 26.1.2)
     module=$(git ls-tree -r --name-only "$head" -- "$runtime" |
         sed -n "s|^\($runtime/[^/]*\)/build\.gradle\.kts$|\1|p" |
         while IFS= read -r dir; do
             version=${dir#*/}
-            # [ ] && echo にすると, 最後のディレクトリが違うときにset -eで終わる
+            # With [ ] && echo, set -e would exit when the last directory does not match
             if [ "${version//./}" = "$digits" ]; then echo "$dir"; fi
         done)
-    # モジュールが無い行 (消したバージョンなど) は, 絞らずに全てをビルドする
+    # A line without a module (such as a removed version) means build all, without narrowing
     [ -n "$module" ] || exit 0
     modules+=("$module")
 done < <(git diff -U0 "$base" "$head" -- "$toml" | grep -E '^[-+][^-+]')

@@ -1,4 +1,4 @@
-"""Minecraftに対応する最新のローダー. スナップショット用のものは, 対応したとみなさない."""
+"""The newest loaders for a Minecraft. Snapshot builds do not count as support."""
 
 import re
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ NEOFORGE = "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-me
 
 @dataclass(frozen=True)
 class Loader:
-    """ローダーのバージョン. catalogは, libs.versions.tomlで使う名前とバージョン."""
+    """A loader version. catalog holds the names and versions used in libs.versions.toml."""
 
     version: str
     catalog: dict[str, str]
@@ -22,7 +22,7 @@ class Loader:
 
 
 def find_loader(runtime, minecraft):
-    """Minecraftの正式リリースに対応する最新のローダーを返す. 無ければNone."""
+    """Return the newest loader for a Minecraft release, or None."""
     return {"Fabric": _fabric, "Forge": _forge, "NeoForge": _neoforge}[runtime](minecraft)
 
 
@@ -37,7 +37,7 @@ def _fabric(minecraft):
 
 
 def _fabric_api(minecraft):
-    """スナップショット用も同じ形のバージョンで出るので, 正式リリースに対応すると書かれたものだけを選ぶ."""
+    """Snapshot builds use the same version form, so pick only those that name the release."""
     suffix = f"+{minecraft}"
     versions = [entry["version_number"] for entry in download_json(FABRIC_API.format(minecraft))]
     supported = [v for v in versions if re.fullmatch(r"[\d.]+" + re.escape(suffix), v)]
@@ -50,12 +50,12 @@ def _forge(minecraft):
     version = recommended or promotions.get(f"{minecraft}-latest")
     if version is None:
         return None
-    status = "推奨バージョン" if recommended else "推奨バージョンではない"
+    status = "recommended version" if recommended else "not a recommended version"
     return Loader(version, {"forge": version, "forge-minecraft": minecraft}, f"Forge {version} ({status})")
 
 
 def _neoforge(minecraft):
-    """バージョンはMinecraftの3つの数字の後に番号が付く. 26.4用は26.4.0.1, 26.4.1用は26.4.1.1."""
+    """Versions are the three Minecraft numbers plus a build number: 26.4.0.1 for 26.4, 26.4.1.1 for 26.4.1."""
     prefix = minecraft if minecraft.count(".") == 2 else f"{minecraft}.0"
     versions = [v for v in maven_versions(NEOFORGE) if re.fullmatch(re.escape(prefix) + r"\.\d+(-beta)?", v)]
     releases = [v for v in versions if not v.endswith("-beta")]
