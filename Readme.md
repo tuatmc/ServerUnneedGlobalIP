@@ -26,4 +26,4 @@ Host a Minecraft server without a global IP or port forwarding.
 - Set `MODE` to `HTTP` in server config.
 - Relay `HTTP_PORT` with ngrok or Cloudflare Tunnel, and share its host name.
 
-[Details (Japanese)](docs/ja/usage.md)
+Details: [English](docs/en/usage.md), [日本語](docs/ja/usage.md)

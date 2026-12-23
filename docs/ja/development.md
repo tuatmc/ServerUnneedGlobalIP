@@ -1,5 +1,7 @@
 # 開発
 
+[English](../en/development.md)
+
 ## 開発環境
 
 - [mise](https://mise.jdx.dev/getting-started.html) で整える
@@ -83,7 +85,11 @@ mise run test
 
 ## 新しいMinecraftのバージョンの追加
 
-- 新しい正式リリースに対応するローダー (ベータを含む) が出ると,GitHub Actions (`.github/workflows/new-minecraft.yml`) が,そのローダーだけのPRを`minecraft/<ランタイム>/<バージョン>`のブランチから`main`へ出す
+- 新しい正式リリースに対応するローダーが出ると,GitHub Actions (`.github/workflows/new-minecraft.yml`) が,そのローダーだけのPRを`minecraft/<ランタイム>/<バージョン>`のブランチから`main`へ出す
+  - 対応したとみなす条件と,使うローダーのバージョンは,ローダーごとに違う
+    - Fabric: Fabricがそのリリースに対応し,そのリリース用のFabric APIが出たとき.最新の安定したFabric Loaderを使い,ベータは使わない
+    - Forge: そのリリース用のForgeが出たとき.推奨バージョンを使い,無ければ最新のものを使う
+    - NeoForge: そのリリース用のNeoForgeが出たとき.最新の正式リリースを使い,無ければ最新のベータを使う
   - 6時間ごとに調べる.手動でも動かせる.スナップショットと,スナップショット用のローダーは対象にしない
   - 整形と検査,coreのテスト,そのjarのビルドが成功すると,自動で`main`にマージし,Releaseを動かす.失敗すると,下書きのPRが残る
   - その間に`main`が進んでも,競合しなければビルドし直さずにマージする.全てのビルドはマージの後のReleaseで行う
@@ -208,6 +214,8 @@ mise run test
 
 - ログ (infoからdebugまで全て) と例外の文言は英語で書く.画面の文は `lang/` にMinecraftの言語ごとに書く
   - 設定ファイルのコメントとModの説明は日本語で書く
+- ソースコードのコメント,Javadoc,コミットメッセージ,PRは英語で書く
+- `docs/ja`か`docs/en`を変えるときは,両方に同じ変更をする
 
 ### Config
 
