@@ -17,8 +17,12 @@ public final class SugServerPing {
     private SugServerPing() {}
 
     /**
-     * If the address may be a server exposed over https, also does the normal status ping, blocks
-     * until the result is shown, and returns true. Otherwise does nothing.
+     * If the address may be a server exposed over https, does the status ping and returns true.
+     * Otherwise does nothing and returns false.
+     *
+     * <p>Does the vanilla status ping first. If it connects in time, returns and leaves the display
+     * to vanilla. If not, also tries https and blocks until the fetched information is shown or, if
+     * there is none, until the vanilla status ping ends.
      *
      * <p>Throws the same exception as vanilla if it is neither kind of server.
      *

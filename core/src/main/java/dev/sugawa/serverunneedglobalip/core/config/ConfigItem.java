@@ -3,146 +3,162 @@ package dev.sugawa.serverunneedglobalip.core.config;
 import java.util.List;
 
 /**
- * Configの項目.
+ * Config item.
  *
- * @param <T> ファイル上の型.StringかInteger
+ * @param <T> type in the file, String or Integer
  */
 public final class ConfigItem<T> {
-    /** STUNサーバ1のアドレス. */
+    /** Address of STUN server 1. */
     public static final ConfigItem<String> STUN1 =
             new ConfigItem<>(
                     "STUN1",
                     ConfigType.COMMON,
                     String.class,
                     "stun.l.google.com:19302",
-                    "STUNサーバ1のアドレス (host:port)");
+                    "Address of STUN server 1 (host:port)");
 
-    /** STUNサーバ2のアドレス. */
+    /** Address of STUN server 2. */
     public static final ConfigItem<String> STUN2 =
             new ConfigItem<>(
                     "STUN2",
                     ConfigType.COMMON,
                     String.class,
                     "stun.cloudflare.com:3478",
-                    "STUNサーバ2のアドレス (host:port)");
+                    "Address of STUN server 2 (host:port)");
 
-    /** STUNチェックのタイムアウト時間. */
+    /** Timeout of the STUN check. */
     public static final ConfigItem<String> CHECK_TIMEOUT =
             new ConfigItem<>(
                     "CHECK_TIMEOUT",
                     ConfigType.COMMON,
                     String.class,
                     "5s",
-                    "STUNチェックのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s");
+                    "Timeout of the STUN check."
+                            + " An integer of 1 or more with a unit (ms, s, m, h). Example: 5s");
 
-    /** HELLOパケットのタイムアウト時間. */
+    /** Timeout of the HELLO packet. */
     public static final ConfigItem<String> HELLO_TIMEOUT =
             new ConfigItem<>(
                     "HELLO_TIMEOUT",
                     ConfigType.COMMON,
                     String.class,
                     "5s",
-                    "HELLOパケットのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s");
+                    "Timeout of the HELLO packet."
+                            + " An integer of 1 or more with a unit (ms, s, m, h). Example: 5s");
 
-    /** HELLOパケットの送信回数. */
+    /** Number of HELLO packets to send. */
     public static final ConfigItem<Integer> HELLO_COUNT =
             new ConfigItem<>(
-                    "HELLO_COUNT", ConfigType.COMMON, Integer.class, 3, "HELLOパケットの送信回数. 1以上の整数");
+                    "HELLO_COUNT",
+                    ConfigType.COMMON,
+                    Integer.class,
+                    3,
+                    "Number of HELLO packets to send. An integer of 1 or more");
 
-    /** 再送タイムアウト. */
+    /** Retransmission timeout. */
     public static final ConfigItem<String> RETRANSMIT_TIMEOUT =
             new ConfigItem<>(
                     "RETRANSMIT_TIMEOUT",
                     ConfigType.COMMON,
                     String.class,
                     "1s",
-                    "再送タイムアウト. 1以上の整数と単位 (ms, s, m, h). 例: 1s");
+                    "Retransmission timeout."
+                            + " An integer of 1 or more with a unit (ms, s, m, h). Example: 1s");
 
-    /** DATAを受信してからACKパケットを送るまでの待ち時間. */
+    /** Wait from receiving DATA until sending an ACK packet. */
     public static final ConfigItem<String> ACK_DELAY =
             new ConfigItem<>(
                     "ACK_DELAY",
                     ConfigType.COMMON,
                     String.class,
                     "100ms",
-                    "DATAを受信してからACKパケットを送るまでの待ち時間. 1以上の整数と単位 (ms, s, m, h). 例: 100ms");
+                    "Wait from receiving DATA until sending an ACK packet."
+                            + " An integer of 1 or more with a unit (ms, s, m, h). Example: 100ms");
 
-    /** サーバのLANのIPアドレス.空のときは自動で取得する. */
+    /** LAN IP address of the server. If empty, it is detected automatically. */
     public static final ConfigItem<String> SERVER_IP =
             new ConfigItem<>(
                     "SERVER_IP",
                     ConfigType.SERVER,
                     String.class,
                     "",
-                    "サーバのLANのIPv4アドレス. 空のときは自動で取得する");
+                    "LAN IPv4 address of the server. Leave empty to detect it automatically");
 
-    /** serverinfoを更新する間隔. */
+    /** Interval for updating the server info. */
     public static final ConfigItem<String> SERVERINFO_INTERVAL =
             new ConfigItem<>(
                     "SERVERINFO_INTERVAL",
                     ConfigType.SERVER,
                     String.class,
                     "10m",
-                    "サーバの情報のうち, アドレスを更新する間隔. 1以上の整数と単位 (ms, s, m, h). 例: 10m");
+                    "Interval for updating the addresses in the server info."
+                            + " An integer of 1 or more with a unit (ms, s, m, h). Example: 10m");
 
-    /** UDP hole punchingに使うUDPのポート. */
+    /** UDP port used for UDP hole punching. */
     public static final ConfigItem<Integer> SUG_PORT =
             new ConfigItem<>(
                     "SUG_PORT",
                     ConfigType.SERVER,
                     Integer.class,
                     8080,
-                    "UDP hole punchingに使うUDPのポート. 1から65535");
+                    "UDP port used for UDP hole punching. 1 to 65535");
 
-    /** HTTPを待ち受けるlocalhostのTCPのポート. */
+    /** TCP port of localhost to listen on for HTTP. */
     public static final ConfigItem<Integer> HTTP_PORT =
             new ConfigItem<>(
                     "HTTP_PORT",
                     ConfigType.SERVER,
                     Integer.class,
                     8080,
-                    "HTTPを待ち受ける127.0.0.1のTCPのポート. 1から65535");
+                    "TCP port of 127.0.0.1 to listen on for HTTP. 1 to 65535");
 
-    /** サーバを公開する方法. */
+    /** How to expose the server. */
     public static final ConfigItem<String> MODE =
             new ConfigItem<>(
                     "MODE",
                     ConfigType.SERVER,
                     String.class,
                     "SRV_US",
-                    "SRV_USかHTTP. SRV_USはsrv.usを通してhttpsで公開する. HTTPは自分で用意したトンネルで公開する");
+                    "SRV_US or HTTP. SRV_US exposes the server over https through srv.us."
+                            + " HTTP exposes it through a tunnel that you set up yourself");
 
-    /** SRV_USモードで使うSSHの秘密鍵のファイル. 空のときは作って書き込む. */
+    /**
+     * SSH private key file used in SRV_US mode. If empty, a key is created and its path is written.
+     */
     public static final ConfigItem<String> KEY =
             new ConfigItem<>(
                     "KEY",
                     ConfigType.SERVER,
                     String.class,
                     "",
-                    "SRV_USモードで使うSSHの秘密鍵のファイル. パスワード付きの鍵は使えない."
-                            + " 空のときは作り, ここに書く. 相対パスはサーバのディレクトリから. 区切りは /."
-                            + " 例: ./config/ServerUnneedGlobalIP/ed25519");
+                    "SSH private key file used in SRV_US mode."
+                            + " Keys with a passphrase cannot be used."
+                            + " Leave empty to create a key and have its path written here."
+                            + " Relative paths start from the server directory."
+                            + " Use / as the separator."
+                            + " Example: ./config/ServerUnneedGlobalIP/ed25519");
 
-    /** KEYの公開鍵を登録したGitHubかGitLabのユーザー名. */
+    /** GitHub or GitLab user name where the public key of KEY is registered. */
     public static final ConfigItem<String> GITHUBLAB_USER =
             new ConfigItem<>(
                     "GITHUBLAB_USER",
                     ConfigType.SERVER,
                     String.class,
                     "",
-                    "KEYの公開鍵を登録したGitHubかGitLabのユーザー名. <ユーザー名>.gh.srv.us か"
-                            + " <ユーザー名>-1.gl.srv.us でも公開される. 空でもよい");
+                    "GitHub or GitLab user name where the public key of KEY is registered."
+                            + " The server is then also exposed at <user name>.gh.srv.us or"
+                            + " <user name>-1.gl.srv.us. May be empty");
 
-    /** 自動で作る鍵の種類. */
+    /** Type of the key created automatically. */
     public static final ConfigItem<String> GENERATE_KEY_TYPE =
             new ConfigItem<>(
                     "GENERATE_KEY_TYPE",
                     ConfigType.SERVER,
                     String.class,
                     "ED25519",
-                    "KEYが空のときに作る鍵の種類. ED25519, ECDSA, RSA");
+                    "Type of the key to create when KEY is empty. ED25519, ECDSA or RSA");
 
-    /** 全項目. */
+    /** All items. */
     private static final List<ConfigItem<?>> ALL =
             List.of(
                     STUN1,
@@ -161,19 +177,19 @@ public final class ConfigItem<T> {
                     GITHUBLAB_USER,
                     GENERATE_KEY_TYPE);
 
-    /** ファイル上の名前. */
+    /** Name in the file. */
     private final String name;
 
-    /** 種類. */
+    /** Config type. */
     private final ConfigType type;
 
-    /** ファイル上の型. */
+    /** Type in the file. */
     private final Class<T> valueType;
 
-    /** デフォルトの値. */
+    /** Default value. */
     private final T defaultValue;
 
-    /** 利用者向けの説明.1行. */
+    /** Description for users, on one line. */
     private final String description;
 
     private ConfigItem(
@@ -186,54 +202,54 @@ public final class ConfigItem<T> {
     }
 
     /**
-     * 全項目を返す.
+     * Returns all items.
      *
-     * @return docsの表の順の全項目
+     * @return all items in the order of the table in docs
      */
     public static List<ConfigItem<?>> all() {
         return ALL;
     }
 
     /**
-     * ファイル上の名前を返す.
+     * Returns the name in the file.
      *
-     * @return 名前
+     * @return name
      */
     public String name() {
         return name;
     }
 
     /**
-     * 種類を返す.
+     * Returns the config type.
      *
-     * @return 種類
+     * @return config type
      */
     public ConfigType type() {
         return type;
     }
 
     /**
-     * ファイル上の型を返す.
+     * Returns the type in the file.
      *
-     * @return StringかIntegerのクラス
+     * @return class of String or Integer
      */
     Class<T> valueType() {
         return valueType;
     }
 
     /**
-     * デフォルトの値を返す.
+     * Returns the default value.
      *
-     * @return デフォルトの値
+     * @return default value
      */
     public T defaultValue() {
         return defaultValue;
     }
 
     /**
-     * 利用者向けの説明を返す.
+     * Returns the description for users.
      *
-     * @return 1行の説明
+     * @return description on one line
      */
     public String description() {
         return description;

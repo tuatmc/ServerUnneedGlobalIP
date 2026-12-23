@@ -50,9 +50,9 @@ final class NeoForgeConfigFile {
 
     /**
      * Corrects missing items and other problems before NeoForge does, and writes the file with its
-     * permissions kept. NeoForge would replace the corrected file and reset the permissions to the
-     * umask. The original file is kept as .bak. If the file cannot be written, logs a warning and
-     * leaves it to NeoForge.
+     * permissions kept. The original file is kept as .bak. When NeoForge corrects a file, it
+     * replaces the file, which resets the permissions to the umask. If the file cannot be written,
+     * logs a warning and leaves it to NeoForge.
      *
      * @param spec definition of the items
      * @param file TOML file
