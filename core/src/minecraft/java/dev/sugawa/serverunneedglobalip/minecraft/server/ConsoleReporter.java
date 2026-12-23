@@ -11,19 +11,19 @@ import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** サーバのコンソールに状態を表示する. 停止中の失敗は表示しない. */
+/** Shows the status on the server console. Failures while the server is stopping are not shown. */
 final class ConsoleReporter implements SugServerListener {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger("ServerUnneedGlobalIP");
 
-    /** 失敗を表示するかと, アドレスをログに出すかを決めるサーバ. */
+    /** Server that decides whether failures are shown and whether addresses are logged. */
     private final MinecraftServer minecraft;
 
     ConsoleReporter(MinecraftServer minecraft) {
         this.minecraft = minecraft;
     }
 
-    /** 待ち受けているアドレスと, 利用者が用意するトンネルを知らせる. */
+    /** Reports the listening address and the tunnel that the user must provide. */
     @Override
     public void onHttpModeStarted(InetSocketAddress listening) {
         if (!isStopping()) {
@@ -37,7 +37,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** プレイヤーに伝えるアドレスを知らせる. */
+    /** Reports the address to give to players. */
     @Override
     public void onPublished(SrvUsAddresses addresses) {
         if (!isStopping()) {
@@ -47,7 +47,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** ユーザー名の誤りと鍵の登録の確かめ方を知らせる. */
+    /** Reports how to check the user name and the key registration. */
     @Override
     public void onUserNameMissing(String user, String key) {
         if (!isStopping()) {
@@ -63,7 +63,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 前と同じアドレスで参加できることを知らせる. */
+    /** Reports that players can join with the same address as before. */
     @Override
     public void onReconnected() {
         if (!isStopping()) {
@@ -71,7 +71,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 自動でつなぎ直すことを知らせる. */
+    /** Reports that the tunnel reconnects automatically. */
     @Override
     public void onDisconnected(SrvUsException cause) {
         if (!isStopping()) {
@@ -83,7 +83,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** つなぎ直さないことと, 対処を知らせる. */
+    /** Reports that the tunnel does not reconnect, and what to do. */
     @Override
     public void onHostKeyMismatch(SrvUsException cause) {
         if (!isStopping()) {
@@ -91,7 +91,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 次の起動で使う鍵を知らせる. */
+    /** Reports the key that the next start will use. */
     @Override
     public void onKeySaveFailed(String key, Exception cause) {
         if (!isStopping()) {
@@ -104,7 +104,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 自動でやり直すことを知らせる. */
+    /** Reports that the update is retried automatically. */
     @Override
     public void onServerInfoFailed(Exception cause) {
         if (!isStopping()) {
@@ -116,7 +116,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 相手のアドレスは, server.propertiesのlog-ipsがtrueのときだけ付ける. */
+    /** The peer address is included only when log-ips in server.properties is true. */
     @Override
     public void onConnectFailed(InetSocketAddress client, Exception cause) {
         if (!isStopping()) {
@@ -127,7 +127,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** アイコンを除いて送ることと, 小さくすれば出ることを知らせる. */
+    /** Reports that the icon is left out, and that a smaller one would be shown. */
     void reportIconOmitted() {
         if (!isStopping()) {
             LOGGER.warn(
@@ -139,7 +139,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 一覧に何も出せないが, 参加はできることを知らせる. */
+    /** Reports that nothing can be shown in the server list, but players can still join. */
     void reportStatusOmitted() {
         if (!isStopping()) {
             LOGGER.warn(
@@ -150,7 +150,7 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 始められなかった理由と対処を知らせる. */
+    /** Reports why the mod could not start, and what to do. */
     void reportStartFailure(Exception cause) {
         if (isStopping()) {
             return;
@@ -161,27 +161,30 @@ final class ConsoleReporter implements SugServerListener {
         }
     }
 
-    /** 中継できないserver-ipを知らせる. */
+    /** Reports a server-ip that cannot be relayed to. */
     void reportUnsupportedServerIp() {
         logStartFailure(
                 "A specific IP address is set as server-ip in server.properties",
                 "Set server-ip in server.properties to empty");
     }
 
-    /** アドレスが付くことのないGitLabのユーザー名なら, そのことを書いた文. 使える名前なら空. */
+    /**
+     * Returns a note if the user name is one that GitLab addresses are never assigned to, or an
+     * empty string if it is usable.
+     */
     private static String unusableUserNameNote(String user) {
         boolean unusable = user.contains(".") || user.contains("_");
         return unusable ? ". GitLab user names containing . or _ cannot be used" : "";
     }
 
-    /** 1つ目を案内し, 残りは括弧に入れる. */
+    /** Presents the first host and puts the rest in parentheses. */
     private static String describe(List<String> hosts) {
         String others = String.join(" or ", hosts.subList(1, hosts.size()));
         return hosts.getFirst()
                 + (others.isEmpty() ? "" : " (players can also join with " + others + ")");
     }
 
-    /** 理由と対処を1つのログにまとめる. */
+    /** Puts the reason and the action into one log entry. */
     private static void logStartFailure(String reason, String advice) {
         LOGGER.error(
                 "[ServerUnneedGlobalIP] This mod could not start, so players cannot join through"
@@ -192,14 +195,20 @@ final class ConsoleReporter implements SugServerListener {
                 advice);
     }
 
-    /** 例外の内容を返す. Modの例外と, 子の型ではないIOExceptionは文だけで分かるので, 型名を付けない. */
+    /**
+     * Returns the content of the exception. The type name is omitted for exceptions of this mod and
+     * for IOException itself, not its subclasses, because their message is enough.
+     */
     private static String reasonOf(Exception cause) {
         boolean messageIsEnough =
                 cause instanceof SugException || cause.getClass() == IOException.class;
         return messageIsEnough ? cause.getMessage() : cause.toString();
     }
 
-    /** 終了の途中か. クラッシュでは{@link MinecraftServer#isRunning}がtrueのままになる. */
+    /**
+     * Returns whether the server is stopping. After a crash, {@link MinecraftServer#isRunning}
+     * stays true.
+     */
     private boolean isStopping() {
         return !minecraft.isRunning() || minecraft.isStopped();
     }

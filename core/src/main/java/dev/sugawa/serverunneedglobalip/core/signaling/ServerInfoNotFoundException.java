@@ -1,6 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.signaling;
 
-/** サーバの情報が公開されていない. */
+/** Thrown when the server info cannot be found. */
 public class ServerInfoNotFoundException extends SignalingException {
     private static final long serialVersionUID = 1L;
 

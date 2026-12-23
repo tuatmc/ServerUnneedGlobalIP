@@ -2,9 +2,12 @@ package dev.sugawa.serverunneedglobalip.core.signaling;
 
 import java.util.Optional;
 
-/** 接続のIDで, 答える相手を選ぶ. */
+/** Filter that chooses which peers to answer by connection ID. */
 @FunctionalInterface
 public interface ConnectionIdFilter {
-    /** このIDを送った相手に答えてよいか. 送らなければ空. 要求のたびに, 応答のスレッドで呼ぶ. */
+    /**
+     * Returns whether to answer the peer that sent this ID. Empty if none was sent. Called on a
+     * handler thread for every request.
+     */
     boolean accepts(Optional<String> connectionId);
 }

@@ -13,15 +13,15 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
-/** loopbackで要求を受け, 決められた応答を返すSTUNサーバ. */
+/** STUN server that receives requests on the loopback address and returns predefined responses. */
 public final class FakeStunServer implements AutoCloseable {
-    /** 受信に使うソケット. */
+    /** Socket used to receive. */
     private final DatagramSocket socket = new DatagramSocket(new InetSocketAddress("127.0.0.1", 0));
 
-    /** 要求の送信元. */
+    /** Sources of the requests. */
     private final Set<SocketAddress> clients = ConcurrentHashMap.newKeySet();
 
-    /** 要求の送信元と要求から応答の並びを作る. */
+    /** Creates the list of responses from the source of the request and the request. */
     private final BiFunction<InetSocketAddress, ByteBuffer, List<ByteBuffer>> responder;
 
     FakeStunServer(Function<ByteBuffer, List<ByteBuffer>> responder) throws IOException {
@@ -34,13 +34,16 @@ public final class FakeStunServer implements AutoCloseable {
         Thread.ofPlatform().daemon().start(this::serve);
     }
 
-    /** 要求の送信元を, NATの外側から見たアドレスに変換して返す. */
+    /**
+     * Creates a server that responds with the source of the request, converted to the address seen
+     * from outside the NAT.
+     */
     public static FakeStunServer behind(UnaryOperator<InetSocketAddress> nat) throws IOException {
         return new FakeStunServer(
                 (client, request) -> List.of(success(request, nat.apply(client))));
     }
 
-    /** アドレスをXOR-MAPPED-ADDRESSで返す応答を作る. */
+    /** Creates a response that returns the address in XOR-MAPPED-ADDRESS. */
     private static ByteBuffer success(ByteBuffer request, InetSocketAddress mapped) {
         int cookie = request.getInt(4);
         int address = ByteBuffer.wrap(mapped.getAddress().getAddress()).getInt();
@@ -53,17 +56,17 @@ public final class FakeStunServer implements AutoCloseable {
                 .putInt(address ^ cookie);
     }
 
-    /** 設定に書く形のアドレス. */
+    /** Address in the form used in the config. */
     public String address() {
         return "127.0.0.1:" + socket.getLocalPort();
     }
 
-    /** これまでの要求の送信元. */
+    /** Sources of the requests so far. */
     Set<SocketAddress> clients() {
         return clients;
     }
 
-    /** 閉じるまで応答する. */
+    /** Responds until closed. */
     private void serve() {
         try {
             while (true) {

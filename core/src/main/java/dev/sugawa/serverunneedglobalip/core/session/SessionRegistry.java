@@ -11,21 +11,21 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
-/** 確立中と確立済みのセッション. 相手のアドレスで引く. */
+/** Sessions that are established or being established, looked up by peer address. */
 final class SessionRegistry {
-    /** 変更を守るロック. 受信スレッドの検索では取らない. */
+    /** Lock that guards changes. The receive thread does not take it for lookups. */
     private final ReentrantLock lock = new ReentrantLock();
 
-    /** 空になったことを伝える. */
+    /** Signals that the registry became empty. */
     private final Condition emptied = lock.newCondition();
 
-    /** 相手のアドレスごとのセッション. */
+    /** Sessions by peer address. */
     private final Map<InetSocketAddress, Session> sessions = new ConcurrentHashMap<>();
 
-    /** 新しい登録を断るか. */
+    /** Whether new registrations are refused. */
     private boolean closed;
 
-    /** 登録する. 同じ相手のセッションがあれば, それを残して失敗する. */
+    /** Registers a session. If a session with the same peer exists, keeps it and fails. */
     void add(Session session) throws IOException {
         lock.lock();
         try {
@@ -40,12 +40,12 @@ final class SessionRegistry {
         }
     }
 
-    /** 相手のセッション. */
+    /** Returns the session with the peer. */
     Optional<Session> find(InetSocketAddress peer) {
         return Optional.ofNullable(sessions.get(peer));
     }
 
-    /** 登録を消す. */
+    /** Removes the session. */
     void remove(Session session) {
         lock.lock();
         try {
@@ -58,7 +58,7 @@ final class SessionRegistry {
         }
     }
 
-    /** 以後の登録を断る. */
+    /** Refuses registrations from now on. */
     void close() {
         lock.lock();
         try {
@@ -68,12 +68,15 @@ final class SessionRegistry {
         }
     }
 
-    /** 残っているセッション. */
+    /** Returns the remaining sessions. */
     List<Session> all() {
         return List.copyOf(sessions.values());
     }
 
-    /** 空になるか上限を過ぎるまで待つ. interruptされても待ち続ける. */
+    /**
+     * Waits until the registry is empty or the time limit passes. Keeps waiting even if
+     * interrupted.
+     */
     void awaitEmpty(Duration limit) {
         boolean interrupted = false;
         long deadlineNanos = System.nanoTime() + limit.toNanos();

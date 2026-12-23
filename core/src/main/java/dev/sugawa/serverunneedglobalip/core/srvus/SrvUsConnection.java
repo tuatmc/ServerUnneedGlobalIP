@@ -2,15 +2,17 @@ package dev.sugawa.serverunneedglobalip.core.srvus;
 
 import java.io.Closeable;
 
-/** srv.usへの1回の接続. {@link #close}の他は, 1つのスレッドから呼ぶ. */
+/** One connection to srv.us. Everything except {@link #close} is called from a single thread. */
 interface SrvUsConnection extends Closeable {
-    /** つないで公開し, アドレスが決まるまでブロックする. */
+    /** Connects and exposes the HTTP listener. Blocks until the addresses are decided. */
     SrvUsAddresses open() throws SrvUsException;
 
-    /** {@link #open}の後, 切れるか閉じられるまでブロックする. */
+    /** Blocks after {@link #open} until disconnected or closed. */
     void awaitDisconnected();
 
-    /** 切る. どのスレッドから呼んでもよく, ブロックしない. 実行中の{@link #open}は失敗する. */
+    /**
+     * Disconnects. May be called from any thread and does not block. A running {@link #open} fails.
+     */
     @Override
     void close();
 }

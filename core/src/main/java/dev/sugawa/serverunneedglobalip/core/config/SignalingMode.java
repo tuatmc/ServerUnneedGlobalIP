@@ -1,9 +1,9 @@
 package dev.sugawa.serverunneedglobalip.core.config;
 
-/** サーバとクライアントがアドレスを交換する方法. */
+/** How the server and the client exchange addresses. */
 public enum SignalingMode {
-    /** localhostでHTTPを待ち受け, srv.usで公開する. */
+    /** Listens for HTTP on localhost and exposes it through srv.us. */
     SRV_US,
-    /** localhostでHTTPを待ち受け, 利用者が用意したトンネルで公開する. */
+    /** Listens for HTTP on localhost and exposes it through a tunnel that the user provides. */
     HTTP
 }

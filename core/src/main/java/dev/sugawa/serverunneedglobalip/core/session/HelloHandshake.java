@@ -4,36 +4,45 @@ import dev.sugawa.serverunneedglobalip.core.packet.Packet;
 import java.time.Duration;
 import java.util.OptionalLong;
 
-/** HELLOの送信時期と確立の判定. スレッドもタイマーもロックも持たない. */
+/**
+ * Decides when to send HELLO and whether the connection is established. Has no threads, timers or
+ * locks.
+ */
 final class HelloHandshake {
-    /** 送信間隔の下限. 回数の設定が極端に大きくても送り続けないようにする. */
+    /**
+     * Lower limit of the send interval. Prevents constant sending even if the configured count is
+     * extremely large.
+     */
     private static final long MIN_INTERVAL_NANOS = Duration.ofMillis(50).toNanos();
 
-    /** 自分の役割. */
+    /** Own role. */
     private final Role role;
 
-    /** 送信間隔. */
+    /** Send interval. */
     private final long intervalNanos;
 
-    /** 確立を諦める時刻. */
+    /** Time to give up on establishing the connection. */
     private final long expiresAtNanos;
 
-    /** 次に送る時刻. */
+    /** Time of the next send. */
     private long nextSendAtNanos;
 
-    /** 確立までに送る残りの回数. */
+    /** Remaining number of HELLOs to send before the connection is established. */
     private int remainingCount;
 
-    /** 届いたHELLOに返す残りの回数. サーバ同士や自分自身とつながったときに, 返し合いを終わらせる. */
+    /**
+     * Remaining number of replies to received HELLOs. Ends the exchange of replies when a server is
+     * connected to another server or to itself.
+     */
     private long remainingReplies;
 
-    /** HELLOが送信待ちか. */
+    /** Whether a HELLO is waiting to be sent. */
     private boolean helloPending;
 
-    /** 進み具合. */
+    /** Progress. */
     private State state = State.WAITING;
 
-    /** 最初のHELLOは{@link #advance}ですぐ送る. */
+    /** Creates a handshake. {@link #advance} sends the first HELLO immediately. */
     HelloHandshake(Role role, Duration timeout, int count, long nowNanos) {
         this.role = role;
         intervalNanos = Math.max(timeout.toNanos() / count, MIN_INTERVAL_NANOS);
@@ -43,12 +52,18 @@ final class HelloHandshake {
         remainingReplies = maxHellosFromClient(count);
     }
 
-    /** クライアントが送る最大の回数. 確立までの回数と, 確立したときの1回. */
+    /**
+     * Returns the maximum number of HELLOs that a client sends. This is the count before the
+     * connection is established, plus one when it is established.
+     */
     private static long maxHellosFromClient(int count) {
         return count + 1L;
     }
 
-    /** 相手からのパケットを処理する. 確立前はどの種類でもHELLOとみなす. */
+    /**
+     * Handles a packet from the peer. Before the connection is established, any type of packet
+     * establishes it like a HELLO.
+     */
     void receive(Packet packet) {
         if (state == State.EXPIRED) {
             return;
@@ -58,12 +73,15 @@ final class HelloHandshake {
         helloPending |= role == Role.SERVER ? acceptsReplyTo(packet) : justEstablished;
     }
 
-    /** サーバが返すべきHELLOか. 返せる回数を1つ減らす. */
+    /**
+     * Returns whether this is a HELLO that the server should reply to. Uses up one of the remaining
+     * replies.
+     */
     private boolean acceptsReplyTo(Packet packet) {
         return packet instanceof Packet.Hello && remainingReplies-- > 0;
     }
 
-    /** 時刻が来たHELLOを送信待ちにし, 制限時間を過ぎたら諦める. */
+    /** Marks a HELLO as waiting to be sent when its time comes, and gives up after the timeout. */
     void advance(long nowNanos) {
         if (!isWaiting()) {
             return;
@@ -78,14 +96,17 @@ final class HelloHandshake {
         }
     }
 
-    /** HELLOが送信待ちなら取り出す. */
+    /** Takes the HELLO if one is waiting to be sent. */
     boolean pollHello() {
         boolean pending = helloPending;
         helloPending = false;
         return pending;
     }
 
-    /** 次に{@link #advance}を呼ぶ時刻. 確立を待っていなければ空. */
+    /**
+     * Returns the time of the next {@link #advance} call. Empty if not waiting for the connection
+     * to be established.
+     */
     OptionalLong nextDeadlineNanos() {
         if (!isWaiting()) {
             return OptionalLong.empty();
@@ -94,28 +115,28 @@ final class HelloHandshake {
         return OptionalLong.of(sendsAgain ? nextSendAtNanos : expiresAtNanos);
     }
 
-    /** 確立を待っているか. */
+    /** Returns whether this is waiting for the connection to be established. */
     boolean isWaiting() {
         return state == State.WAITING;
     }
 
-    /** 相手と確立したか. */
+    /** Returns whether the connection with the peer is established. */
     boolean isEstablished() {
         return state == State.ESTABLISHED;
     }
 
-    /** 制限時間を過ぎたか. */
+    /** Returns whether the timeout has passed. */
     boolean isExpired() {
         return state == State.EXPIRED;
     }
 
-    /** 進み具合. */
+    /** Progress. */
     private enum State {
-        /** 相手からのパケットを待っている. */
+        /** Waiting for a packet from the peer. */
         WAITING,
-        /** 確立した. */
+        /** Established. */
         ESTABLISHED,
-        /** 諦めた. */
+        /** Gave up. */
         EXPIRED
     }
 }

@@ -209,14 +209,16 @@ ngrok http http://127.0.0.1:8080
 | `serverunneedglobalip-common.toml` | サーバとクライアント |
 | `serverunneedglobalip-server.toml` | サーバ |
 
+標準の値の例は [`serverunneedglobalip-common.toml`](config/serverunneedglobalip-common.toml) と [`serverunneedglobalip-server.toml`](config/serverunneedglobalip-server.toml) にあります.このModが作るファイルのコメントは英語ですが,例には日本語のコメントを付けています.
+
 よく変える項目は次のとおりです.全項目は [howtowork.md](howtowork.md#config) の表を参照してください.
 
 | 名前 | ファイル | 標準の値 | 説明 |
 | --- | --- | --- | --- |
 | `MODE` | server | `SRV_US` | `SRV_US` か `HTTP` (大文字小文字を区別します) |
-| `KEY` | server | `""` | SRV_USモードで使うSSHの秘密鍵のファイル.空のときは自動で作り,ここに書く |
+| `KEY` | server | `""` | SRV_USモードで使うSSHの秘密鍵のファイル.空のときは `config/ServerUnneedGlobalIP/` の鍵を使い (無ければ作る),そのパスをここに書く |
 | `GITHUBLAB_USER` | server | `""` | `KEY` の公開鍵を登録したGitHubかGitLabのユーザー名.空でもよい |
-| `GENERATE_KEY_TYPE` | server | `ED25519` | `KEY` が空のときに作る鍵の種類.`ED25519`,`ECDSA`,`RSA` |
+| `GENERATE_KEY_TYPE` | server | `ED25519` | `KEY` が空のときに使う鍵の種類 (無ければ作る).`ED25519`,`ECDSA`,`RSA` |
 | `HTTP_PORT` | server | `8080` | 両方のモードで待ち受ける `127.0.0.1` のTCPのポート |
 | `SUG_PORT` | server | `8080` | UDP hole punchingに使うUDPのポート.ルータでの開放は不要 |
 | `SERVER_IP` | server | `""` | サーバのLANのIPv4アドレス.空のときは自動で取得する |
@@ -228,6 +230,7 @@ ngrok http http://127.0.0.1:8080
   - サーバは,理由と対処をコンソールに出し,このModを始めません.Minecraftのサーバは動き続けます
   - クライアントは,エラーをログに出して標準の値を使います
 - 欠けた項目を補うときも,ファイルの権限は変わりません.ForgeとNeoForgeでは,元のファイルを残す `.bak` にも同じ権限が付きます.Fabricは `.bak` を作りません
+- ForgeとNeoForgeでは,日本語のコメントが付いたファイル (以前のバージョンが作ったものや,上の例をコピーしたもの) は,次の起動で1回だけ英語のコメントに書き換わります.値と権限は変わりません.自分で書いたコメントは消え,元のファイルは `.bak` に残ります.Fabricでは,今あるコメントは変わりません
 
 ## よくあるエラー
 
@@ -250,7 +253,7 @@ ngrok http http://127.0.0.1:8080
 
 ### サーバのコンソール
 
-このModがコンソールとログに出す文は,全て英語です.設定ファイルのコメントは日本語です.
+このModがコンソールとログに出す文は,全て英語です.設定ファイルのコメントも英語です.
 
 始められなかったときは,`[ServerUnneedGlobalIP] This mod could not start, ...` の後に `Reason:` (理由) と `Action:` (対処) が出ます.Minecraftのサーバは動き続けます.`Action:` の後,サーバを起動し直してください.
 
@@ -291,7 +294,7 @@ SRV_USモードの動作中に出るもの:
 | Could not write ... to KEY in the config file. ... | そのまま使えます.設定ファイルの権限を確かめます |
 
 - 動作中に `Could not update the server's information. Retrying automatically.` と出たときは,続くならインターネット接続を確かめてください
-- `The server list information exceeds 32767 characters, ...` は,一覧に出す情報が大きすぎることを表します.参加には影響しません
+- `The server list information exceeds 32767 characters` は,一覧に出す情報が大きすぎることを表します.参加には影響しません
   - `so the server icon is not shown` と続くときは,アイコンだけが出ません.`server-icon.png` を小さくして,起動し直してください
   - `even without the server icon` と続くときは,MOTD,バージョン,人数も出ません.MODの数かMOTDの長さが原因です
 - `A player could not connect` の `Reason:` に `No HELLO arrived from the peer` が続くときは,下の「WANからのパケットを落とさないNAT」を確かめてください

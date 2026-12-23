@@ -7,23 +7,23 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** {@code <IPv4>:<port>}形式の変換. 名前解決はしない. */
+/** Conversion to and from the {@code <IPv4>:<port>} format. Never resolves names. */
 public final class Ipv4Endpoint {
-    /** 4つのオクテットとポート. */
+    /** Four octets and a port. */
     private static final Pattern FORMAT =
             Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3}):(\\d{1,5})");
 
-    /** IPv4のオクテット数. */
+    /** Number of octets in an IPv4 address. */
     private static final int OCTETS = 4;
 
     private Ipv4Endpoint() {}
 
-    /** 文字列にする. */
+    /** Formats the endpoint as a string. */
     public static String format(InetSocketAddress endpoint) {
         return endpoint.getAddress().getHostAddress() + ":" + endpoint.getPort();
     }
 
-    /** 文字列を読む. 正しい形式でなければ空. */
+    /** Parses the string. Returns empty if the format is invalid. */
     public static Optional<InetSocketAddress> parse(String text) {
         Matcher matcher = FORMAT.matcher(text);
         if (!matcher.matches()) {
@@ -41,7 +41,7 @@ public final class Ipv4Endpoint {
         return port >= 1 && port <= 0xffff ? Optional.of(create(address, port)) : Optional.empty();
     }
 
-    /** アドレスを作る. */
+    /** Creates an address. */
     private static InetSocketAddress create(byte[] address, int port) {
         try {
             return new InetSocketAddress(InetAddress.getByAddress(address), port);

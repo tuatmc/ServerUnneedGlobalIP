@@ -1,24 +1,24 @@
 package dev.sugawa.serverunneedglobalip.core.config;
 
-/** ConfigProviderの値を検証して設定にまとめる. */
+/** Validates the values from ConfigProvider and groups them into settings. */
 public final class ConfigManager {
-    /** 値の取得元. */
+    /** Source of the values. */
     private final ConfigReader reader;
 
     /**
-     * 取得元を指定して作る.
+     * Creates a manager with the given source.
      *
-     * @param provider ランタイムが渡すConfigProvider
+     * @param provider ConfigProvider passed by the runtime
      */
     public ConfigManager(ConfigProvider provider) {
         this.reader = new ConfigReader(provider);
     }
 
     /**
-     * 共通の設定を読む.
+     * Reads the common settings.
      *
-     * @return 検証済みの設定
-     * @throws InvalidConfigException 値が不正なとき
+     * @return validated settings
+     * @throws InvalidConfigException if a value is invalid
      */
     public CommonConfig common() throws InvalidConfigException {
         return new CommonConfig(
@@ -32,10 +32,10 @@ public final class ConfigManager {
     }
 
     /**
-     * サーバの設定を読む.
+     * Reads the server settings.
      *
-     * @return 検証済みの設定
-     * @throws InvalidConfigException 値が不正なとき
+     * @return validated settings
+     * @throws InvalidConfigException if a value is invalid
      */
     public ServerConfig server() throws InvalidConfigException {
         return new ServerConfig(
@@ -47,7 +47,7 @@ public final class ConfigManager {
                 srvUs());
     }
 
-    /** SRV_USモードの設定を読む. */
+    /** Reads the settings of SRV_US mode. */
     private SrvUsConfig srvUs() throws InvalidConfigException {
         return new SrvUsConfig(
                 reader.read(ConfigItem.KEY),

@@ -14,10 +14,13 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
-/** 専用サーバだけで読み込まれるModの入口. */
+/** Mod entry point loaded only on the dedicated server. */
 @Mod(value = SugMod.MOD_ID, dist = Dist.DEDICATED_SERVER)
 public final class SugServerMod {
-    /** Minecraftの開始と終了に合わせて動くようにする. 終了はプレイヤーを切断した後に通知される. */
+    /**
+     * Makes the mod run along with the start and stop of Minecraft. The stop event comes after the
+     * players are disconnected.
+     */
     public SugServerMod(ModContainer container) {
         SugServerLifecycle lifecycle =
                 new SugServerLifecycle(

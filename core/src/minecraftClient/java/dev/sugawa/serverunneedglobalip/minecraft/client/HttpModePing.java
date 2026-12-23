@@ -17,28 +17,35 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 通常のサーバとして問い合わせ, つながらないときだけHTTPモードのサーバとしても問い合わせる.
+ * Pings as a normal server, and also as a server exposed over https only if that does not connect
+ * in time.
  *
- * <p>通常のサーバに届いたサーバには, HTTPの問い合わせを送らない.
+ * <p>No HTTP request is sent to a server that the normal ping reaches in time.
  */
 final class HttpModePing {
-    /** 通常の接続を待つ時間. 過ぎてもつながらなければ, 通常の接続を待ちながらHTTPも試す. */
+    /**
+     * Time to wait for the normal connection. After that, HTTP is also tried while still waiting
+     * for the normal connection.
+     */
     static final Duration NORMAL_CONNECT_GRACE = Duration.ofSeconds(5);
 
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(HttpModePing.class);
 
-    /** バニラの問い合わせを動かしているスレッドか. */
+    /** Whether the thread is running the vanilla status ping. */
     private static final ThreadLocal<Boolean> NORMAL = ThreadLocal.withInitial(() -> false);
 
     private HttpModePing() {}
 
-    /** バニラの問い合わせの中か. このときは横取りしない. */
+    /** Returns whether this is inside the vanilla status ping. If so, it is not intercepted. */
     static boolean isNormalPing() {
         return NORMAL.get();
     }
 
-    /** 通常のサーバならバニラに任せ, HTTPモードのサーバなら取得した情報を表示する. */
+    /**
+     * Leaves a normal server to vanilla, and shows the fetched information for a server exposed
+     * over https.
+     */
     static void ping(
             ServerData data, TargetServer server, Runnable onPongResponse, NormalPing normalPing)
             throws UnknownHostException {
@@ -58,7 +65,7 @@ final class HttpModePing {
         onPongResponse.run();
     }
 
-    /** バニラの問い合わせを別のスレッドで始める. */
+    /** Starts the vanilla status ping on another thread. */
     private static CompletableFuture<Void> startNormal(NormalPing normalPing) {
         CompletableFuture<Void> result = new CompletableFuture<>();
         Thread.ofPlatform()
@@ -76,7 +83,10 @@ final class HttpModePing {
         return result;
     }
 
-    /** 待つ時間の内に, バニラが接続できたか. 名前を解決できずに終わった場合も含む. */
+    /**
+     * Returns whether vanilla connected within the wait time. Also true if it ended because the
+     * name could not be resolved.
+     */
     private static boolean connectsNormally(CompletableFuture<Void> normal) {
         try {
             normal.get(NORMAL_CONNECT_GRACE.toNanos(), TimeUnit.NANOSECONDS);
@@ -89,17 +99,23 @@ final class HttpModePing {
         }
     }
 
-    /** HTTPモードのサーバとして問い合わせる. 違えば空. */
+    /** Queries the server as one exposed over https. Empty if it is not one. */
     private static Optional<ListedServer> tryHttp(TargetServer server) {
         try {
             return Optional.of(SugClientHolder.get().list(server));
         } catch (SugException | IOException | RuntimeException e) {
-            LOGGER.debug("{} did not respond as an HTTP mode server: {}", server, e.toString());
+            LOGGER.debug(
+                    "{} did not respond as a ServerUnneedGlobalIP server: {}",
+                    server,
+                    e.toString());
             return Optional.empty();
         }
     }
 
-    /** バニラの結果を待ち, 同じ例外を投げる. 検査例外はバニラの表示が変わらない型に包む. */
+    /**
+     * Waits for the vanilla result and throws the same exception. Other checked exceptions are
+     * wrapped in a type that does not change what vanilla shows.
+     */
     private static void awaitNormal(CompletableFuture<Void> normal) throws UnknownHostException {
         try {
             normal.join();

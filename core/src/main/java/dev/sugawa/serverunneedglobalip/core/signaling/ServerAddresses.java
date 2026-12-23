@@ -3,9 +3,9 @@ package dev.sugawa.serverunneedglobalip.core.signaling;
 import java.net.InetSocketAddress;
 
 /**
- * 接続に使うサーバのアドレス.
+ * Server addresses used to connect.
  *
- * @param global グローバルのアドレス
- * @param lan LANのアドレス
+ * @param global global address
+ * @param lan LAN address
  */
 public record ServerAddresses(InetSocketAddress global, InetSocketAddress lan) {}

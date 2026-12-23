@@ -15,7 +15,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import org.junit.jupiter.api.Test;
 
-/** HTTPの受け付けの制限を通さずに確かめる. */
+/** Tests without going through the HTTP rate limit. */
 class RequestDispatcherTest {
     private static final Duration LONG = Duration.ofSeconds(4);
 

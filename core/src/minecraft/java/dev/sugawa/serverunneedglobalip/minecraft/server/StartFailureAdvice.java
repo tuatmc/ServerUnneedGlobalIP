@@ -9,14 +9,17 @@ import dev.sugawa.serverunneedglobalip.core.stun.UnSupportedNATException;
 import java.io.IOException;
 import java.net.BindException;
 
-/** 始められなかったときに, サーバの管理者がすること. */
+/** What the server administrator should do when the mod could not start. */
 final class StartFailureAdvice {
-    /** 理由の文に対処が書いてあるとき. */
+    /** Used when the reason text says what to do. */
     private static final String FOLLOW_REASON = "Follow the instructions in the reason above";
 
     private StartFailureAdvice() {}
 
-    /** 例外の型で選ぶ. 上に無いSugExceptionは, 設定ファイルの誤りだけ. */
+    /**
+     * Chooses by the exception type. A SugException that matches no earlier case is always a config
+     * file error.
+     */
     static String of(Exception cause) {
         return switch (cause) {
             case UnSupportedNATException e ->

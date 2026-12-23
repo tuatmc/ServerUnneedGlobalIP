@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** 種類ごとのtomlファイルから値を返すConfigProvider. */
+/** ConfigProvider that returns values from one TOML file per config type. */
 public final class TomlConfigProvider implements ConfigProvider {
-    /** 読み込んだ種類のファイル. */
+    /** Files of the loaded config types. */
     private final Map<ConfigType, TomlConfigFile> files;
 
     private TomlConfigProvider(Map<ConfigType, TomlConfigFile> files) {
@@ -20,13 +20,14 @@ public final class TomlConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 種類のtomlファイルを読む.項目の無い種類は読まず, ファイルも作らない.
+     * Reads the TOML files of the config types. Types without items are not read, and no file is
+     * created for them.
      *
-     * @param directory Configのディレクトリ
-     * @param modId ファイル名の先頭に使うModID
-     * @param types 読む種類
-     * @return 読んだ値を返すConfigProvider
-     * @throws ConfigFileException ファイルを読めないとき
+     * @param directory config directory
+     * @param modId mod ID used at the start of the file name
+     * @param types config types to read
+     * @return ConfigProvider that returns the values read
+     * @throws ConfigFileException if a file cannot be read
      */
     public static TomlConfigProvider load(Path directory, String modId, ConfigType... types)
             throws ConfigFileException {
@@ -42,11 +43,11 @@ public final class TomlConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 項目の値を返す.
+     * Returns the value of the item.
      *
-     * @param item 項目
-     * @param <T> ファイル上の型
-     * @return ファイルの値.種類を読んでいなければnull
+     * @param item config item
+     * @param <T> type in the file
+     * @return value in the file, or null if the config type was not loaded
      */
     @Override
     @SuppressWarnings("unchecked")
@@ -56,24 +57,24 @@ public final class TomlConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 項目の値を, 項目の種類のファイルに書く.
+     * Writes the value of the item to the file of its config type.
      *
-     * @param item 項目
-     * @param value 書く値
-     * @param <T> ファイル上の型
-     * @throws SugException ファイルを読めないか, 書けないとき
+     * @param item config item
+     * @param value value to write
+     * @param <T> type in the file
+     * @throws SugException if the file cannot be read or written
      */
     @Override
     public <T> void save(ConfigItem<T> item, T value) throws SugException {
         files.get(item.type()).save(item.name(), value);
     }
 
-    /** 種類の項目を返す. */
+    /** Returns the items of the config type. */
     private static List<ConfigItem<?>> itemsOf(ConfigType type) {
         return ConfigItem.all().stream().filter(item -> item.type() == type).toList();
     }
 
-    /** Forge系と同じ,ModIDと種類を含むファイル名を返す. */
+    /** Returns a file name with the mod ID and config type, as on Forge and NeoForge. */
     private static String fileName(String modId, ConfigType type) {
         return modId + "-" + type.name().toLowerCase(Locale.ROOT) + ".toml";
     }

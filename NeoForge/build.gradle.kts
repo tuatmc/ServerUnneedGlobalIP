@@ -30,7 +30,7 @@ fun Project.registerRuns() {
             programArgument("--nogui")
         }
     }
-    // サーバのコンソールでコマンドを入力できるようにする
+    // Allows commands to be entered in the server console
     tasks.withType<JavaExec>().configureEach { standardInput = System.`in` }
 }
 
@@ -48,7 +48,7 @@ fun Project.fillModsToml() {
     }
 }
 
-/** Fabric用と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
+/** Returns the same range as for Fabric. 1.21.x versions are incompatible even if only the last number differs. */
 fun compatibleVersions(minecraft: String): String {
     if (minecraft.startsWith("1.")) return "[$minecraft]"
     val (year, drop) = minecraft.split(".").map(String::toInt)

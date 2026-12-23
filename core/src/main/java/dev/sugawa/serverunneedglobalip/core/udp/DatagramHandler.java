@@ -3,9 +3,12 @@ package dev.sugawa.serverunneedglobalip.core.udp;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 
-/** 受信したデータグラムを処理する. */
+/** Handler of received datagrams. */
 @FunctionalInterface
 public interface DatagramHandler {
-    /** 受信スレッドで呼ばれる. 処理したらtrueを返し, 以降のhandlerには渡さない. 中身は書き換えない. */
+    /**
+     * Called on the receive thread. Returns true if the data was handled, and it is then not passed
+     * to later handlers. Must not modify the contents.
+     */
     boolean handle(InetSocketAddress from, ByteBuffer data);
 }

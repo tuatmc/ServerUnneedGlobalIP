@@ -1,6 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.signaling;
 
-/** サーバの接続要求の制限に達した. */
+/** Thrown when the server's limit on connect requests is reached. */
 public class SignalingLimitException extends SignalingException {
     private static final long serialVersionUID = 1L;
 

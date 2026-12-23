@@ -2,63 +2,63 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 
 import java.nio.ByteBuffer;
 
-/** 1つのDATAかDATAANDPROBEで送る範囲. */
+/** Range sent in one DATA or DATAANDPROBE. */
 final class Segment {
-    /** 先頭の位置. */
+    /** Start position. */
     private long start;
 
-    /** 送るデータ. */
+    /** Data to send. */
     private final ByteBuffer payload;
 
-    /** DATAANDPROBEで送るか. */
+    /** Whether to send it as a DATAANDPROBE. */
     private final boolean probe;
 
-    /** 最後に送った時刻. */
+    /** Time it was last sent. */
     private long sentAtNanos;
 
-    /** 範囲を作る. */
+    /** Creates a range. */
     Segment(long start, ByteBuffer payload, boolean probe) {
         this.start = start;
         this.payload = payload;
         this.probe = probe;
     }
 
-    /** 先頭の位置. */
+    /** Returns the start position. */
     long start() {
         return start;
     }
 
-    /** 末尾の次の位置. */
+    /** Returns the position after the end. */
     long end() {
         return start + payload.remaining();
     }
 
-    /** 位置を含むか. */
+    /** Returns whether the range contains the position. */
     boolean contains(long position) {
         return start <= position && position < end();
     }
 
-    /** DATAANDPROBEで送るか. */
+    /** Returns whether to send it as a DATAANDPROBE. */
     boolean isProbe() {
         return probe;
     }
 
-    /** 送るデータの複製. */
+    /** Returns a duplicate of the data to send. */
     ByteBuffer payload() {
         return payload.duplicate();
     }
 
-    /** 最後に送った時刻. */
+    /** Returns the time it was last sent. */
     long sentAtNanos() {
         return sentAtNanos;
     }
 
-    /** 送った時刻を記録する. */
+    /** Records the time it was sent. */
     void markSent(long nowNanos) {
         sentAtNanos = nowNanos;
     }
 
-    /** 指定した位置より前を取り除く. */
+    /** Removes everything before the given position. */
     void trimBefore(long position) {
         payload.position(payload.position() + (int) (position - start));
         start = position;

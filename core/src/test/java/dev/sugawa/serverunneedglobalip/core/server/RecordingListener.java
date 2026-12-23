@@ -6,7 +6,7 @@ import java.net.InetSocketAddress;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
-/** 通知を溜める. */
+/** Collects notifications. */
 final class RecordingListener implements SugServerListener {
     final BlockingQueue<InetSocketAddress> httpListening = new LinkedBlockingQueue<>();
     final BlockingQueue<Exception> serverInfoFailures = new LinkedBlockingQueue<>();

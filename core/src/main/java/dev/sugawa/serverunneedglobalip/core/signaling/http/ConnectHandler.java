@@ -11,30 +11,33 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
-/** {@code POST /connect}を接続要求として渡し, サーバのアドレスが決まるまで待って返す. */
+/**
+ * Handler that passes {@code POST /connect} on as a connect request, waits until the server address
+ * is decided, and returns it.
+ */
 final class ConnectHandler implements HttpHandler {
-    /** パス. */
+    /** Path. */
     static final String PATH = "/connect";
 
-    /** サーバのアドレスを待った後, 応答を書き終えるまでの余裕. */
+    /** Extra time to finish writing the response after waiting for the server address. */
     private static final Duration REPLY_MARGIN = Duration.ofSeconds(5);
 
-    /** 本文の上限. 正しい要求は100バイトに満たない. */
+    /** Maximum body size. A valid request is under 100 bytes. */
     static final int MAX_BODY_BYTES = 1024;
 
-    /** 要求の渡し先. */
+    /** Receiver of the requests. */
     private final Consumer<HttpConnectRequest> onRequest;
 
-    /** 受け付ける数の制限. */
+    /** Limit on the number of accepted requests. */
     private final RequestRateLimit rateLimit;
 
-    /** サーバのアドレスが決まるまで待つ時間. */
+    /** Time to wait until the server address is decided. */
     private final Duration responseTimeout;
 
-    /** 応答を待っている要求. */
+    /** Requests waiting for a response. */
     private final Set<HttpConnectRequest> waiting = ConcurrentHashMap.newKeySet();
 
-    /** 閉じたか. 閉じた後に届いた要求は, 渡さずに失敗にする. */
+    /** Whether this is closed. Requests that arrive after closing fail without being passed on. */
     private volatile boolean closed;
 
     ConnectHandler(
@@ -46,7 +49,7 @@ final class ConnectHandler implements HttpHandler {
         this.responseTimeout = responseTimeout;
     }
 
-    /** 1件の要求に答える. */
+    /** Answers one request. */
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
@@ -63,13 +66,13 @@ final class ConnectHandler implements HttpHandler {
         }
     }
 
-    /** 待っている要求と, 以後の要求をすべて失敗にする. */
+    /** Fails all waiting requests and all later ones. */
     void failAll() {
         closed = true;
         waiting.forEach(HttpConnectRequest::fail);
     }
 
-    /** 本文を確かめ, 結果を返す. */
+    /** Checks the body and sends the outcome. */
     private void handleBody(HttpExchange exchange) throws IOException {
         byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
         if (body.length > MAX_BODY_BYTES) {
@@ -86,7 +89,7 @@ final class ConnectHandler implements HttpHandler {
         reply(exchange, process(client.get()));
     }
 
-    /** 要求を渡し, 結果を待つ. */
+    /** Passes the request on and waits for the outcome. */
     private HttpConnectRequest.Outcome process(InetSocketAddress client) {
         HttpConnectRequest request = new HttpConnectRequest(client);
         waiting.add(request);
@@ -102,7 +105,7 @@ final class ConnectHandler implements HttpHandler {
         }
     }
 
-    /** 結果を返す. */
+    /** Sends the outcome. */
     private static void reply(HttpExchange exchange, HttpConnectRequest.Outcome outcome)
             throws IOException {
         switch (outcome) {

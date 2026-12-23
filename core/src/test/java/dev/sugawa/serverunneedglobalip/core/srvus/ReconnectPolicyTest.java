@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** 失敗が続くと間隔を延ばし, 長くつながれば戻すことを確かめる. */
+/** Tests that the delay grows while failures continue and resets after a long connection. */
 class ReconnectPolicyTest {
     private static final ReconnectPolicy POLICY = ReconnectPolicy.DEFAULT;
 

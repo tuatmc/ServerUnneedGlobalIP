@@ -3,11 +3,11 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 import dev.sugawa.serverunneedglobalip.core.signaling.ConnectionIdFilter;
 import net.minecraft.server.MinecraftServer;
 
-/** 接続のIDの確認. 26.4より前のMinecraftには無い. */
+/** Connection ID check. Does not exist in Minecraft before 26.4. */
 final class AllowedConnectionIds {
     private AllowedConnectionIds() {}
 
-    /** 全ての相手を受け入れる. */
+    /** Accepts all peers. */
     static ConnectionIdFilter of(MinecraftServer minecraft) {
         return connectionId -> true;
     }

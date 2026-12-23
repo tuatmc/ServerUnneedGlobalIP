@@ -14,33 +14,36 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 期限の処理とパケットの送信を, すべてタイマーのスレッドで行う. 受信スレッドは送信で止まらない. */
+/**
+ * Handles deadlines and sends packets, all on the timer thread. Sending never blocks the receive
+ * thread.
+ */
 final class SessionPump {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SessionPump.class);
 
-    /** 続けて送る個数. 残りは他のセッションの後に回す. */
+    /** Number of packets to send in a row. The rest is sent after the other sessions. */
     private static final int BATCH_SIZE = 64;
 
-    /** 全セッションで共用するタイマー. */
+    /** Timer shared by all sessions. */
     private final ScheduledExecutorService timer;
 
-    /** 送信に使うソケット. */
+    /** Socket used for sending. */
     private final UdpEndpoint endpoint;
 
-    /** 送信先. */
+    /** Destination. */
     private final InetSocketAddress peer;
 
-    /** 送るものを持つストリーム. */
+    /** Stream that holds what to send. */
     private final SessionStream stream;
 
-    /** 中継が無いまま切断が済んだときに呼ぶ. */
+    /** Called when the disconnection completes without a relay. */
     private final Runnable onAbandoned;
 
-    /** 実行を予約済みか. */
+    /** Whether a run is already scheduled. */
     private final AtomicBoolean requested = new AtomicBoolean();
 
-    /** 次の期限の予約. タイマーのスレッドだけが触る. */
+    /** Scheduled run for the next deadline. Only the timer thread touches this. */
     private Future<?> nextDeadline;
 
     SessionPump(
@@ -56,14 +59,14 @@ final class SessionPump {
         this.onAbandoned = onAbandoned;
     }
 
-    /** ストリームが変わったので, できるだけ早く処理する. */
+    /** Handles the stream as soon as possible, because it has changed. */
     void request() {
         if (requested.compareAndSet(false, true)) {
             timer.execute(this::run);
         }
     }
 
-    /** 期限の処理と送信を行い, 次の実行を予約する. */
+    /** Handles deadlines and sending, and schedules the next run. */
     private void run() {
         requested.set(false);
         stream.advance();
@@ -77,7 +80,7 @@ final class SessionPump {
         }
     }
 
-    /** 決まった個数まで送る. まだ残っているかもしれなければtrue. */
+    /** Sends up to a fixed number of packets. Returns true if more may remain. */
     private boolean sendBatch() {
         for (int i = 0; i < BATCH_SIZE; i++) {
             Optional<Packet> packet = stream.pollPacket();
@@ -89,7 +92,7 @@ final class SessionPump {
         return true;
     }
 
-    /** 送信する. 失敗はロスと同じに扱う. */
+    /** Sends a packet. Treats a failure like packet loss. */
     private void send(Packet packet) {
         try {
             endpoint.send(PacketCodec.encode(packet), peer);
@@ -98,7 +101,7 @@ final class SessionPump {
         }
     }
 
-    /** 予約を次の期限に置き換える. */
+    /** Replaces the scheduled run with one for the next deadline. */
     private void scheduleNextDeadline() {
         if (nextDeadline != null) {
             nextDeadline.cancel(false);

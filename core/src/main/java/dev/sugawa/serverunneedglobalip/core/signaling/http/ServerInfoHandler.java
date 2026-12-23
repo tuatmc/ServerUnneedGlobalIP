@@ -9,27 +9,30 @@ import java.io.IOException;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/** {@code GET /serverinfo}に, 最後に公開したアドレスと, 要求のたびに読むstatusを返す. */
+/**
+ * Handler that answers {@code GET /serverinfo} with the last published addresses and the status,
+ * which is read for every request.
+ */
 final class ServerInfoHandler implements HttpHandler {
-    /** パス. */
+    /** Path. */
     static final String PATH = "/serverinfo";
 
-    /** 今のstatusの取得元. */
+    /** Source of the current status. */
     private final Supplier<Optional<String>> status;
 
-    /** 最後に公開したアドレス. */
+    /** Last published addresses. */
     private volatile ServerAddresses addresses;
 
     ServerInfoHandler(Supplier<Optional<String>> status) {
         this.status = status;
     }
 
-    /** 返すアドレスを変える. */
+    /** Changes the addresses to return. */
     void update(ServerAddresses newAddresses) {
         addresses = newAddresses;
     }
 
-    /** 1件の要求に答える. */
+    /** Answers one request. */
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {

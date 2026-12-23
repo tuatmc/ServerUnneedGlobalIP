@@ -1,0 +1,14 @@
+# STUNサーバ1のアドレス (host:port)
+STUN1 = "stun.l.google.com:19302"
+# STUNサーバ2のアドレス (host:port)
+STUN2 = "stun.cloudflare.com:3478"
+# STUNチェックのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s
+CHECK_TIMEOUT = "5s"
+# HELLOパケットのタイムアウト時間. 1以上の整数と単位 (ms, s, m, h). 例: 5s
+HELLO_TIMEOUT = "5s"
+# HELLOパケットの送信回数. 1以上の整数
+HELLO_COUNT = 3
+# 再送タイムアウト. 1以上の整数と単位 (ms, s, m, h). 例: 1s
+RETRANSMIT_TIMEOUT = "1s"
+# DATAを受信してからACKパケットを送るまでの待ち時間. 1以上の整数と単位 (ms, s, m, h). 例: 100ms
+ACK_DELAY = "100ms"

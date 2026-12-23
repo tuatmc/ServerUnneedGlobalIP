@@ -6,11 +6,11 @@ import com.google.gson.JsonParser;
 import java.net.InetSocketAddress;
 import java.util.Optional;
 
-/** serverinfoの本文の変換. */
+/** Conversion of the serverinfo body. */
 public final class ServerInfoJson {
     private ServerInfoJson() {}
 
-    /** 本文を読む. 入れ子が深すぎるJSONも, 読めないものとして扱う. */
+    /** Reads the body. JSON that is nested too deeply is also treated as unreadable. */
     public static ServerInfo decode(String body) throws SignalingException {
         try {
             JsonObject json = JsonParser.parseString(body).getAsJsonObject();
@@ -23,7 +23,7 @@ public final class ServerInfoJson {
         }
     }
 
-    /** 本文にする. */
+    /** Encodes the info as a body. */
     public static String encode(ServerInfo info) {
         JsonObject json = new JsonObject();
         json.addProperty("server", Ipv4Endpoint.format(info.addresses().global()));
@@ -32,12 +32,15 @@ public final class ServerInfoJson {
         return json.toString();
     }
 
-    /** 必須のアドレスを読む. */
+    /** Reads a required address. */
     private static InetSocketAddress readEndpoint(JsonObject json, String key) {
         return Ipv4Endpoint.parse(json.get(key).getAsString()).orElseThrow();
     }
 
-    /** 一覧の表示に使う情報を読む. オブジェクトでなければ無いものとする. */
+    /**
+     * Reads the information used for the server list display. Treated as absent if it is not an
+     * object.
+     */
     private static Optional<String> readStatus(JsonObject json) {
         return Optional.ofNullable(json.get("status"))
                 .filter(JsonElement::isJsonObject)

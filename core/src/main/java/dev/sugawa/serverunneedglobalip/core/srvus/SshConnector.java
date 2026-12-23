@@ -6,21 +6,21 @@ import com.jcraft.jsch.Logger;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 
-/** 同じ鍵とユーザー名で, srv.usへの接続を作る. */
+/** Factory of connections to srv.us with the same key and user name. */
 final class SshConnector implements Supplier<SrvUsConnection> {
-    /** ユーザー名を指定しないときに送る名前. */
+    /** Name sent when no user name is specified. */
     private static final String NO_USER = "nomatch";
 
-    /** 鍵とホスト鍵を持つjsch. */
+    /** jsch instance that holds the key and the host key. */
     private final JSch jsch;
 
-    /** srv.usのホスト鍵. */
+    /** Host key of srv.us. */
     private final HostKeys hostKeys;
 
-    /** srv.usに送るユーザー名. */
+    /** User name sent to srv.us. */
     private final String user;
 
-    /** 公開するHTTPのポート. */
+    /** HTTP port to expose. */
     private final int httpPort;
 
     private SshConnector(JSch jsch, HostKeys hostKeys, String user, int httpPort) {
@@ -30,7 +30,7 @@ final class SshConnector implements Supplier<SrvUsConnection> {
         this.httpPort = httpPort;
     }
 
-    /** 鍵とホスト鍵を読んで作る. userは空でもよい. */
+    /** Reads the key and the host key and creates a connector. {@code user} may be empty. */
     static SshConnector create(Path knownHosts, SshKey key, String user, int httpPort)
             throws SrvUsException {
         JSch jsch = new JSch();
@@ -44,21 +44,24 @@ final class SshConnector implements Supplier<SrvUsConnection> {
                 jsch, HostKeys.load(jsch, knownHosts), user.isEmpty() ? NO_USER : user, httpPort);
     }
 
-    /** まだつながっていない接続を作る. */
+    /** Creates a connection that is not connected yet. */
     @Override
     public SrvUsConnection get() {
         return new SshConnection(jsch, hostKeys, user, httpPort);
     }
 
-    /** 他のModがjsch全体のロガーを変えても, この接続の内容をログに出さない. */
+    /**
+     * Logger that keeps the contents of this connection out of the log even if another mod changes
+     * the global jsch logger.
+     */
     private static final class SilentLogger implements Logger {
-        /** 何も出さない. */
+        /** Logs nothing. */
         @Override
         public boolean isEnabled(int level) {
             return false;
         }
 
-        /** 捨てる. */
+        /** Discards the message. */
         @Override
         public void log(int level, String message) {}
     }

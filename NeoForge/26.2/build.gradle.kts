@@ -5,7 +5,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 neoForge {
     enable {
         version = libs.versions.neoforge.mc262.get()
-        // 逆コンパイルは多くのメモリを使い, 異常終了することがある
+        // Decompilation uses a lot of memory and can crash
         isDisableRecompilation = true
     }
 }

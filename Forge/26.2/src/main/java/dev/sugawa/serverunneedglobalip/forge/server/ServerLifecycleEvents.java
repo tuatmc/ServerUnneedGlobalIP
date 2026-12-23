@@ -5,11 +5,14 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 
-/** サーバの開始と終了のイベント. イベントごとのBUSに登録する. */
+/** Events for the start and stop of the server. Registered on the BUS of each event. */
 final class ServerLifecycleEvents {
     private ServerLifecycleEvents() {}
 
-    /** 開始と終了をlifecycleに伝える. 終了はプレイヤーを切断した後に通知される. */
+    /**
+     * Passes the start and stop to the lifecycle. The stop event comes after the players are
+     * disconnected.
+     */
     static void listen(SugServerLifecycle lifecycle) {
         ServerStartedEvent.BUS.addListener(event -> lifecycle.start(event.getServer()));
         ServerStoppingEvent.BUS.addListener(event -> lifecycle.stopAccepting());

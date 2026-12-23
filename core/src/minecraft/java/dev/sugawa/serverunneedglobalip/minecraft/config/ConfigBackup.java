@@ -7,20 +7,25 @@ import java.nio.file.StandardCopyOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Forge系の標準と同じ名前で設定ファイルを残す. Modが先に項目を補うと標準のバックアップは動かず, 標準のものはprivateで呼べないため. */
+/**
+ * Keeps config files under the same names as the standard backup of Forge and NeoForge. The
+ * standard backup does not run because the mod fills in missing items first, and it is private and
+ * cannot be called.
+ */
 public final class ConfigBackup {
-    /** 警告の出力先. */
+    /** Logger for warnings. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ConfigBackup.class);
 
-    /** 残す数. Forge系の標準と同じ. */
+    /** Number of backups to keep. Same as the standard of Forge and NeoForge. */
     private static final int MAX_BACKUPS = 5;
 
     private ConfigBackup() {}
 
     /**
-     * {@code <名前>-1.toml.bak} に写し, 古いものは番号を1つずらす. 残せなければ警告を出して続ける.
+     * Copies the file to {@code <name>-1.toml.bak} and shifts the numbers of older backups by one.
+     * If the backup fails, logs a warning and continues.
      *
-     * @param file 設定ファイル
+     * @param file config file
      */
     public static void backUp(Path file) {
         try {
@@ -35,7 +40,7 @@ public final class ConfigBackup {
         }
     }
 
-    /** 番号を1つずらし, 最も古いものを消す. */
+    /** Shifts the numbers by one and deletes the oldest backup. */
     private static void shiftOldBackups(Path file) throws IOException {
         Files.deleteIfExists(backupOf(file, MAX_BACKUPS));
         for (int number = MAX_BACKUPS - 1; number >= 1; number--) {
@@ -46,7 +51,7 @@ public final class ConfigBackup {
         }
     }
 
-    /** {@code <名前>-<番号>.toml.bak} を返す. */
+    /** Returns {@code <name>-<number>.toml.bak}. */
     private static Path backupOf(Path file, int number) {
         String name = file.getFileName().toString();
         int dot = name.lastIndexOf('.');

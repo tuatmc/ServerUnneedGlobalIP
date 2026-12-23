@@ -7,10 +7,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** HTTPで受け取ったstatusを再生する間だけ, サーバにつながない. */
+/** Skips connecting to the server, but only while a status received over HTTP is replayed. */
 @Mixin(Connection.class)
 abstract class ConnectionMixin {
-    /** 引数はMinecraftのバージョンで違うので受け取らない. */
+    /** Does not take the arguments because they differ between Minecraft versions. */
     @Inject(method = "connectToServer", at = @At("HEAD"), cancellable = true)
     private static void replayStatus(CallbackInfoReturnable<Connection> info) {
         StatusReplay.connection().ifPresent(info::setReturnValue);

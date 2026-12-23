@@ -1,6 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core;
 
-/** coreが投げる検査例外の基底. */
+/** Base class of the checked exceptions that core throws. */
 public class SugException extends Exception {
     private static final long serialVersionUID = 1L;
 

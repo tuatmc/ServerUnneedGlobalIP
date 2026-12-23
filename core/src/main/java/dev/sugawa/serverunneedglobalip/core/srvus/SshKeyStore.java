@@ -9,30 +9,36 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** 設定のKEYの鍵を読む. KEYが空なら既定の場所の鍵を使い, 無ければ作る. */
+/**
+ * Store that reads the key that KEY in the config points to. If KEY is empty, uses the key in the
+ * default location and creates it if it does not exist.
+ */
 public final class SshKeyStore {
-    /** 作った鍵を置くディレクトリ. ゲームディレクトリからの相対パス. tomlに書くので区切りは常に/にする. */
+    /**
+     * Directory for generated keys, relative to the game directory. Always separated by slashes
+     * because it is written to the TOML file.
+     */
     static final String DEFAULT_DIRECTORY = "./config/ServerUnneedGlobalIP/";
 
-    /** 相対パスの基準. */
+    /** Base of relative paths. */
     private final Path gameDirectory;
 
     /**
-     * ゲームディレクトリを指定して作る.
+     * Creates a store for the game directory.
      *
-     * @param gameDirectory Minecraftのゲームディレクトリ
+     * @param gameDirectory Minecraft game directory
      */
     public SshKeyStore(Path gameDirectory) {
         this.gameDirectory = gameDirectory.toAbsolutePath().normalize();
     }
 
     /**
-     * 接続に使う鍵を用意する. 既にある鍵は上書きしない.
+     * Prepares the key used to connect. Does not overwrite an existing key.
      *
-     * @param key 設定のKEY. 空なら既定の場所
-     * @param typeToGenerate KEYが空のときに使う鍵の種類
-     * @return 鍵
-     * @throws SshKeyException 読めないか, 保存できないとき
+     * @param key KEY in the config. The default location if empty
+     * @param typeToGenerate type of the key to use when KEY is empty
+     * @return key
+     * @throws SshKeyException if the key cannot be read or saved
      */
     public SshKey prepare(String key, SshKeyType typeToGenerate) throws SshKeyException {
         if (key.isEmpty()) {
@@ -42,7 +48,10 @@ public final class SshKeyStore {
         return load(resolve(key), Optional.empty());
     }
 
-    /** 秘密鍵の中身を貼ったKEYを断る. パスとして扱うと, エラーの文を通してログに出る. */
+    /**
+     * Rejects a KEY that contains the pasted private key itself. Treating it as a path would put it
+     * in the log through the error message.
+     */
     private static void requirePath(String key) throws SshKeyException {
         if (key.contains("\n") || key.contains("\r") || key.contains("PRIVATE KEY")) {
             throw new SshKeyException(
@@ -50,7 +59,7 @@ public final class SshKeyStore {
         }
     }
 
-    /** 既定の場所の鍵を返す. 無ければ先に作る. */
+    /** Returns the key in the default location, creating it first if it does not exist. */
     private SshKey prepareDefault(SshKeyType type) throws SshKeyException {
         String key = defaultKey(type);
         Path file = resolve(key);
@@ -60,7 +69,10 @@ public final class SshKeyStore {
         return load(file, Optional.of(key));
     }
 
-    /** 鍵を読む. 既定の場所の鍵に公開鍵のファイルが無ければ作る. */
+    /**
+     * Reads the key. Creates the public key file if it is missing for a key in the default
+     * location.
+     */
     private SshKey load(Path path, Optional<String> keyToSave) throws SshKeyException {
         SshKeyFile file = new SshKeyFile(path);
         byte[] privateKey = file.readPrivateKey();
@@ -73,7 +85,7 @@ public final class SshKeyStore {
         return new SshKey(privateKey, publicKey, keyToSave);
     }
 
-    /** 設定のKEYをパスにする. */
+    /** Converts KEY in the config to a path. */
     private Path resolve(String key) throws SshKeyException {
         try {
             return gameDirectory.resolve(key).normalize();
@@ -86,14 +98,14 @@ public final class SshKeyStore {
         }
     }
 
-    /** 既定の場所の鍵か. */
+    /** Returns whether the file is a key in the default location. */
     private boolean isDefault(Path file) {
         return Stream.of(SshKeyType.values())
                 .map(type -> gameDirectory.resolve(defaultKey(type)).normalize())
                 .anyMatch(file::equals);
     }
 
-    /** 既定の場所の鍵を指すKEYの値. */
+    /** Returns the KEY value that points to the key in the default location. */
     private static String defaultKey(SshKeyType type) {
         return DEFAULT_DIRECTORY + type.name().toLowerCase(Locale.ROOT);
     }

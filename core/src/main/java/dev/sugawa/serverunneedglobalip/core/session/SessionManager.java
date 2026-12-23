@@ -16,33 +16,36 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** 1つのUDPポートを使う全セッションを管理する. */
+/** Manages all sessions that use one UDP port. */
 public final class SessionManager implements DatagramHandler, Closeable {
-    /** プローブしないときの, 経路によらず届くとみなすpayloadの大きさ. */
+    /** Payload size used without probing, which is assumed to get through on any route. */
     private static final int SAFE_PAYLOAD_SIZE = 1200;
 
-    /** 想定するMTUの上限. */
+    /** Upper limit of the assumed MTU. */
     private static final int MAX_MTU = 1500;
 
-    /** IP, UDP, sugのヘッダの合計. */
+    /** Total size of the IP, UDP and sug headers. */
     private static final int HEADER_SIZE = 40;
 
-    /** {@link #close}で待つ上限を再送タイムアウトの何倍にするか. EOFに1倍, 切断に5倍, 残りはTCPへの書き込み. */
+    /**
+     * Maximum wait in {@link #close} as a multiple of the retransmission timeout. EOF takes 1, the
+     * disconnection takes 5, and the rest is for writing to TCP.
+     */
     private static final int CLOSE_LIMIT_FACTOR = 8;
 
-    /** 送受信に使うソケット. */
+    /** Socket used for sending and receiving. */
     private final UdpEndpoint endpoint;
 
-    /** 設定. */
+    /** Settings. */
     private final SessionConfig config;
 
-    /** 全セッションの期限の処理と送信を行うタイマー. */
+    /** Timer that handles deadlines and sending for all sessions. */
     private final ScheduledThreadPoolExecutor timer;
 
-    /** 今あるセッション. */
+    /** Current sessions. */
     private final SessionRegistry registry = new SessionRegistry();
 
-    /** ソケットに自身を登録して受信を始める. */
+    /** Registers itself with the socket and starts receiving. */
     public SessionManager(UdpEndpoint endpoint, SessionConfig config) {
         this.endpoint = endpoint;
         this.config = config;
@@ -50,7 +53,7 @@ public final class SessionManager implements DatagramHandler, Closeable {
         endpoint.addHandler(this);
     }
 
-    /** 止めた後の予約を捨てるタイマーを作る. */
+    /** Creates a timer that discards tasks scheduled after it is stopped. */
     private static ScheduledThreadPoolExecutor createTimer() {
         ScheduledThreadPoolExecutor timer =
                 new ScheduledThreadPoolExecutor(
@@ -62,7 +65,7 @@ public final class SessionManager implements DatagramHandler, Closeable {
         return timer;
     }
 
-    /** 登録の無い相手からのパケットと不正なパケットは捨てる. */
+    /** Drops packets from unregistered peers and invalid packets. */
     @Override
     public boolean handle(InetSocketAddress from, ByteBuffer data) {
         Optional<Session> session = registry.find(from);
@@ -77,7 +80,10 @@ public final class SessionManager implements DatagramHandler, Closeable {
         }
     }
 
-    /** 相手と確立するまで待つ. 同じ相手のセッションがあれば, それを残してIOExceptionを投げる. */
+    /**
+     * Waits until the connection with the peer is established. If a session with the same peer
+     * exists, keeps it and throws an IOException.
+     */
     public Session connect(InetSocketAddress peer, Role role)
             throws HelloTimeoutException, IOException {
         Session session = createSession(peer, role);
@@ -91,7 +97,7 @@ public final class SessionManager implements DatagramHandler, Closeable {
         }
     }
 
-    /** 確立前のセッションを作る. */
+    /** Creates a session that is not established yet. */
     private Session createSession(InetSocketAddress peer, Role role) throws IOException {
         StreamConfig streamConfig =
                 new StreamConfig(
@@ -103,13 +109,16 @@ public final class SessionManager implements DatagramHandler, Closeable {
         return new Session(peer, stream, registry, endpoint, timer);
     }
 
-    /** 相手への経路で送れるpayloadの最大の大きさ. */
+    /** Returns the maximum payload size that can be sent on the route to the peer. */
     private int maxPayloadSize(InetSocketAddress peer) throws IOException {
         int mtu = Math.min(LocalRoute.to(peer).mtu(), MAX_MTU);
         return endpoint.dontFragment() ? mtu - HEADER_SIZE : SAFE_PAYLOAD_SIZE;
     }
 
-    /** 新しいセッションを断り, 残りを送り終えるまで待つ. 上限を過ぎたらTCP接続を閉じる. ソケットは閉じない. */
+    /**
+     * Refuses new sessions and waits until the remaining data is sent. Closes the TCP connections
+     * after the time limit. Does not close the socket.
+     */
     @Override
     public void close() {
         registry.close();
@@ -120,7 +129,10 @@ public final class SessionManager implements DatagramHandler, Closeable {
         timer.shutdown();
     }
 
-    /** TCP接続があれば, 読み残しを送れるようにEOFを待ってから送信を終える. */
+    /**
+     * Finishes sending. If there is a TCP connection, waits for EOF first so that the data not yet
+     * read can be sent.
+     */
     private void finishAfterEof(Session session) {
         if (!session.finishUnlessAttached()) {
             timer.schedule(

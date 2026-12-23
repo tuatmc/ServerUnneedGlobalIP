@@ -2,7 +2,10 @@ package dev.sugawa.serverunneedglobalip.core.srvus;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 
-/** srv.usを通して公開できない. 文に鍵の中身とユーザー名を含まない. */
+/**
+ * Thrown when exposing through srv.us fails. The message does not contain the key contents or the
+ * user name.
+ */
 public class SrvUsException extends SugException {
     private static final long serialVersionUID = 1L;
 

@@ -8,18 +8,21 @@ import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.function.LongSupplier;
 
-/** 同じキーの処理を同時に1つだけ動かし, 終わってから一定時間は, 失敗も含めて結果を使い回す. */
+/**
+ * Runs only one action per key at a time, and reuses its result, including a failure, for a fixed
+ * time after it ends.
+ */
 final class RecentResults<K, V> {
-    /** 処理を動かすスレッドの名前. */
+    /** Name of the threads that run the actions. */
     private final String threadName;
 
-    /** 終わった結果を使い回す時間. */
+    /** Time to reuse a finished result. */
     private final long reuseNanos;
 
-    /** 現在の時刻. */
+    /** Source of the current time. */
     private final LongSupplier nanoClock;
 
-    /** 実行中か, 使い回せる処理. */
+    /** Actions that are running or whose results can be reused. */
     private final Map<K, Lookup<V>> lookups = new HashMap<>();
 
     RecentResults(String threadName, Duration reuse, LongSupplier nanoClock) {
@@ -28,7 +31,10 @@ final class RecentResults<K, V> {
         this.nanoClock = nanoClock;
     }
 
-    /** 使い回せる結果が無ければ, 別のスレッドで処理を始める. 他の呼び出しと共有するので, 結果をcancelしない. */
+    /**
+     * Starts the action in another thread if there is no reusable result. Do not cancel the result,
+     * because other callers share it.
+     */
     synchronized Future<V> get(K key, Callable<V> action) {
         lookups.values().removeIf(this::isExpired);
         Lookup<V> recent = lookups.get(key);
@@ -41,18 +47,18 @@ final class RecentResults<K, V> {
         return started.result;
     }
 
-    /** 終わってから使い回す時間を過ぎたか. */
+    /** Returns whether the reuse time has passed since the action ended. */
     private boolean isExpired(Lookup<V> lookup) {
         Long finishedAt = lookup.finishedAtNanos;
         return finishedAt != null && nanoClock.getAsLong() - finishedAt >= reuseNanos;
     }
 
-    /** 1回の処理. */
+    /** One run of an action. */
     private static final class Lookup<V> {
-        /** 処理の結果. */
+        /** Result of the action. */
         private final FutureTask<V> result;
 
-        /** 終わった時刻. 実行中ならnull. */
+        /** Time when the action ended. Null while it is running. */
         private volatile Long finishedAtNanos;
 
         Lookup(Callable<V> action, LongSupplier nanoClock) {

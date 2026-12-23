@@ -9,13 +9,13 @@ import java.net.UnknownHostException;
 import java.nio.channels.DatagramChannel;
 
 /**
- * 相手に届く経路の手元側.
+ * Local side of the route to the peer.
  *
- * @param address ローカルアドレス
- * @param mtu インターフェースのMTU
+ * @param address local address
+ * @param mtu MTU of the interface
  */
 public record LocalRoute(InetAddress address, int mtu) {
-    /** パケットを出さずに経路を調べる. */
+    /** Looks up the route without sending any packet. */
     public static LocalRoute to(InetSocketAddress remote) throws IOException {
         if (remote.isUnresolved()) {
             throw new UnknownHostException(remote.getHostString());

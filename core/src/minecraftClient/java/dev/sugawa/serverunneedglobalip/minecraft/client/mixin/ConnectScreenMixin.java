@@ -20,36 +20,39 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** サーバ一覧でHTTPモードと分かったサーバなら, バニラの接続の前に接続先を用意する. */
+/**
+ * Prepares the destination before the vanilla connection if the server list found the server to be
+ * exposed over https.
+ */
 @Mixin(ConnectScreen.class)
 abstract class ConnectScreenMixin extends Screen {
-    /** 戻り先の画面. */
+    /** Screen to return to. */
     @Shadow @Final private Screen parent;
 
-    /** エラー画面の見出し. */
+    /** Title of the error screen. */
     @Shadow @Final private Component connectFailedTitle;
 
-    /** このModでの接続. 始めていなければnull. */
+    /** Connection by this mod. Null if not started. */
     @Unique private SugConnector sugConnector;
 
     private ConnectScreenMixin(Component title) {
         super(title);
     }
 
-    /** 接続を始める. */
+    /** Starts the connection. */
     @Shadow
     private void connect(
             Minecraft minecraft, ServerAddress address, ServerData server, TransferState transfer) {
         throw new AssertionError();
     }
 
-    /** 表示する状態を変える. */
+    /** Changes the displayed status. */
     @Shadow
     private void updateStatus(Component status) {
         throw new AssertionError();
     }
 
-    /** 接続先が決まってから, 同じ処理をやり直す. */
+    /** Does the same process again after the destination is decided. */
     @Inject(method = "connect", at = @At("HEAD"), cancellable = true)
     private void connectToSug(
             Minecraft minecraft,
@@ -77,7 +80,7 @@ abstract class ConnectScreenMixin extends Screen {
         sugConnector.start();
     }
 
-    /** キャンセルなどで画面が閉じたら接続を中断する. */
+    /** Cancels the connection when the screen closes, for example on cancel. */
     @Override
     public void removed() {
         super.removed();
@@ -86,7 +89,7 @@ abstract class ConnectScreenMixin extends Screen {
         }
     }
 
-    /** バニラの接続の失敗と同じ画面を出す. */
+    /** Shows the same screen as when a vanilla connection fails. */
     @Unique
     private void showFailure(Component reason) {
         ScreenSwitcher.show(minecraft, new DisconnectedScreen(parent, connectFailedTitle, reason));

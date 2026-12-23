@@ -11,24 +11,26 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * HTTPの要求に答えるスレッド. 1件がスレッドを使う時間に上限を置き, 過ぎたらinterruptする.
+ * Threads that answer HTTP requests. Limits the time one request may use a thread, and interrupts
+ * the thread when the limit passes.
  *
- * <p>JDKの待ち受けは要求をブロッキングの{@code SocketChannel}で読むので, interruptするとその接続だけが閉じる. これらのスレッドはUDPのチャネルに触れない.
- * 待ち行列も上限を超えれば, JDKが接続を閉じる.
+ * <p>The JDK listener reads requests from a blocking {@code SocketChannel}, so an interrupt closes
+ * only that connection. These threads never touch the UDP channel. The JDK also closes the
+ * connection when the queue exceeds its limit.
  */
 final class HandlerThreads implements Executor, Closeable {
-    /** 実行中の要求. */
+    /** Request being processed. */
     private static final ThreadLocal<Task> CURRENT = new ThreadLocal<>();
 
-    /** 要求を処理するスレッド. */
+    /** Threads that process requests. */
     private final ThreadPoolExecutor pool;
 
-    /** 時間切れの要求をinterruptするタイマー. */
+    /** Timer that interrupts requests that ran out of time. */
     private final ScheduledThreadPoolExecutor timer =
             new ScheduledThreadPoolExecutor(
                     1, Thread.ofPlatform().name("sug-http-timer").daemon().factory());
 
-    /** 1件の要求がスレッドを使える時間. */
+    /** Time one request may use a thread. */
     private final Duration limit;
 
     HandlerThreads(int threads, int queued, Duration limit) {
@@ -44,7 +46,10 @@ final class HandlerThreads implements Executor, Closeable {
         timer.setRemoveOnCancelPolicy(true);
     }
 
-    /** 呼んだスレッドで処理中の要求の残り時間を, 今からtimeにする. 要求の処理の外では何もしない. */
+    /**
+     * Sets the remaining time of the request being processed on the calling thread to {@code time}
+     * from now. Does nothing outside request processing.
+     */
     static void extendCurrent(Duration time) {
         Task task = CURRENT.get();
         if (task != null) {
@@ -52,20 +57,26 @@ final class HandlerThreads implements Executor, Closeable {
         }
     }
 
-    /** 時間を制限して処理する. 待ち行列が一杯なら例外を投げ, JDKが接続を閉じる. */
+    /**
+     * Processes the exchange within the time limit. Throws an exception if the queue is full, and
+     * the JDK closes the connection.
+     */
     @Override
     public void execute(Runnable exchange) {
         pool.execute(() -> runWithinLimit(exchange));
     }
 
-    /** 新しい要求を受け付けない. 処理中の要求は待たない. */
+    /** Stops accepting new requests. Does not wait for requests being processed. */
     @Override
     public void close() {
         pool.shutdown();
         timer.shutdownNow();
     }
 
-    /** 上限を過ぎたらinterruptし, 終わったらinterruptの状態を戻す. */
+    /**
+     * Runs the exchange, interrupts it when the limit passes, and clears the interrupt status when
+     * it ends.
+     */
     private void runWithinLimit(Runnable exchange) {
         Task task = new Task(Thread.currentThread());
         CURRENT.set(task);
@@ -79,22 +90,22 @@ final class HandlerThreads implements Executor, Closeable {
         }
     }
 
-    /** 1件の要求の時間切れ. */
+    /** Time limit of one request. */
     private final class Task {
-        /** 処理しているスレッド. */
+        /** Thread processing the request. */
         private final Thread thread;
 
-        /** 予約したinterrupt. */
+        /** Scheduled interrupt. */
         private ScheduledFuture<?> deadline;
 
-        /** 終わったか. 終わった後はinterruptしない. */
+        /** Whether the request has ended. It is not interrupted after it ends. */
         private boolean finished;
 
         Task(Thread thread) {
             this.thread = thread;
         }
 
-        /** 今からtimeの後にinterruptするよう予約し直す. */
+        /** Reschedules the interrupt to {@code time} from now. */
         synchronized void schedule(Duration time) {
             if (deadline != null) {
                 deadline.cancel(false);
@@ -109,7 +120,7 @@ final class HandlerThreads implements Executor, Closeable {
             }
         }
 
-        /** 処理の終わりを記録し, 予約を取り消す. */
+        /** Records the end of processing and cancels the scheduled interrupt. */
         synchronized void finish() {
             finished = true;
             if (deadline != null) {
@@ -117,7 +128,7 @@ final class HandlerThreads implements Executor, Closeable {
             }
         }
 
-        /** 終わっていなければinterruptする. */
+        /** Interrupts the thread if the request has not ended. */
         private synchronized void interrupt() {
             if (!finished) {
                 thread.interrupt();

@@ -14,28 +14,33 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * srv.usに届いた接続をHTTPの待ち受けにつなぐソケット. 誰でも接続できるので, 数と受け取る量を制限する.
+ * Sockets that connect the connections arriving at srv.us to the HTTP listener. Anyone can connect,
+ * so their number and the amount received are limited.
  *
- * <p>jschはすべての接続の受信を1本のスレッドで書く. HTTPが読まない接続で書き込みが止まると, 他の接続とSSHの応答も止まるので, 1つの接続が受け取る量を,
- * 必ず送信バッファに収まる量までにする.
+ * <p>jsch writes the received data of all connections on a single thread. If a write blocks on a
+ * connection that HTTP does not read, the other connections and the SSH responses block too, so the
+ * amount one connection receives is limited to what always fits in the send buffer.
  */
 final class HttpSockets implements SocketFactory, Closeable {
-    /** 同時に開ける数. */
+    /** Maximum number of sockets open at the same time. */
     static final int MAX_SOCKETS = 64;
 
-    /** 1つの接続で受け取る量の上限. 1件の要求は1KiBに満たないので, 使い回した接続でも足りる. */
+    /**
+     * Maximum amount received on one connection. One request is under 1 KiB, so this is enough even
+     * for a reused connection.
+     */
     static final int MAX_RECEIVED_BYTES = 64 * 1024;
 
-    /** HTTPの待ち受けにつなぐまで待つ時間. */
+    /** Time to wait for the connection to the HTTP listener. */
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
 
-    /** 開いているソケット. */
+    /** Open sockets. */
     private final Set<Socket> sockets = new HashSet<>();
 
-    /** 閉じたか. */
+    /** Whether this is closed. */
     private boolean closed;
 
-    /** つなぐ. 上限に達しているか, 閉じた後は失敗する. */
+    /** Connects. Fails if the limit is reached or after closing. */
     @Override
     public Socket createSocket(String host, int port) throws IOException {
         Socket socket = new TrackedSocket();
@@ -50,19 +55,19 @@ final class HttpSockets implements SocketFactory, Closeable {
         }
     }
 
-    /** ソケットから読む. */
+    /** Reads from the socket. */
     @Override
     public InputStream getInputStream(Socket socket) throws IOException {
         return socket.getInputStream();
     }
 
-    /** ソケットに書く. */
+    /** Writes to the socket. */
     @Override
     public OutputStream getOutputStream(Socket socket) throws IOException {
         return socket.getOutputStream();
     }
 
-    /** すべて閉じ, 以後はつながない. */
+    /** Closes all sockets and makes no more connections. */
     @Override
     public void close() {
         List<Socket> remaining;
@@ -73,7 +78,7 @@ final class HttpSockets implements SocketFactory, Closeable {
         remaining.forEach(SshConnection::closeQuietly);
     }
 
-    /** 数える. */
+    /** Counts the socket. */
     private synchronized void add(Socket socket) throws IOException {
         if (closed || sockets.size() >= MAX_SOCKETS) {
             throw new IOException("No more connections can be accepted");
@@ -81,24 +86,30 @@ final class HttpSockets implements SocketFactory, Closeable {
         sockets.add(socket);
     }
 
-    /** 数から除く. jschは1つのソケットを2回閉じるので, 2回目は何もしない. */
+    /**
+     * Removes the socket from the count. jsch closes one socket twice, so the second call does
+     * nothing.
+     */
     private synchronized void remove(Socket socket) {
         sockets.remove(socket);
     }
 
-    /** 閉じると数から除かれ, 受け取る量を制限するソケット. */
+    /** Socket that is removed from the count when closed and limits the amount received. */
     private final class TrackedSocket extends Socket {
-        /** HTTPの待ち受けに書く. */
+        /** Writes to the HTTP listener. */
         @Override
         public OutputStream getOutputStream() throws IOException {
             return new LimitedOutputStream(super.getOutputStream());
         }
 
-        /** jschが有効にするのを無視する. 小さい書き込みを1つずつ送ると, 上限に届く前に送信バッファが埋まって止まる. */
+        /**
+         * Ignores jsch enabling this option. If small writes were sent one by one, the send buffer
+         * would fill up and block before the limit is reached.
+         */
         @Override
         public void setTcpNoDelay(boolean on) {}
 
-        /** 閉じる. */
+        /** Closes the socket. */
         @Override
         public void close() throws IOException {
             try {
@@ -109,22 +120,24 @@ final class HttpSockets implements SocketFactory, Closeable {
         }
     }
 
-    /** 上限を超えて書くと失敗する. 失敗するとjschが接続を閉じる. */
+    /**
+     * Stream that fails when more than the limit is written. jsch closes the connection on failure.
+     */
     private static final class LimitedOutputStream extends FilterOutputStream {
-        /** 書ける残り. */
+        /** Remaining bytes that can be written. */
         private int remaining = MAX_RECEIVED_BYTES;
 
         LimitedOutputStream(OutputStream out) {
             super(out);
         }
 
-        /** 1バイトを書く. */
+        /** Writes one byte. */
         @Override
         public void write(int value) throws IOException {
             write(new byte[] {(byte) value}, 0, 1);
         }
 
-        /** まとめて書く. */
+        /** Writes several bytes at once. */
         @Override
         public void write(byte[] bytes, int offset, int length) throws IOException {
             if (length > remaining) {

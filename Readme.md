@@ -6,7 +6,7 @@ Host a Minecraft server without a global IP or port forwarding.
 
 1. Install on server and client.
 2. Start server.
-3. Share the address printed in server console.
+3. Share the address printed in server console. (`<randnum>.srv.us`)
 4. Add it to the server list and join.
 
 ## IMPORTANT
@@ -26,4 +26,7 @@ Host a Minecraft server without a global IP or port forwarding.
 - Set `MODE` to `HTTP` in server config.
 - Relay `HTTP_PORT` with ngrok or Cloudflare Tunnel, and share its host name.
 
-Details: [English](docs/en/usage.md), [日本語](docs/ja/usage.md)
+- This mod is still under development. It may contain bugs or security risks.
+- Your feedback is welcome!
+
+Details: [English](docs/en/usage.md), [日本語](docs/ja/usage.md) 

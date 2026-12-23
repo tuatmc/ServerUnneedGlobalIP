@@ -2,7 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.session;
 
 import dev.sugawa.serverunneedglobalip.core.SugException;
 
-/** 制限時間内に相手からHELLOが届かなかった. */
+/** Thrown when no HELLO arrived from the peer within the timeout. */
 public class HelloTimeoutException extends SugException {
     private static final long serialVersionUID = 1L;
 

@@ -9,18 +9,24 @@ import net.minecraft.network.protocol.status.ClientboundStatusResponsePacket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** HTTPで受け取ったstatusを, バニラの問い合わせの応答として処理させる. 表示は通常の接続と同じになる. */
+/**
+ * Makes vanilla process a status received over HTTP as the response to its status ping. The display
+ * becomes the same as for a normal connection.
+ */
 public final class StatusReplay {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(StatusReplay.class);
 
-    /** このスレッドの問い合わせに返す応答. 再生中でなければ無い. */
+    /** Response to give to the status ping of the thread. Absent when not replaying. */
     private static final ThreadLocal<ClientboundStatusResponsePacket> RESPONSE =
             new ThreadLocal<>();
 
     private StatusReplay() {}
 
-    /** バニラの問い合わせで処理させ, trueを返す. 読めないstatusなら何もせずfalseを返す. */
+    /**
+     * Makes the vanilla status ping process the status and returns true. If the status cannot be
+     * read, does nothing and returns false.
+     */
     static boolean replay(String host, String status, NormalPing normalPing)
             throws UnknownHostException {
         Optional<ClientboundStatusResponsePacket> response = decode(host, status);
@@ -36,17 +42,20 @@ public final class StatusReplay {
         return true;
     }
 
-    /** このスレッドで再生しているか. */
+    /** Returns whether this thread is replaying. */
     static boolean isReplaying() {
         return RESPONSE.get() != null;
     }
 
-    /** 再生中なら, サーバにつながずに応答する接続を返す. */
+    /** Returns a connection that responds without connecting to the server, if replaying. */
     public static Optional<Connection> connection() {
         return Optional.ofNullable(RESPONSE.get()).map(ReplayConnection::new);
     }
 
-    /** 通常の応答と同じ方法で読む. 相手の作り方によってはErrorも起きる. 相手の本文はログに出さない. */
+    /**
+     * Reads the status in the same way as a normal response. Depending on how the peer built it,
+     * even an Error can occur. The content from the peer is not logged.
+     */
     private static Optional<ClientboundStatusResponsePacket> decode(String host, String status) {
         try {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());

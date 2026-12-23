@@ -7,18 +7,21 @@ import java.util.Deque;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 開いたものを, 開いた順と逆に閉じる. */
+/** Closes opened resources in the reverse order of opening. */
 final class OpenResources implements Closeable {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(OpenResources.class);
 
-    /** 開いているもの. 先頭が最後に開いたもの. */
+    /** Open resources. The first one is the last one opened. */
     private final Deque<Closeable> resources = new ArrayDeque<>();
 
-    /** 閉じ始めたか. */
+    /** Whether closing has started. */
     private boolean closed;
 
-    /** 加える. 既に閉じ始めていれば, 渡されたものをすぐ閉じて失敗する. */
+    /**
+     * Adds a resource. If closing has already started, closes the given resource immediately and
+     * fails.
+     */
     <T extends Closeable> T add(T resource) throws IOException {
         synchronized (this) {
             if (!closed) {
@@ -30,12 +33,12 @@ final class OpenResources implements Closeable {
         throw new IOException("Already closed");
     }
 
-    /** 閉じ始めたか. */
+    /** Returns whether closing has started. */
     synchronized boolean isClosed() {
         return closed;
     }
 
-    /** すべて閉じる. 2回目以降は何もしない. */
+    /** Closes all resources. Later calls do nothing. */
     @Override
     public void close() {
         Deque<Closeable> remaining;
@@ -47,7 +50,7 @@ final class OpenResources implements Closeable {
         remaining.forEach(OpenResources::closeSafely);
     }
 
-    /** 1つの失敗で残りの処理を止めない. */
+    /** Closes a resource without letting its failure stop the rest. */
     private static void closeSafely(Closeable resource) {
         try {
             resource.close();

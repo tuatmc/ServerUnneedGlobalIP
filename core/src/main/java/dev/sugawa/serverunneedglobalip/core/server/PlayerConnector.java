@@ -13,17 +13,20 @@ import java.net.InetSocketAddress;
 import java.util.Optional;
 
 /**
- * requestを送ってきたプレイヤーとMinecraftをつなぐ.
+ * Connects Minecraft and a player who sent a connect request.
  *
- * @param nat グローバルのアドレスの取得元
- * @param sessions セッションの作成先
- * @param minecraftPort Minecraftが待ち受けているTCPのポート
- * @param addresses プレイヤーの実際のIPの登録先
+ * @param nat source of the global address
+ * @param sessions where sessions are created
+ * @param minecraftPort TCP port that Minecraft listens on
+ * @param addresses where the player's actual IP is registered
  */
 record PlayerConnector(
         NatChecker nat, SessionManager sessions, int minecraftPort, PlayerAddresses addresses) {
 
-    /** 今のグローバルのアドレスを返信し, hole punchingで接続する. 同じLANのクライアントは直接つなぐので空. */
+    /**
+     * Responds with the current global address and connects by hole punching. Empty for a client on
+     * the same LAN, because it connects directly.
+     */
     Optional<Session> connect(HttpConnectRequest request) throws SugException, IOException {
         InetSocketAddress global = nat.check();
         request.respond(global);
@@ -33,7 +36,7 @@ record PlayerConnector(
         return Optional.of(sessions.connect(request.client(), Role.SERVER));
     }
 
-    /** Minecraftとの中継を始める. */
+    /** Starts the relay to Minecraft. */
     void relay(Session session) throws IOException {
         ServerRelay.start(session, minecraftPort, addresses);
     }
