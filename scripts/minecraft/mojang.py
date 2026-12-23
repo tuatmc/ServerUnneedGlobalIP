@@ -1,4 +1,4 @@
-"""Mojangが配るMinecraftの情報."""
+"""Minecraft data published by Mojang."""
 
 import io
 import json
@@ -10,12 +10,12 @@ MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
 
 def releases():
-    """正式リリースのバージョンを返す."""
+    """Return the release versions."""
     return [entry["id"] for entry in download_json(MANIFEST)["versions"] if entry["type"] == "release"]
 
 
 def pack_formats(minecraft):
-    """リソースパックとデータパックの形式の番号を返す."""
+    """Return the resource pack and data pack format numbers."""
     with zipfile.ZipFile(io.BytesIO(_server_jar(minecraft))) as jar:
         pack = json.loads(jar.read("version.json"))["pack_version"]
     return pack["resource_major"], pack["data_major"]

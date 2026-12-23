@@ -9,12 +9,12 @@ run = './gradlew :core:testClasses'
 run_windows = '.\gradlew.bat :core:testClasses'
 
 [tasks.client]
-usage = 'arg "<target>" help="runtime:version (例: Fabric:26.3)"'
+usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
 run = './gradlew ":${usage_target?}:runClient"'
 run_windows = '.\gradlew.bat ":%usage_target%:runClient"'
 
 [tasks.server]
-usage = 'arg "<target>" help="runtime:version (例: Fabric:26.3)"'
+usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
 run = './gradlew ":${usage_target?}:runServer"'
 run_windows = '.\gradlew.bat ":%usage_target%:runServer"'
 
@@ -23,7 +23,7 @@ run = './gradlew spotlessApply'
 run_windows = '.\gradlew.bat spotlessApply'
 
 [tasks.build]
-usage = 'arg "[target]" help="runtime:version (例: Fabric:26.3). 省略するとすべて"'
+usage = 'arg "[target]" help="runtime:version (e.g. Fabric:26.3). All if omitted"'
 run = './gradlew "${usage_target:+:$usage_target:}build"'
 run_windows = 'if defined usage_target (.\gradlew.bat ":%usage_target%:build") else (.\gradlew.bat build)'
 
