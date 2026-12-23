@@ -2,54 +2,54 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 
 import java.util.OptionalLong;
 
-/** ACKパケットを送る時期を決める. */
+/** Timer that decides when to send ACK packets. */
 final class AckTimer {
-    /** ACKを送るまでの待ち時間. */
+    /** Delay before sending an ACK. */
     private final long delayNanos;
 
-    /** ACKを送る期限. */
+    /** Deadline for sending an ACK. */
     private final Deadline deadline = new Deadline();
 
-    /** ACKをすぐ送るか. */
+    /** Whether to send an ACK immediately. */
     private boolean due;
 
-    /** 待ち時間を指定して作る. */
+    /** Creates a timer with the delay. */
     AckTimer(long delayNanos) {
         this.delayNanos = delayNanos;
     }
 
-    /** 待ち時間の後にACKを送る. 既に待っていれば延ばさない. */
+    /** Sends an ACK after the delay. Does not extend the delay if already waiting. */
     void schedule(long nowNanos) {
         if (!due && !deadline.isArmed()) {
             deadline.arm(nowNanos + delayNanos);
         }
     }
 
-    /** 待たずにACKを送る. */
+    /** Sends an ACK without waiting. */
     void sendNow() {
         deadline.disarm();
         due = true;
     }
 
-    /** 期限を過ぎていればACKを送る. */
+    /** Sends an ACK if the deadline has passed. */
     void advance(long nowNanos) {
         if (deadline.isReached(nowNanos)) {
             sendNow();
         }
     }
 
-    /** acknumを送ったので取り消す. */
+    /** Cancels the ACK because an acknum was sent. */
     void acknumSent() {
         deadline.disarm();
         due = false;
     }
 
-    /** ACKをすぐ送るか. */
+    /** Returns whether to send an ACK immediately. */
     boolean isDue() {
         return due;
     }
 
-    /** ACKを送る期限. */
+    /** Returns the deadline for sending an ACK. */
     OptionalLong at() {
         return deadline.at();
     }

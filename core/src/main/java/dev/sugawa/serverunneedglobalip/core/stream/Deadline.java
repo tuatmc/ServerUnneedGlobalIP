@@ -3,41 +3,41 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 import java.util.OptionalLong;
 import java.util.stream.Stream;
 
-/** 解除できる期限. 時刻は差分で比較する. */
+/** Deadline that can be cleared. Times are compared by their difference. */
 final class Deadline {
-    /** 期限があるか. */
+    /** Whether a deadline is set. */
     private boolean armed;
 
-    /** 期限の時刻. */
+    /** Time of the deadline. */
     private long atNanos;
 
-    /** 期限を設定する. */
+    /** Sets the deadline. */
     void arm(long atNanos) {
         this.atNanos = atNanos;
         armed = true;
     }
 
-    /** 期限を無くす. */
+    /** Clears the deadline. */
     void disarm() {
         armed = false;
     }
 
-    /** 期限があるか. */
+    /** Returns whether a deadline is set. */
     boolean isArmed() {
         return armed;
     }
 
-    /** 期限を過ぎたか. */
+    /** Returns whether the deadline has passed. */
     boolean isReached(long nowNanos) {
         return armed && nowNanos - atNanos >= 0;
     }
 
-    /** 期限の時刻. 無ければ空. */
+    /** Returns the time of the deadline, or empty if none is set. */
     OptionalLong at() {
         return armed ? OptionalLong.of(atNanos) : OptionalLong.empty();
     }
 
-    /** 最も早い時刻. */
+    /** Returns the earliest time. */
     static OptionalLong earliest(OptionalLong... candidates) {
         return Stream.of(candidates)
                 .flatMapToLong(OptionalLong::stream)

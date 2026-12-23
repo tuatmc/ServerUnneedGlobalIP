@@ -9,36 +9,39 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** RFC 8489のBindingのメッセージを読み書きする. */
+/** Reader and writer of the Binding messages of RFC 8489. */
 final class StunCodec {
-    /** ヘッダの長さ. */
+    /** Header length. */
     private static final int HEADER_SIZE = 20;
 
-    /** STUNを見分ける固定値. */
+    /** Fixed value that identifies STUN. */
     private static final int MAGIC_COOKIE = 0x2112A442;
 
-    /** Binding要求. */
+    /** Binding request. */
     private static final short BINDING_REQUEST = 0x0001;
 
-    /** Bindingの成功応答. */
+    /** Binding success response. */
     private static final short BINDING_SUCCESS = 0x0101;
 
-    /** Bindingのエラー応答. */
+    /** Binding error response. */
     private static final short BINDING_ERROR = 0x0111;
 
-    /** XOR-MAPPED-ADDRESS属性. */
+    /** XOR-MAPPED-ADDRESS attribute. */
     private static final int XOR_MAPPED_ADDRESS = 0x0020;
 
-    /** IPv4のXOR-MAPPED-ADDRESSの長さ. */
+    /** Length of an IPv4 XOR-MAPPED-ADDRESS. */
     private static final int IPV4_ADDRESS_SIZE = 8;
 
-    /** IPv4を表すアドレスファミリ. */
+    /** Address family for IPv4. */
     private static final byte IPV4_FAMILY = 0x01;
 
-    /** これ以上の属性は知らなくても無視できる. */
+    /** Attributes from this value up can be ignored even if they are unknown. */
     private static final int FIRST_OPTIONAL_ATTRIBUTE = 0x8000;
 
-    /** RFC 8489 18.3節にある, 理解が必須の属性. RFC 3489の予約済みのものを含む. */
+    /**
+     * Comprehension-required attributes in Section 18.3 of RFC 8489, including those reserved from
+     * RFC 3489.
+     */
     private static final Set<Integer> KNOWN_REQUIRED_ATTRIBUTES =
             Set.of(
                     0x0000,
@@ -62,7 +65,7 @@ final class StunCodec {
 
     private StunCodec() {}
 
-    /** 属性の無いBinding要求を作る. */
+    /** Creates a Binding request without attributes. */
     static ByteBuffer encodeRequest(TransactionId id) {
         return ByteBuffer.allocate(HEADER_SIZE)
                 .putShort(BINDING_REQUEST)
@@ -73,7 +76,7 @@ final class StunCodec {
                 .flip();
     }
 
-    /** Bindingの応答を読む. 応答でないか壊れていれば空. */
+    /** Reads a Binding response. Returns empty if it is not a response or is broken. */
     static Optional<StunResponse> decodeResponse(ByteBuffer data) {
         ByteBuffer message = data.slice();
         if (!hasResponseHeader(message)) {
@@ -87,7 +90,7 @@ final class StunCodec {
                 .map(attributes -> new StunResponse(id, mappedAddress(attributes)));
     }
 
-    /** 種別, 長さ, 固定値が応答として正しいか. */
+    /** Returns whether the type, length, and fixed value are valid for a response. */
     private static boolean hasResponseHeader(ByteBuffer message) {
         if (message.remaining() < HEADER_SIZE || message.getInt(4) != MAGIC_COOKIE) {
             return false;
@@ -99,7 +102,7 @@ final class StunCodec {
                 && length == message.remaining() - HEADER_SIZE;
     }
 
-    /** 種別ごとに最初の属性を集める. 長さが合わなければ空. */
+    /** Collects the first attribute of each type. Returns empty if a length does not fit. */
     private static Optional<Map<Integer, ByteBuffer>> readAttributes(ByteBuffer body) {
         Map<Integer, ByteBuffer> attributes = new HashMap<>();
         while (body.hasRemaining()) {
@@ -115,7 +118,10 @@ final class StunCodec {
         return Optional.of(attributes);
     }
 
-    /** XOR-MAPPED-ADDRESSのIPv4アドレスを得る. 無いか, 知らない必須の属性があれば空. */
+    /**
+     * Returns the IPv4 address in XOR-MAPPED-ADDRESS. Empty if it is missing or there is an unknown
+     * comprehension-required attribute.
+     */
     private static Optional<InetSocketAddress> mappedAddress(Map<Integer, ByteBuffer> attributes) {
         ByteBuffer value = attributes.get(XOR_MAPPED_ADDRESS);
         if (value == null
@@ -128,7 +134,7 @@ final class StunCodec {
         return Optional.of(new InetSocketAddress(ipv4(value.getInt(4) ^ MAGIC_COOKIE), port));
     }
 
-    /** 理解が必須なのに知らない属性があるか. */
+    /** Returns whether there is an unknown comprehension-required attribute. */
     private static boolean hasUnknownRequired(Set<Integer> types) {
         return types.stream()
                 .anyMatch(type ->
@@ -136,7 +142,7 @@ final class StunCodec {
                                 && !KNOWN_REQUIRED_ATTRIBUTES.contains(type));
     }
 
-    /** 32bitの値をIPv4アドレスにする. */
+    /** Converts a 32-bit value to an IPv4 address. */
     private static InetAddress ipv4(int bits) {
         try {
             return InetAddress.getByAddress(ByteBuffer.allocate(4).putInt(bits).array());

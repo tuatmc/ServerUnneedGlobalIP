@@ -11,15 +11,18 @@ import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** srv.usのホスト鍵. 初めての接続で受け入れてファイルに保存し, 次からは同じ鍵だけを受け入れる. */
+/**
+ * Host key of srv.us. Accepted and saved to a file on the first connection; after that, only the
+ * same key is accepted.
+ */
 final class HostKeys {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(HostKeys.class);
 
-    /** 鍵を持つjsch. */
+    /** jsch instance that holds the key. */
     private final JSch jsch;
 
-    /** OpenSSHのknown_hostsの形式のファイル. */
+    /** File in the OpenSSH known_hosts format. */
     private final Path file;
 
     private HostKeys(JSch jsch, Path file) {
@@ -27,7 +30,10 @@ final class HostKeys {
         this.file = file;
     }
 
-    /** ファイルを読む. 無ければ作る. jschは無いファイルに保存せず, 読めないファイルを無いものとして扱うので, 先に確かめる. */
+    /**
+     * Reads the file, or creates it if it does not exist. Checked in advance because jsch does not
+     * save to a missing file and treats an unreadable file as missing.
+     */
     static HostKeys load(JSch jsch, Path file) throws SrvUsException {
         try {
             Files.createDirectories(file.getParent());
@@ -47,12 +53,12 @@ final class HostKeys {
         }
     }
 
-    /** 保存した鍵があるか. */
+    /** Returns whether a key is saved. */
     boolean isKnown() {
         return known().length > 0;
     }
 
-    /** 初めて受け入れた鍵と, 保存できたかを知らせる. */
+    /** Reports the key accepted for the first time and whether it was saved. */
     void reportAccepted() {
         HostKey key = known()[0];
         String fingerprint = key.getFingerPrint(jsch);
@@ -68,7 +74,7 @@ final class HostKeys {
         }
     }
 
-    /** 鍵が合わなかったときの例外を作る. */
+    /** Creates the exception for a key that does not match. */
     HostKeyMismatchException mismatch() {
         return new HostKeyMismatchException(
                 "The srv.us host key differs from the saved one, so the connection was stopped."
@@ -78,12 +84,12 @@ final class HostKeys {
                         + " and restart the server");
     }
 
-    /** srv.usの鍵. */
+    /** Returns the keys of srv.us. */
     private HostKey[] known() {
         return jsch.getHostKeyRepository().getHostKey(SshConnection.HOST, null);
     }
 
-    /** ファイルに書かれているか. jschは保存の失敗を知らせない. */
+    /** Returns whether the key is written in the file. jsch does not report a failure to save. */
     private boolean isSaved(HostKey key) {
         try {
             return Files.readString(file, StandardCharsets.ISO_8859_1).contains(key.getKey());

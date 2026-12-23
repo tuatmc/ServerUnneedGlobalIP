@@ -3,15 +3,15 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 import java.time.Duration;
 import java.util.OptionalLong;
 
-/** 未ACKが上限に達したままacknumが進まないことを検出する. */
+/** Detector of an acknum that does not advance while the unacknowledged data is at its limit. */
 final class StallDetector {
-    /** 打ち切るまでの時間. Minecraftのタイムアウトと同じ. */
+    /** Time until aborting. Same as the Minecraft timeout. */
     private static final long LIMIT_NANOS = Duration.ofSeconds(30).toNanos();
 
-    /** 打ち切る期限. */
+    /** Deadline for aborting. */
     private final Deadline deadline = new Deadline();
 
-    /** 未ACKの変化を反映する. */
+    /** Applies a change in the unacknowledged data. */
     void update(int unackedBytes, boolean progressed, long nowNanos) {
         if (unackedBytes < ReliableStream.MAX_BUFFERED_BYTES) {
             deadline.disarm();
@@ -20,17 +20,17 @@ final class StallDetector {
         }
     }
 
-    /** 検出をやめる. */
+    /** Stops the detection. */
     void stop() {
         deadline.disarm();
     }
 
-    /** 打ち切る時刻を過ぎたか. */
+    /** Returns whether the time to abort has passed. */
     boolean isStalled(long nowNanos) {
         return deadline.isReached(nowNanos);
     }
 
-    /** 打ち切る時刻. */
+    /** Returns the time to abort. */
     OptionalLong at() {
         return deadline.at();
     }

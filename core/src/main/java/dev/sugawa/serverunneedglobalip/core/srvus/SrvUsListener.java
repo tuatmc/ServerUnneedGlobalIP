@@ -1,20 +1,30 @@
 package dev.sugawa.serverunneedglobalip.core.srvus;
 
 /**
- * {@link SrvUsTunnel}からの通知. トンネルのスレッドから順に呼ぶので, ブロックしてはいけない.
+ * Notifications from {@link SrvUsTunnel}. Called in order on the tunnel thread, so they must not
+ * block.
  *
- * <p>閉じるのと同時に起きたことは, 閉じた後に1回だけ届くことがある.
+ * <p>An event that happens at the same time as closing may arrive once after closing.
  */
 public interface SrvUsListener {
-    /** 公開した. 最初につながったときと, つなぎ直してアドレスが変わったときに呼ぶ. */
+    /**
+     * Called when the HTTP listener is exposed: on the first connection, and when the addresses
+     * change on a reconnection.
+     */
     void onPublished(SrvUsAddresses addresses);
 
-    /** 前と同じアドレスでつなぎ直した. */
+    /** Called after reconnecting with the same addresses as before. */
     void onReconnected();
 
-    /** つながらないか, 切れた. 自動でつなぎ直す. 失敗が続く間は最初の1回だけ呼ぶ. */
+    /**
+     * Called when the connection cannot be made or is lost. Reconnection is automatic. Called only
+     * for the first of consecutive failures.
+     */
     void onDisconnected(SrvUsException cause);
 
-    /** ホスト鍵が保存したものと違うため, つなぎ直すのをやめた. 文に対処を含む. */
+    /**
+     * Called when reconnecting stops because the host key differs from the saved one. The message
+     * says what to do.
+     */
     void onHostKeyMismatch(SrvUsException cause);
 }

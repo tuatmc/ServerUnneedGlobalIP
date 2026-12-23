@@ -8,17 +8,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Base64;
 
-/** jschでの鍵の生成と読み取り. */
+/** Key generation and reading with jsch. */
 final class SshKeyPairs {
-    /** ECDSAの鍵の長さ. */
+    /** Length of an ECDSA key in bits. */
     private static final int ECDSA_BITS = 256;
 
-    /** RSAの鍵の長さ. */
+    /** Length of an RSA key in bits. */
     private static final int RSA_BITS = 3072;
 
     private SshKeyPairs() {}
 
-    /** 鍵を作る. */
+    /** Generates a key. */
     static KeyPair generate(SshKeyType type) throws JSchException {
         JSch jsch = new JSch();
         return switch (type) {
@@ -28,7 +28,7 @@ final class SshKeyPairs {
         };
     }
 
-    /** 秘密鍵から公開鍵を求める. */
+    /** Derives the public key from the private key. */
     static String publicKeyOf(byte[] privateKey, Path file) throws SshKeyException {
         KeyPair pair = parse(privateKey, file);
         if (pair.isEncrypted()) {
@@ -42,7 +42,10 @@ final class SshKeyPairs {
                 + Base64.getEncoder().encodeToString(pair.getPublicKeyBlob());
     }
 
-    /** 秘密鍵を読む. jschの例外の文はファイルの中身を含むことがあるので, 捨てる. */
+    /**
+     * Reads the private key. The message of a jsch exception can contain the file contents, so it
+     * is discarded.
+     */
     private static KeyPair parse(byte[] privateKey, Path file) throws SshKeyException {
         KeyPair pair;
         try {
@@ -56,7 +59,10 @@ final class SshKeyPairs {
         return pair;
     }
 
-    /** 自動で作れる種類の鍵か. 中身を読めない暗号化された鍵は, 種類が分からないことがある. */
+    /**
+     * Returns whether the key is of a type that can be generated automatically. The type of an
+     * encrypted key whose contents cannot be read may be unknown.
+     */
     private static boolean isSupported(KeyPair pair) {
         return pair.isEncrypted()
                 || switch (pair.getKeyType()) {
@@ -65,7 +71,7 @@ final class SshKeyPairs {
                 };
     }
 
-    /** 読めない理由と対処の例外を作る. */
+    /** Creates the exception with the reason the key cannot be read and what to do. */
     private static SshKeyException unreadable(byte[] content, Path file) {
         if (isPublicKey(content)) {
             return new SshKeyException(
@@ -78,7 +84,7 @@ final class SshKeyPairs {
                         + " and set KEY to empty (the server address will change)");
     }
 
-    /** OpenSSHの公開鍵の形か. */
+    /** Returns whether the content has the form of an OpenSSH public key. */
     private static boolean isPublicKey(byte[] content) {
         String text = new String(content, StandardCharsets.ISO_8859_1);
         return text.startsWith("ssh-") || text.startsWith("ecdsa-");

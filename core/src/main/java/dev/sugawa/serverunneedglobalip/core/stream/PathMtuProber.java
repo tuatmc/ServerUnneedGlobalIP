@@ -3,35 +3,35 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-/** DATAANDPROBEの成否から, DATAのpayloadの大きさを決める. */
+/** Prober that decides the payload size of DATA from whether each DATAANDPROBE gets through. */
 final class PathMtuProber {
-    /** 経路によらず届くとみなす大きさ. */
+    /** Size assumed to get through on any path. */
     private static final int INITIAL_SIZE = 1200;
 
-    /** 上限より先に試す大きさ. 小さい順. */
+    /** Sizes to try before the limit, in ascending order. */
     private static final int[] CANDIDATE_SIZES = {1240, 1360, 1380, 1414, 1420, 1452, 1460};
 
-    /** 試す上限. プローブが落ちたら確定済みの大きさに下げる. */
+    /** Largest size to try. Lowered to the confirmed size when a probe is dropped. */
     private int limit;
 
-    /** 届くと確定した大きさ. */
+    /** Size confirmed to get through. */
     private int confirmedSize;
 
-    /** ACK待ちのプローブ. */
+    /** Probe waiting for an ACK. */
     private Optional<Segment> inFlight = Optional.empty();
 
-    /** payloadの最大バイト数を指定して作る. */
+    /** Creates a prober with the maximum number of payload bytes. */
     PathMtuProber(int maxPayloadSize) {
         limit = maxPayloadSize;
         confirmedSize = Math.min(INITIAL_SIZE, maxPayloadSize);
     }
 
-    /** 届くと確定した大きさ. */
+    /** Returns the size confirmed to get through. */
     int confirmedSize() {
         return confirmedSize;
     }
 
-    /** 次に試す大きさ. */
+    /** Returns the next size to try. */
     int probeSize() {
         return IntStream.of(CANDIDATE_SIZES)
                 .filter(size -> size > confirmedSize && size < limit)
@@ -39,31 +39,31 @@ final class PathMtuProber {
                 .orElse(limit);
     }
 
-    /** 指定したバイト数のデータでプローブを送れるか. */
+    /** Returns whether a probe can be sent with the given number of bytes of data. */
     boolean canProbe(int availableBytes) {
         return inFlight.isEmpty() && confirmedSize < limit && availableBytes >= probeSize();
     }
 
-    /** プローブを送った. */
+    /** Records that a probe was sent. */
     void sent(Segment probe) {
         inFlight = Optional.of(probe);
     }
 
-    /** ACKされた位置を反映し, プローブがすべて届いていれば大きさを確定する. */
+    /** Applies the acknowledged position, and confirms the size if the whole probe has arrived. */
     void acknowledge(long position) {
         inFlight.filter(probe -> probe.end() <= position).ifPresent(this::confirm);
     }
 
-    /** 届いたプローブの大きさを確定する. */
+    /** Confirms the size of the probe that arrived. */
     private void confirm(Segment probe) {
         confirmedSize = (int) (probe.end() - probe.start());
         inFlight = Optional.empty();
     }
 
     /**
-     * 再送が必要になった位置を反映し, プローブの中ならプローブを終える.
+     * Applies a position that needs retransmission, and ends probing if it is inside the probe.
      *
-     * @return 落ちたプローブ
+     * @return dropped probe
      */
     Optional<Segment> loseAt(long position) {
         Optional<Segment> lost = inFlight.filter(probe -> probe.contains(position));

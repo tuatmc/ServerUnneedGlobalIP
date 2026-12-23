@@ -2,100 +2,100 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 
 import java.util.OptionalLong;
 
-/** 切断の進み具合. */
+/** Progress of closing. */
 final class CloseState {
-    /** 上限を再送タイムアウトの何倍にするか. */
+    /** Multiple of the retransmission timeout used as the limit. */
     private static final int LIMIT_FACTOR = 5;
 
-    /** 自分か相手のFINから破棄するまでの上限. */
+    /** Time limit from this side's FIN or the peer's FIN until the stream is discarded. */
     private final long limitNanos;
 
-    /** 破棄する期限. */
+    /** Deadline for discarding the stream. */
     private final Deadline limit = new Deadline();
 
-    /** 自分が送信を終えたか. */
+    /** Whether this side has finished sending. */
     private boolean finishing;
 
-    /** FINが送信待ちか. */
+    /** Whether a FIN is waiting to be sent. */
     private boolean finPending;
 
-    /** 破棄してよいか. */
+    /** Whether the stream may be discarded. */
     private boolean finished;
 
-    /** ACKが進まず打ち切ったか. */
+    /** Whether the stream was aborted because the ACKs did not advance. */
     private boolean stalled;
 
-    /** 上限までに届かなかったバイト数. */
+    /** Number of bytes that did not arrive before the limit. */
     private int missingBytes;
 
-    /** 再送タイムアウトを指定して作る. */
+    /** Creates the state with the retransmission timeout. */
     CloseState(long retransmitNanos) {
         limitNanos = retransmitNanos * LIMIT_FACTOR;
     }
 
-    /** 自分の送信を終え, FINを送信待ちにする. */
+    /** Ends sending on this side and queues a FIN. */
     void startFinishing(long nowNanos) {
         finishing = true;
         finPending = true;
         startLimit(nowNanos);
     }
 
-    /** 上限の起点を決める. */
+    /** Sets the starting point of the limit. */
     void startLimit(long nowNanos) {
         limit.arm(nowNanos + limitNanos);
     }
 
-    /** 上限を過ぎたか. */
+    /** Returns whether the limit has passed. */
     boolean isLimitReached(long nowNanos) {
         return limit.isReached(nowNanos);
     }
 
-    /** 上限の時刻. */
+    /** Returns the time of the limit. */
     OptionalLong limitAt() {
         return limit.at();
     }
 
-    /** 破棄してよいとする. */
+    /** Marks the stream as ready to be discarded. */
     void complete() {
         finished = true;
     }
 
-    /** 上限を過ぎたので打ち切る. */
+    /** Aborts because the limit has passed. */
     void expire(int missingBytes) {
         this.missingBytes = missingBytes;
         finished = true;
     }
 
-    /** ACKが進まないので, FINを送信待ちにして打ち切る. */
+    /** Queues a FIN and aborts because the ACKs do not advance. */
     void stall() {
         stalled = true;
         finPending = true;
         finished = true;
     }
 
-    /** FINが送信待ちなら取り出す. */
+    /** Takes out the FIN if one is waiting to be sent. */
     boolean pollFin() {
         boolean pending = finPending;
         finPending = false;
         return pending;
     }
 
-    /** 自分が送信を終えたか. */
+    /** Returns whether this side has finished sending. */
     boolean isFinishing() {
         return finishing;
     }
 
-    /** 破棄してよいか. */
+    /** Returns whether the stream may be discarded. */
     boolean isFinished() {
         return finished;
     }
 
-    /** ACKが進まず打ち切ったか. */
+    /** Returns whether the stream was aborted because the ACKs did not advance. */
     boolean isStalled() {
         return stalled;
     }
 
-    /** 上限までに届かなかったバイト数. */
+    /** Returns the number of bytes that did not arrive before the limit. */
     int missingBytes() {
         return missingBytes;
     }

@@ -8,24 +8,27 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** srv.usのshellの出力. 公開先の行だけを読み, 後は捨てる. SSHの受信のスレッドが書き, 切れると閉じる. */
+/**
+ * Output of the srv.us shell. Reads only the line with the exposed addresses and discards the rest.
+ * Written by the SSH receive thread, and closed on disconnection.
+ */
 final class ShellOutput extends OutputStream {
-    /** 公開先の行が終わるまでに読む量の上限. */
+    /** Maximum amount to read before the line with the exposed addresses ends. */
     static final int MAX_BYTES = 1024;
 
-    /** 読んでいる行. */
+    /** Line being read. */
     private final ByteArrayOutputStream line = new ByteArrayOutputStream();
 
-    /** 公開したアドレス. 受け取れなければ空. */
+    /** Exposed addresses. Empty if they could not be received. */
     private final CompletableFuture<Optional<SrvUsAddresses>> addresses = new CompletableFuture<>();
 
-    /** 閉じられたら終わる. */
+    /** Future that completes when this is closed. */
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
 
-    /** 読んだ量. */
+    /** Amount read. */
     private int received;
 
-    /** 1バイトを読む. */
+    /** Reads one byte. */
     @Override
     public void write(int value) {
         if (addresses.isDone()) {
@@ -44,14 +47,14 @@ final class ShellOutput extends OutputStream {
         }
     }
 
-    /** 待っているスレッドに, 切れたことを伝える. */
+    /** Tells the waiting threads about the disconnection. */
     @Override
     public void close() {
         addresses.complete(Optional.empty());
         closed.complete(null);
     }
 
-    /** アドレスを受け取るまで, 最長でtimeoutだけ待つ. */
+    /** Waits up to {@code timeout} until the addresses are received. */
     SrvUsAddresses awaitAddresses(Duration timeout) throws SrvUsException {
         return addresses
                 .completeOnTimeout(Optional.empty(), timeout.toNanos(), TimeUnit.NANOSECONDS)
@@ -59,7 +62,7 @@ final class ShellOutput extends OutputStream {
                 .orElseThrow(() -> new SrvUsException("Did not receive the address from srv.us"));
     }
 
-    /** 閉じられるまで待つ. */
+    /** Waits until this is closed. */
     void awaitClosed() {
         closed.join();
     }

@@ -1,2 +1,2 @@
-/** STUNによるグローバルアドレスの取得とNATの判定. */
+/** Global address lookup and NAT type detection with STUN. */
 package dev.sugawa.serverunneedglobalip.core.stun;

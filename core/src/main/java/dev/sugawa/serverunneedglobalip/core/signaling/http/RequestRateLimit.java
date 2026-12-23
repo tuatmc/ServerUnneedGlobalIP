@@ -3,27 +3,30 @@ package dev.sugawa.serverunneedglobalip.core.signaling.http;
 import java.time.Duration;
 import java.util.function.LongSupplier;
 
-/** 接続要求の数を, 送信元を区別せずに制限する. トンネルを通るので, 送信元のIPは使えない. */
+/**
+ * Limit on the number of connect requests, without distinguishing their sources. The source IP
+ * cannot be used because requests come through a tunnel.
+ */
 final class RequestRateLimit {
-    /** 続けて受け付ける数. 接続の確立中の上限と同じ. */
+    /** Number of requests accepted in a row. Same as the limit on connections being established. */
     static final int STANDARD_BURST = 16;
 
-    /** 1件分が回復するまでの時間. */
+    /** Time to restore capacity for one request. */
     static final Duration STANDARD_INTERVAL = Duration.ofSeconds(5);
 
-    /** 貯められる数. */
+    /** Maximum number of requests that can be accumulated. */
     private final int burst;
 
-    /** 1件分が回復するまでの時間. */
+    /** Time to restore capacity for one request. */
     private final long intervalNanos;
 
-    /** 現在の時刻. */
+    /** Current time. */
     private final LongSupplier nanoClock;
 
-    /** 今受け付けられる数. */
+    /** Number of requests that can be accepted now. */
     private int available;
 
-    /** 回復を数え始めた時刻. */
+    /** Time from which the next restoration is counted. */
     private long refilledAt;
 
     RequestRateLimit(int burst, Duration interval, LongSupplier nanoClock) {
@@ -34,12 +37,12 @@ final class RequestRateLimit {
         this.refilledAt = nanoClock.getAsLong();
     }
 
-    /** 標準の値で作る. */
+    /** Creates a limit with the standard values. */
     static RequestRateLimit standard() {
         return new RequestRateLimit(STANDARD_BURST, STANDARD_INTERVAL, System::nanoTime);
     }
 
-    /** 1件を受け付けられれば数えてtrue. */
+    /** Counts one request and returns true if it can be accepted. */
     synchronized boolean tryAcquire() {
         refill();
         if (available == 0) {
@@ -49,14 +52,14 @@ final class RequestRateLimit {
         return true;
     }
 
-    /** 次の1件を受け付けられるまでの秒数. 切り上げる. */
+    /** Returns the seconds until the next request can be accepted, rounded up. */
     synchronized long secondsUntilNext() {
         refill();
         long waitNanos = available > 0 ? 0 : refilledAt + intervalNanos - nanoClock.getAsLong();
         return Math.ceilDiv(waitNanos, Duration.ofSeconds(1).toNanos());
     }
 
-    /** 経過した時間の分を回復する. */
+    /** Restores capacity for the elapsed time. */
     private void refill() {
         long now = nanoClock.getAsLong();
         long recovered = (now - refilledAt) / intervalNanos;

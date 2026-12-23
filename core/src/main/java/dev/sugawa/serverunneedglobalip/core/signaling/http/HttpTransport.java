@@ -15,18 +15,24 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** 本文の大きさと, 本文までを含めた時間を制限して送る. 別のスレッドから打ち切れる. */
+/**
+ * Transport that sends requests with limits on the body size and on the time including the body.
+ * Can be aborted from another thread.
+ */
 final class HttpTransport implements Closeable {
-    /** 応答の本文の上限. Minecraftが返せる最大 (32767文字) のstatusを含むserverinfoも収まる. */
+    /**
+     * Maximum size of a response body. Fits even a serverinfo with the largest status Minecraft can
+     * return (32767 characters).
+     */
     static final int MAX_BODY_BYTES = 128 * 1024;
 
-    /** HTTPクライアント. リダイレクトはたどらない. */
+    /** HTTP client. Does not follow redirects. */
     private final HttpClient http;
 
-    /** 終わっていない通信. */
+    /** Exchanges that have not finished. */
     private final Set<CompletableFuture<?>> running = ConcurrentHashMap.newKeySet();
 
-    /** 閉じたか. */
+    /** Whether this is closed. */
     private volatile boolean closed;
 
     HttpTransport(HttpClient http) {
@@ -34,9 +40,9 @@ final class HttpTransport implements Closeable {
     }
 
     /**
-     * 応答が終わるまで待つ.
+     * Sends the request and waits until the response ends.
      *
-     * @throws ResponseTimeoutException timeoutまでに応答が終わらなかったとき
+     * @throws ResponseTimeoutException if the response does not end within {@code timeout}
      */
     Reply send(HttpRequest request, Duration timeout) throws SignalingException {
         CompletableFuture<HttpResponse<String>> exchange =
@@ -66,7 +72,7 @@ final class HttpTransport implements Closeable {
         }
     }
 
-    /** 実行中の通信を打ち切る. */
+    /** Aborts running exchanges. */
     @Override
     public void close() {
         closed = true;
@@ -74,10 +80,10 @@ final class HttpTransport implements Closeable {
     }
 
     /**
-     * 応答.
+     * Response.
      *
-     * @param status ステータス
-     * @param body 本文
+     * @param status status code
+     * @param body body
      */
     record Reply(int status, String body) {}
 }

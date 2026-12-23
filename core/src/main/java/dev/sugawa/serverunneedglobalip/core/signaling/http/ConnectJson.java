@@ -7,19 +7,19 @@ import java.net.InetSocketAddress;
 import java.util.Optional;
 
 /**
- * {@code POST /connect}の本文. 要求は{@code client_ip}と{@code client_port}, 応答は{@code server_ip}と{@code
- * server_port}.
+ * Body of {@code POST /connect}. The request has {@code client_ip} and {@code client_port}, and the
+ * response has {@code server_ip} and {@code server_port}.
  */
 final class ConnectJson {
-    /** 要求で送るクライアントのアドレス. */
+    /** Client address sent in the request. */
     static final String CLIENT = "client";
 
-    /** 応答で返すサーバのアドレス. */
+    /** Server address returned in the response. */
     static final String SERVER = "server";
 
     private ConnectJson() {}
 
-    /** アドレスを, ポートも文字列にしたJSONにする. */
+    /** Converts the address to JSON, with the port also as a string. */
     static String write(String role, InetSocketAddress address) {
         JsonObject json = new JsonObject();
         json.addProperty(role + "_ip", address.getAddress().getHostAddress());
@@ -27,7 +27,7 @@ final class ConnectJson {
         return json.toString();
     }
 
-    /** アドレスを読む. ポートは数値でもよい. 読めなければ空. */
+    /** Reads the address. The port may be a number. Returns empty if it cannot be read. */
     static Optional<InetSocketAddress> read(String role, String body) {
         try {
             JsonObject json = JsonParser.parseString(body).getAsJsonObject();

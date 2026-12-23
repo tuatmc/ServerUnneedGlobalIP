@@ -14,18 +14,21 @@ import java.nio.file.StandardOpenOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 秘密鍵のファイルと, 隣の公開鍵のファイル. 途中で止まっても壊れたファイルを残さないように, 別の名前で書いてから移す. */
+/**
+ * Private key file and the public key file next to it. Each is written under another name and then
+ * moved, so that stopping midway does not leave a broken file.
+ */
 final class SshKeyFile {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SshKeyFile.class);
 
-    /** 鍵のコメント. */
+    /** Comment of the key. */
     private static final String COMMENT = "serverunneedglobalip";
 
-    /** 秘密鍵のファイル. */
+    /** Private key file. */
     private final Path privateFile;
 
-    /** 公開鍵のファイル. */
+    /** Public key file. */
     private final Path publicFile;
 
     SshKeyFile(Path privateFile) {
@@ -33,7 +36,9 @@ final class SshKeyFile {
         this.publicFile = withSuffix(privateFile, ".pub");
     }
 
-    /** 秘密鍵を作って保存する. 前の鍵の公開鍵が残っていれば消す. */
+    /**
+     * Creates and saves a private key. Deletes the public key if one is left from a previous key.
+     */
     void create(SshKeyType type) throws SshKeyException {
         try {
             KeyPair pair = SshKeyPairs.generate(type);
@@ -51,7 +56,7 @@ final class SshKeyFile {
         }
     }
 
-    /** 秘密鍵のファイルを読む. */
+    /** Reads the private key file. */
     byte[] readPrivateKey() throws SshKeyException {
         try {
             return Files.readAllBytes(privateFile);
@@ -67,12 +72,12 @@ final class SshKeyFile {
         }
     }
 
-    /** 公開鍵のファイルがあるか. */
+    /** Returns whether the public key file exists. */
     boolean hasPublicKeyFile() {
         return Files.exists(publicFile, LinkOption.NOFOLLOW_LINKS);
     }
 
-    /** 公開鍵のファイルが秘密鍵と合うことを確かめる. コメントは比べない. */
+    /** Checks that the public key file matches the private key. Does not compare the comment. */
     void requireSamePublicKey(String publicKey) throws SshKeyException {
         String[] fields = readPublicKeyFile().strip().split("\\s+");
         if (fields.length < 2 || !publicKey.equals(fields[0] + " " + fields[1])) {
@@ -85,7 +90,10 @@ final class SshKeyFile {
         }
     }
 
-    /** 公開鍵のファイルを作る. 接続には要らないので, 作れなければ警告して続ける. */
+    /**
+     * Creates the public key file. It is not needed to connect, so on failure this logs a warning
+     * and continues.
+     */
     void writePublicKey(String publicKey) {
         Path temporary = withSuffix(publicFile, ".tmp");
         try {
@@ -100,7 +108,11 @@ final class SshKeyFile {
         }
     }
 
-    /** 所有者だけの権限で書き, 既にある鍵を上書きせずに移す. 権限は新しく作ったときだけ付くので, 残ったファイルは先に消す. */
+    /**
+     * Writes the file with owner-only permissions and moves it without overwriting an existing key.
+     * The permissions are set only when the file is newly created, so a leftover file is deleted
+     * first.
+     */
     private void writePrivateKey(KeyPair pair) throws JSchException, IOException {
         Path temporary = withSuffix(privateFile, ".tmp");
         Files.deleteIfExists(temporary);
@@ -113,14 +125,14 @@ final class SshKeyFile {
         }
     }
 
-    /** 停電で中身が失われないようにする. */
+    /** Keeps the contents from being lost in a power failure. */
     private static void flushToDisk(Path file) throws IOException {
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
             channel.force(true);
         }
     }
 
-    /** コメントの文字コードを問わずに読む. */
+    /** Reads the file whatever the character encoding of the comment is. */
     private String readPublicKeyFile() throws SshKeyException {
         try {
             return Files.readString(publicFile, StandardCharsets.ISO_8859_1);
@@ -129,13 +141,13 @@ final class SshKeyFile {
         }
     }
 
-    /** ファイルを読めないときの例外を作る. */
+    /** Creates the exception for a file that cannot be read. */
     private static SshKeyException unreadable(Path file, IOException cause) {
         return new SshKeyException(
                 "Could not read " + file + ". Check the file permissions. Reason: " + cause, cause);
     }
 
-    /** 同じディレクトリの, 名前の後ろに文字を足したファイル. */
+    /** Returns the file in the same directory with the suffix added to its name. */
     private static Path withSuffix(Path file, String suffix) {
         return file.resolveSibling(file.getFileName() + suffix);
     }

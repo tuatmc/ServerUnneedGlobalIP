@@ -8,36 +8,44 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** {@code POST /connect}で届いた接続要求. 最初に決まった結果だけを, 待っているHTTPの応答に使う. */
+/**
+ * Connect request received by {@code POST /connect}. Only the first outcome decided is used for the
+ * waiting HTTP response.
+ */
 public final class HttpConnectRequest {
-    /** 要求の結果. */
+    /** Outcome of the request. */
     sealed interface Outcome {}
 
-    /** サーバのアドレスを返す. */
+    /** Server address to return. */
     record Responded(InetSocketAddress server) implements Outcome {}
 
-    /** 混雑か重複か届かないアドレスのため受け付けなかった. */
+    /**
+     * Refusal because the server is busy, the request is a duplicate, or the address is
+     * unreachable.
+     */
     record Refused() implements Outcome {}
 
-    /** 返信する前に失敗したか, 期限を過ぎた. */
+    /** Failure before a reply, or a passed deadline. */
     record Failed() implements Outcome {}
 
-    /** クライアントが自己申告したアドレス. */
+    /** Address reported by the client itself. */
     private final InetSocketAddress client;
 
-    /** 結果. */
+    /** Outcome. */
     private final CompletableFuture<Outcome> outcome = new CompletableFuture<>();
 
     HttpConnectRequest(InetSocketAddress client) {
         this.client = client;
     }
 
-    /** クライアントが自己申告したグローバルのアドレス. */
+    /** Returns the global address reported by the client itself. */
     public InetSocketAddress client() {
         return client;
     }
 
-    /** 待っているHTTPの応答で返す. 期限を過ぎていれば失敗する. */
+    /**
+     * Replies with the address through the waiting HTTP response. Fails if the deadline has passed.
+     */
     public void respond(InetSocketAddress server) throws SignalingException {
         if (!outcome.complete(new Responded(server))) {
             throw new SignalingException(
@@ -45,17 +53,20 @@ public final class HttpConnectRequest {
         }
     }
 
-    /** 混雑か重複か届かないアドレスのため, 断りを返す. */
+    /**
+     * Replies with a refusal because the server is busy, the request is a duplicate, or the address
+     * is unreachable.
+     */
     public void refuse() {
         outcome.complete(new Refused());
     }
 
-    /** 失敗を返す. 返信した後は何もしない. */
+    /** Replies with a failure. Does nothing after a reply. */
     public void fail() {
         outcome.complete(new Failed());
     }
 
-    /** 結果が決まるまで, 最長でtimeoutだけ待つ. */
+    /** Waits up to {@code timeout} until the outcome is decided. */
     Outcome await(Duration timeout) {
         try {
             return outcome.get(timeout.toNanos(), TimeUnit.NANOSECONDS);

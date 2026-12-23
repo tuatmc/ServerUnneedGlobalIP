@@ -7,33 +7,36 @@ import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.OptionalLong;
 
-/** 送信側. データをDATAの大きさに分け, ACKされるまで保持して再送する. */
+/**
+ * Sending side. Splits data into DATA-sized segments, and holds and retransmits them until they are
+ * acknowledged.
+ */
 final class SendBuffer {
-    /** payloadの大きさ. */
+    /** Payload size. */
     private final PathMtuProber prober;
 
-    /** 再送タイムアウト. */
+    /** Retransmission timeout. */
     private final long retransmitNanos;
 
-    /** ACK待ちの範囲. 位置の順. */
+    /** Segments waiting for an ACK, in order of position. */
     private final Deque<Segment> unacked = new ArrayDeque<>();
 
-    /** ACK待ちの範囲. 送った時刻の順. */
+    /** Segments waiting for an ACK, in order of the time they were sent. */
     private final LinkedHashSet<Segment> bySentTime = new LinkedHashSet<>();
 
-    /** 取り出されるのを待つ範囲. */
+    /** Segments waiting to be taken out. */
     private final LinkedHashSet<Segment> outgoing = new LinkedHashSet<>();
 
-    /** ACKされた位置. */
+    /** Acknowledged position. */
     private long acked;
 
-    /** 次に書き込む位置. */
+    /** Next position to write. */
     private long next;
 
-    /** 早い再送をした最後の位置. */
+    /** Last position that was fast retransmitted. */
     private long lastFastRetransmit;
 
-    /** 最初の位置を指定して作る. */
+    /** Creates a buffer with the first position. */
     SendBuffer(StreamConfig config, long start) {
         prober = new PathMtuProber(config.maxPayloadSize());
         retransmitNanos = config.retransmitTimeout().toNanos();
@@ -42,7 +45,7 @@ final class SendBuffer {
         lastFastRetransmit = start - 1;
     }
 
-    /** データを分割して送信待ちにする. */
+    /** Splits the data and queues it for sending. */
     void write(ByteBuffer data, long nowNanos) {
         while (data.hasRemaining()) {
             if (prober.canProbe(data.remaining())) {
@@ -53,7 +56,10 @@ final class SendBuffer {
         }
     }
 
-    /** DATAANDPROBEを送信待ちにする. ACK待ちには, 落ちたときに再送する大きさに分けて加える. */
+    /**
+     * Queues a DATAANDPROBE for sending. Its data is added to the segments waiting for an ACK,
+     * split into the size used to retransmit it if it is dropped.
+     */
     private void writeProbe(ByteBuffer payload, long nowNanos) {
         Segment probe = new Segment(next, payload.duplicate(), true);
         while (payload.hasRemaining()) {
@@ -63,7 +69,10 @@ final class SendBuffer {
         prober.sent(probe);
     }
 
-    /** データの先頭から1つのDATAの分を取り, ACK待ちに加える. */
+    /**
+     * Takes the amount for one DATA from the start of the data and adds it to the segments waiting
+     * for an ACK.
+     */
     private Segment append(ByteBuffer data) {
         int size = Math.min(data.remaining(), prober.confirmedSize());
         Segment segment = new Segment(next, take(data, size), false);
@@ -72,7 +81,7 @@ final class SendBuffer {
         return segment;
     }
 
-    /** データの先頭から指定したバイト数を取る. */
+    /** Takes the given number of bytes from the start of the data. */
     private static ByteBuffer take(ByteBuffer data, int size) {
         ByteBuffer taken = data.slice(data.position(), size);
         data.position(data.position() + size);
@@ -80,9 +89,9 @@ final class SendBuffer {
     }
 
     /**
-     * 相手のacknumを反映する. 送っていない位置や古い位置は無視する.
+     * Applies the peer's acknum. Ignores positions that have not been sent and old positions.
      *
-     * @return ACKされた位置が進んだか
+     * @return whether the acknowledged position advanced
      */
     boolean acknowledge(int acknum, boolean gap, long nowNanos) {
         long position = StreamPosition.fromSeqnum(acknum, acked);
@@ -98,7 +107,7 @@ final class SendBuffer {
         return progressed;
     }
 
-    /** 指定した位置より前を手放す. */
+    /** Releases everything before the given position. */
     private void releaseBefore(long position) {
         acked = position;
         while (!unacked.isEmpty() && unacked.peek().end() <= position) {
@@ -111,7 +120,10 @@ final class SendBuffer {
         }
     }
 
-    /** 欠落した先頭の範囲を, 同じ位置につき1回だけ待たずに再送する. プローブなら中身をすべて再送する. */
+    /**
+     * Retransmits the first missing segment without waiting, only once per position. If it was in a
+     * probe, retransmits the whole contents of the probe.
+     */
     private void fastRetransmit(long nowNanos) {
         if (unacked.isEmpty() || acked <= lastFastRetransmit) {
             return;
@@ -126,7 +138,10 @@ final class SendBuffer {
         }
     }
 
-    /** 再送タイムアウトを過ぎた範囲を再送する. あれば, 先頭の範囲を期限によらず最初に送る. */
+    /**
+     * Retransmits the segments past the retransmission timeout. If there are any, the first
+     * unacknowledged segment is sent first regardless of its deadline.
+     */
     void retransmitExpired(long nowNanos) {
         if (!hasExpired(nowNanos)) {
             return;
@@ -137,54 +152,54 @@ final class SendBuffer {
         }
     }
 
-    /** 再送タイムアウトを過ぎた範囲があるか. */
+    /** Returns whether any segment is past the retransmission timeout. */
     private boolean hasExpired(long nowNanos) {
         return !bySentTime.isEmpty()
                 && nowNanos - bySentTime.getFirst().sentAtNanos() >= retransmitNanos;
     }
 
-    /** 再送する. プローブの中ならプローブを終える. */
+    /** Retransmits the segment. Ends probing if it is inside the probe. */
     private void retransmit(Segment segment, long nowNanos) {
         prober.loseAt(segment.start());
         send(segment, nowNanos);
     }
 
-    /** 送信待ちにして, 再送の起点を更新する. */
+    /** Queues the segment for sending and restarts its retransmission timeout. */
     private void send(Segment segment, long nowNanos) {
         startTimeout(segment, nowNanos);
         outgoing.add(segment);
     }
 
-    /** 再送の起点を更新する. */
+    /** Restarts the retransmission timeout of the segment. */
     private void startTimeout(Segment segment, long nowNanos) {
         segment.markSent(nowNanos);
         bySentTime.remove(segment);
         bySentTime.add(segment);
     }
 
-    /** 送信待ちの範囲を1つ取り出す. */
+    /** Takes out one segment waiting to be sent. */
     Optional<Segment> poll() {
         return outgoing.isEmpty() ? Optional.empty() : Optional.of(outgoing.removeFirst());
     }
 
-    /** 送信待ちを取り消す. */
+    /** Cancels everything waiting to be sent. */
     void cancelOutgoing() {
         outgoing.clear();
     }
 
-    /** 次に再送する時刻. */
+    /** Returns the time of the next retransmission. */
     OptionalLong retransmitAt() {
         return bySentTime.isEmpty()
                 ? OptionalLong.empty()
                 : OptionalLong.of(bySentTime.getFirst().sentAtNanos() + retransmitNanos);
     }
 
-    /** ACK待ちのバイト数. */
+    /** Returns the number of bytes waiting for an ACK. */
     int unackedBytes() {
         return (int) (next - acked);
     }
 
-    /** 書き込んだデータの次のseqnum. */
+    /** Returns the seqnum after the written data. */
     int endSeqnum() {
         return StreamPosition.toSeqnum(next);
     }
