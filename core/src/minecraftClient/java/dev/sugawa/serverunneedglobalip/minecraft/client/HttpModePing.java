@@ -104,7 +104,10 @@ final class HttpModePing {
         try {
             return Optional.of(SugClientHolder.get().list(server));
         } catch (SugException | IOException | RuntimeException e) {
-            LOGGER.debug("{} did not respond as an HTTP mode server: {}", server, e.toString());
+            LOGGER.debug(
+                    "{} did not respond as a ServerUnneedGlobalIP server: {}",
+                    server,
+                    e.toString());
             return Optional.empty();
         }
     }

@@ -64,8 +64,10 @@ final class SshKeyFile {
             throw new SshKeyException(
                     "The SSH private key "
                             + privateFile
-                            + " does not exist. Fix the path in KEY, or set KEY to empty to create a"
-                            + " new key",
+                            + " does not exist. Fix the path in KEY, or set KEY to empty to use the"
+                            + " key in "
+                            + SshKeyStore.DEFAULT_DIRECTORY
+                            + " (created if there is none)",
                     e);
         } catch (IOException e) {
             throw unreadable(privateFile, e);

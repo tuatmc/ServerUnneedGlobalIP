@@ -43,7 +43,8 @@ public final class HttpClientSignaling implements Closeable {
         return switch (reply.status()) {
             case HttpReplies.OK -> ServerInfoJson.decode(reply.body());
             case HttpReplies.NOT_FOUND ->
-                    throw new ServerInfoNotFoundException("Not an HTTP mode server");
+                    throw new ServerInfoNotFoundException(
+                            "Could not find the server information (HTTP 404)");
             default -> throw unexpected(reply);
         };
     }
@@ -67,7 +68,7 @@ public final class HttpClientSignaling implements Closeable {
                                     new SignalingException("Could not read the server address"));
             case HttpReplies.TOO_MANY_REQUESTS ->
                     throw new SignalingLimitException(
-                            "Reached the connection request limit of the HTTP mode server");
+                            "Reached the connection request limit of the server");
             case HttpReplies.SERVICE_UNAVAILABLE ->
                     throw new ResponseTimeoutException("The server could not return its address");
             default -> throw unexpected(reply);
@@ -94,7 +95,6 @@ public final class HttpClientSignaling implements Closeable {
 
     /** Creates the exception for an unexpected status. */
     private static SignalingException unexpected(HttpTransport.Reply reply) {
-        return new SignalingException(
-                "The HTTP mode server returned an error: HTTP " + reply.status());
+        return new SignalingException("The server returned an error: HTTP " + reply.status());
     }
 }
