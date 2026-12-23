@@ -12,18 +12,24 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.function.LongSupplier;
 
-/** serverinfoを取得できてから, NATチェックを行う. どちらも, 呼び出したスレッドが中断されても最後まで続ける. */
+/**
+ * Runs the NAT check only after the server info is fetched. Both continue to the end even if the
+ * calling thread is interrupted.
+ */
 final class ServerListing {
-    /** 結果を使い回す時間. 一覧を続けて更新しても, サーバとSTUNへの問い合わせを増やさない. */
+    /**
+     * Time to reuse results. Refreshing the list repeatedly does not add requests to the server or
+     * STUN.
+     */
     static final Duration REUSE = Duration.ofSeconds(10);
 
-    /** NATチェックの結果は全サーバで共用する. */
+    /** Single key, because all servers share the result of the NAT check. */
     private static final String NAT_KEY = "nat";
 
-    /** サーバごとのserverinfo. */
+    /** Server info of each server. */
     private final RecentResults<TargetServer, ServerInfo> infos;
 
-    /** NATチェックの結果. */
+    /** Result of the NAT check. */
     private final RecentResults<String, InetSocketAddress> natChecks;
 
     ServerListing(LongSupplier nanoClock) {
@@ -31,7 +37,9 @@ final class ServerListing {
         natChecks = new RecentResults<>("sug-list-nat", REUSE, nanoClock);
     }
 
-    /** 両方の終わりを待つ. このModのサーバか分からない相手のために, STUNに問い合わせない. */
+    /**
+     * Waits for both to end. Does not query STUN for a host that may not be a server with this mod.
+     */
     ListedServer list(
             TargetServer server,
             Callable<ServerInfo> fetchInfo,
@@ -49,7 +57,7 @@ final class ServerListing {
         }
     }
 
-    /** 結果を待つ. 失敗していれば, その例外を投げる. */
+    /** Waits for the result. If it failed, throws that exception. */
     private static ServerInfo resultOf(Future<ServerInfo> info)
             throws SugException, IOException, InterruptedException {
         try {
@@ -64,7 +72,7 @@ final class ServerListing {
         }
     }
 
-    /** 終わるのを待ち, 失敗していればその理由を返す. */
+    /** Waits for the end and returns the reason if it failed. */
     private static Optional<Exception> failureOf(Future<?> check) throws InterruptedException {
         try {
             check.get();

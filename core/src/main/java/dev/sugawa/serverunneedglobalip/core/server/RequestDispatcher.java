@@ -13,24 +13,27 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/** requestを1件ごとに別のスレッドで処理する. */
+/** Handles each connect request in a separate thread. */
 final class RequestDispatcher implements Consumer<HttpConnectRequest> {
-    /** 同時に処理する上限. ホスト名を知る第三者がrequestを送り続けても, スレッドとSTUNの問い合わせを増やさない. */
+    /**
+     * Maximum number of requests handled at the same time. Even if a third party who knows the host
+     * name keeps sending requests, threads and STUN queries do not increase beyond this.
+     */
     static final int MAX_CONCURRENT = 16;
 
-    /** 残りの処理できる数. */
+    /** Remaining number of requests that can be handled. */
     private final Semaphore permits = new Semaphore(MAX_CONCURRENT);
 
-    /** 処理中か接続中のクライアント. */
+    /** Clients that are being handled or are connected. */
     private final Set<InetSocketAddress> clients = ConcurrentHashMap.newKeySet();
 
-    /** 接続の手順. */
+    /** Procedure to connect a player. */
     private final PlayerConnector connector;
 
-    /** 失敗の通知先. */
+    /** Receives the failures. */
     private final BiConsumer<InetSocketAddress, Exception> onFailure;
 
-    /** HELLOを送ってよいクライアントのアドレスか. */
+    /** Tests whether HELLO may be sent to a client address. */
     private final Predicate<InetSocketAddress> reachableClient;
 
     RequestDispatcher(
@@ -42,7 +45,10 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
         this.reachableClient = reachableClient;
     }
 
-    /** 処理を始める. 届かないアドレスと, 処理中か接続中のクライアントからの要求は無視する. */
+    /**
+     * Starts handling a request. Refuses requests from unreachable addresses and from clients that
+     * are being handled or are connected.
+     */
     @Override
     public void accept(HttpConnectRequest request) {
         InetSocketAddress client = request.client();
@@ -71,7 +77,10 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
         Thread.ofPlatform().name("sug-request").daemon().start(() -> process(request));
     }
 
-    /** 中継を始めるか, 中継が要らないと分かるか, 失敗するまで処理する. */
+    /**
+     * Handles a request until the relay starts, the relay turns out to be unnecessary, or an error
+     * occurs.
+     */
     private void process(HttpConnectRequest request) {
         try {
             Optional<Session> session = connect(request);
@@ -86,7 +95,10 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
         }
     }
 
-    /** 接続する. セッションが無いか破棄されたら, 同じクライアントを再び受け付ける. */
+    /**
+     * Connects to the client. Accepts the same client again if there is no session or once the
+     * session is discarded.
+     */
     private Optional<Session> connect(HttpConnectRequest request) throws SugException, IOException {
         InetSocketAddress client = request.client();
         try {

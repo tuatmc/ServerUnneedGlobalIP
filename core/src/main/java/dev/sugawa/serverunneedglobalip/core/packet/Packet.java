@@ -2,36 +2,36 @@ package dev.sugawa.serverunneedglobalip.core.packet;
 
 import java.nio.ByteBuffer;
 
-/** sugパケット. */
+/** Sug packet. */
 public sealed interface Packet {
 
-    /** 接続確立用のパケット. */
+    /** Packet that establishes a connection. */
     record Hello() implements Packet {}
 
     /**
-     * データを運ぶパケット.
+     * Packet that carries data.
      *
-     * @param seqnum payload先頭のバイト位置
-     * @param acknum 受信済みの次のバイト位置
-     * @param probe Path MTUのプローブ (DATAANDPROBE)
-     * @param gap 受信側に欠落がある
-     * @param payload 1バイト以上のデータ
+     * @param seqnum byte position of the start of the payload
+     * @param acknum next byte position after the received data
+     * @param probe whether this is a Path MTU probe (DATAANDPROBE)
+     * @param gap whether the receiving side has a gap
+     * @param payload data of at least 1 byte
      */
     record Data(int seqnum, int acknum, boolean probe, boolean gap, ByteBuffer payload)
             implements Packet {}
 
     /**
-     * 受信済み位置の通知.
+     * Notification of the received position.
      *
-     * @param acknum 受信済みの次のバイト位置
-     * @param gap 受信側に欠落がある
+     * @param acknum next byte position after the received data
+     * @param gap whether the receiving side has a gap
      */
     record Ack(int acknum, boolean gap) implements Packet {}
 
     /**
-     * 送信終了の通知.
+     * Notification of the end of sending.
      *
-     * @param seqnum 最後のDATAの次のバイト位置
+     * @param seqnum next byte position after the last DATA
      */
     record Fin(int seqnum) implements Packet {}
 }

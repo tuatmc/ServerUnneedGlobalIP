@@ -11,12 +11,12 @@ import java.io.Closeable;
 import java.nio.file.Path;
 
 /**
- * SRV_USモードだけで行うこと. 鍵を用意し, HTTPの待ち受けをsrv.usで公開する.
+ * Work done only in SRV_US mode. Prepares the key and exposes the HTTP listener through srv.us.
  *
- * @param gameDirectory Minecraftのゲームディレクトリ
- * @param config 作った鍵のパスを書く設定
- * @param opener トンネルの始め方
- * @param listener 通知先
+ * @param gameDirectory Minecraft game directory
+ * @param config config to write the path of the generated key to
+ * @param opener how to start the tunnel
+ * @param listener receives the notifications
  */
 record SrvUsMode(
         Path gameDirectory,
@@ -24,7 +24,10 @@ record SrvUsMode(
         TunnelOpener opener,
         SugServerListener listener) {
 
-    /** 鍵が無ければ作り, トンネルを始める. つながるのは待たない. */
+    /**
+     * Generates the key if there is none, and starts the tunnel. Does not wait until it is
+     * connected.
+     */
     Closeable start(SrvUsConfig settings, int httpPort) throws SugException {
         SshKey key =
                 new SshKeyStore(gameDirectory).prepare(settings.key(), settings.typeToGenerate());
@@ -37,7 +40,10 @@ record SrvUsMode(
                 tunnelListener(settings.user(), key.keyToSave().orElse(settings.key())));
     }
 
-    /** 設定のKEYに書く. 書けなくても, 次の起動では既定の場所の鍵を使うので続ける. */
+    /**
+     * Writes the path to KEY in the config. Continues even if this fails, because the next start
+     * uses the key in the default location.
+     */
     private void saveKey(String key) {
         try {
             config.save(ConfigItem.KEY, key);
@@ -46,7 +52,10 @@ record SrvUsMode(
         }
     }
 
-    /** ユーザー名を設定したときだけ, その名前のアドレスが付いたかを確かめる. */
+    /**
+     * Returns the listener for the tunnel. Only if a user name is configured, it checks whether an
+     * address with that name was assigned.
+     */
     private SrvUsListener tunnelListener(String user, String key) {
         return user.isEmpty() ? listener : new UserNameCheck(listener, user, key);
     }

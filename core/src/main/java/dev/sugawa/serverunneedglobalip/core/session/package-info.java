@@ -1,2 +1,2 @@
-/** HELLOによる接続の確立と, 接続ごとのストリームの管理. */
+/** Establishment of connections with HELLO, and management of the stream of each connection. */
 package dev.sugawa.serverunneedglobalip.core.session;

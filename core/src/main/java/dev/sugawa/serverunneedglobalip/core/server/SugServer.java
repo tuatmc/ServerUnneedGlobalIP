@@ -22,49 +22,59 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** Minecraftサーバを, グローバルIPアドレス無しで公開する. 1つにつき1回だけ起動できる. */
+/**
+ * Exposes a Minecraft server without a global IP address. Each instance can be started only once.
+ */
 public final class SugServer implements Closeable {
-    /** サーバのSTUNの制限時間に足す, 接続要求の応答を待つ時間の余裕. クライアントの余裕より短くする. */
+    /**
+     * Extra time to wait for the response to a connect request, added to the server's STUN timeout.
+     * Kept shorter than that of the client.
+     */
     private static final Duration RESPONSE_MARGIN = Duration.ofSeconds(5);
 
-    /** 設定. */
+    /** Settings. */
     private final ConfigManager config;
 
-    /** SRV_USモードだけで行うこと. */
+    /** Work done only in SRV_US mode. */
     private final SrvUsMode srvUsMode;
 
-    /** Minecraftが待ち受けているTCPのポート. */
+    /** TCP port that Minecraft listens on. */
     private final int minecraftPort;
 
-    /** サーバ一覧に出す, 今の情報の取得元. */
+    /** Source of the current status to show in the server list. */
     private final Supplier<Optional<String>> status;
 
-    /** 接続のIDの確認. */
+    /** Check of connection IDs. */
     private final ConnectionIdFilter connectionIds;
 
-    /** 通知先. */
+    /** Receives the notifications. */
     private final SugServerListener listener;
 
-    /** HELLOを送ってよいクライアントのアドレスか. */
+    /** Tests whether HELLO may be sent to a client address. */
     private final Predicate<InetSocketAddress> reachableClient;
 
-    /** プレイヤーの実際のIP. */
+    /** Actual IPs of the players. */
     private final PlayerAddresses playerAddresses = new PlayerAddresses();
 
-    /** 中継に使うもの. */
+    /** Resources used for the relay. */
     private final OpenResources relaying = new OpenResources();
 
-    /** requestの受け付けとserverinfoの更新に使うもの. 中継より先に閉じる. */
+    /**
+     * Resources used to accept connect requests and refresh the server info. Closed before the
+     * relay.
+     */
     private final OpenResources signaling = new OpenResources();
 
-    /** {@link #start}を呼んだか. */
+    /** Whether {@link #start} was called. */
     private final AtomicBoolean started = new AtomicBoolean();
 
     /**
-     * gameDirectoryは設定の相対パスの基準で, SRV_USモードで作るファイルも置く.
+     * Creates a server. gameDirectory is the base of relative paths in the config, and also holds
+     * the files created in SRV_US mode.
      *
-     * @param status Minecraftが通常の問い合わせで返すJSONの取得元. serverinfoを返すたびに, 別のスレッドで呼ぶ
-     * @param connectionIds serverinfoと接続要求に答えてよい相手の選び方
+     * @param status source of the JSON that Minecraft returns to a normal status ping. Called in
+     *     another thread each time the server info is returned
+     * @param connectionIds selects who may get answers to server info and connect requests
      */
     public SugServer(
             ConfigProvider config,
@@ -100,7 +110,10 @@ public final class SugServer implements Closeable {
         this.reachableClient = reachableClient;
     }
 
-    /** NATチェックが終わり, 待ち受けを始めるまでブロックする. srv.usにつながるのは待たない. 失敗したら閉じるので, やり直すときは作り直す. */
+    /**
+     * Blocks until the NAT check is done and listening starts. Does not wait for the connection to
+     * srv.us. Closes itself on failure, so create a new instance to retry.
+     */
     public void start() throws SugException, IOException {
         if (!started.compareAndSet(false, true)) {
             throw new IllegalStateException("Already started");
@@ -113,24 +126,30 @@ public final class SugServer implements Closeable {
         }
     }
 
-    /** Minecraftから見た接続元を, プレイヤーの実際のIPに変換する. */
+    /** Returns the mapping from the source that Minecraft sees to the player's actual IP. */
     public PlayerAddresses playerAddresses() {
         return playerAddresses;
     }
 
-    /** requestの受け付けとserverinfoの更新をやめる. 今の中継は残す. ブロックしない. Minecraftの停止が始まったときに呼ぶ. */
+    /**
+     * Stops accepting connect requests and refreshing the server info. Keeps the current relays.
+     * Does not block. Call this when Minecraft starts shutting down.
+     */
     public void stopAccepting() {
         signaling.close();
     }
 
-    /** 新しい接続を断り, 送り残しを送り終えるまでブロックする. Minecraftがプレイヤーを切断した後に呼ぶ. 2回目以降は何もしない. */
+    /**
+     * Refuses new connections and blocks until the remaining data is sent. Call this after
+     * Minecraft disconnects the players. Later calls do nothing.
+     */
     @Override
     public void close() {
         stopAccepting();
         relaying.close();
     }
 
-    /** 閉じる順の逆に開く. */
+    /** Opens everything in the reverse order of closing. */
     private void open(CommonConfig common, ServerConfig server) throws SugException, IOException {
         UdpEndpoint endpoint = relaying.add(UdpEndpoint.open(server.sugPort()));
         SessionManager sessions = relaying.add(new SessionManager(endpoint, sessionConfig(common)));
@@ -155,7 +174,10 @@ public final class SugServer implements Closeable {
         publish(server, http.address());
     }
 
-    /** HTTPの待ち受けをsrv.usで公開する. HTTPモードでは, 利用者が公開するアドレスを知らせる. */
+    /**
+     * Exposes the HTTP listener through srv.us. In HTTP mode, reports the address for the user to
+     * expose.
+     */
     private void publish(ServerConfig server, InetSocketAddress listening)
             throws SugException, IOException {
         switch (server.mode()) {
@@ -164,7 +186,7 @@ public final class SugServer implements Closeable {
         }
     }
 
-    /** HTTPの待ち受けを用意する. */
+    /** Prepares the HTTP listener. */
     private HttpServerSignaling openHttp(CommonConfig common, ServerConfig server)
             throws IOException {
         Duration responseTimeout = common.checkTimeout().plus(RESPONSE_MARGIN);
@@ -172,7 +194,7 @@ public final class SugServer implements Closeable {
                 new HttpServerSignaling(server.httpPort(), responseTimeout, status, connectionIds));
     }
 
-    /** セッションの設定を取り出す. */
+    /** Extracts the session settings. */
     private static SessionConfig sessionConfig(CommonConfig common) {
         return new SessionConfig(
                 common.helloTimeout(),
@@ -181,14 +203,14 @@ public final class SugServer implements Closeable {
                 common.ackDelay());
     }
 
-    /** 停止による失敗を除いて通知する. */
+    /** Reports a failure unless it is caused by stopping. */
     private void notifyServerInfoFailed(Exception cause) {
         if (!signaling.isClosed()) {
             listener.onServerInfoFailed(cause);
         }
     }
 
-    /** 停止による失敗を除いて通知する. */
+    /** Reports a failure unless it is caused by stopping. */
     private void notifyConnectFailed(InetSocketAddress client, Exception cause) {
         if (!signaling.isClosed()) {
             listener.onConnectFailed(client, cause);

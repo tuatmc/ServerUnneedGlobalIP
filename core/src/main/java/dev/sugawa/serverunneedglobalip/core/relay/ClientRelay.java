@@ -7,14 +7,17 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.time.Duration;
 
-/** クライアント側の中継. Minecraftからの接続を1つだけ受ける. */
+/** Relay on the client side. Accepts only one connection from Minecraft. */
 public final class ClientRelay {
-    /** Minecraftの接続を待つ上限. Minecraftのタイムアウトと同じ. */
+    /** Maximum time to wait for the connection from Minecraft. Same as the timeout of Minecraft. */
     private static final Duration ACCEPT_TIMEOUT = Duration.ofSeconds(30);
 
     private ClientRelay() {}
 
-    /** 待ち受けを始め, Minecraftの接続先を返す. 失敗するか接続が来なければセッションを切断する. */
+    /**
+     * Starts listening and returns the address for Minecraft to connect to. Disconnects the session
+     * on failure or if no connection arrives.
+     */
     public static InetSocketAddress start(Session session) throws IOException {
         ServerSocket listener = new ServerSocket();
         try {
@@ -34,7 +37,10 @@ public final class ClientRelay {
         return address;
     }
 
-    /** 1つ受けて待ち受けを閉じる. 時間切れや, 先にセッションが切れたときは中継しない. */
+    /**
+     * Accepts one connection and stops listening. Does not relay on a timeout or if the session is
+     * disconnected first.
+     */
     private static void acceptOne(Session session, ServerSocket listener) {
         try (listener) {
             TcpRelay.start(session, listener.accept());
@@ -43,7 +49,7 @@ public final class ClientRelay {
         }
     }
 
-    /** 待ち受けを閉じ, 待っているスレッドを終わらせる. */
+    /** Stops listening and ends the waiting thread. */
     private static void close(ServerSocket listener) {
         try {
             listener.close();
