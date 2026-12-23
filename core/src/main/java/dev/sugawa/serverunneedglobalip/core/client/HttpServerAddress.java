@@ -35,7 +35,8 @@ final class HttpServerAddress {
     /** Checks the host name and returns it in lower case without the trailing dot. */
     static String host(String host) {
         if (!isCandidate(host)) {
-            throw new IllegalArgumentException("Not an HTTP mode server host name: " + host);
+            throw new IllegalArgumentException(
+                    "Not a ServerUnneedGlobalIP server host name: " + host);
         }
         String name = host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
         return name.toLowerCase(Locale.ROOT);
