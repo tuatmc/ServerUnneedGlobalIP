@@ -1,0 +1,14 @@
+# Address of STUN server 1 (host:port)
+STUN1 = "stun.l.google.com:19302"
+# Address of STUN server 2 (host:port)
+STUN2 = "stun.cloudflare.com:3478"
+# Timeout of the STUN check. An integer of 1 or more with a unit (ms, s, m, h). Example: 5s
+CHECK_TIMEOUT = "5s"
+# Timeout of the HELLO packet. An integer of 1 or more with a unit (ms, s, m, h). Example: 5s
+HELLO_TIMEOUT = "5s"
+# Number of HELLO packets to send. An integer of 1 or more
+HELLO_COUNT = 3
+# Retransmission timeout. An integer of 1 or more with a unit (ms, s, m, h). Example: 1s
+RETRANSMIT_TIMEOUT = "1s"
+# Wait from receiving DATA until sending an ACK packet. An integer of 1 or more with a unit (ms, s, m, h). Example: 100ms
+ACK_DELAY = "100ms"

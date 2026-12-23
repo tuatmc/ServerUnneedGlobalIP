@@ -358,11 +358,11 @@ flowchart TB
     - The SRV record of `_minecraft._tcp` is used only for normal connections, not for the HTTP destination
   - In the server list, HTTP is tried only for host names without a port (not for IP addresses), when a normal connection could not be made
     - The normal connection (including `_minecraft._tcp`) starts first. If it connects within 5 seconds, the server is treated as a normal server and no HTTP is sent
-    - If it could not connect, or is still connecting after 5 seconds, `GET /serverinfo` is sent. If this succeeds, the server is assumed to be a sug server. If it fails, the result of the normal connection is shown as it is
+    - If it could not connect, or is still connecting after 5 seconds, `GET /serverinfo` is sent. If this succeeds, the server is assumed to be a server with this mod. If it fails, the result of the normal connection is shown as it is
     - It is not sent to addresses whose name cannot be resolved
     - The NAT check (STUN) starts after `GET /serverinfo` succeeds, so that STUN is not queried for a host that may not be a server with this mod
     - Everything except the ping is shown as for a normal server. The result is reused for 10 seconds
-  - When connecting, this mod is used only for hosts that the server list assumed to be sug servers. Normal connections are used for all others
+  - When connecting, this mod is used only for hosts that the server list assumed to be servers with this mod. Normal connections are used for all others
     - An address with a port (including `:25565`) is treated as a normal server in both the list and the connection, even if the host name is the same
     - A transfer destination always has a port, so if it is `25565`, it is treated as having none
   - `GET /serverinfo`: returns the serverinfo JSON with `200`
@@ -417,7 +417,7 @@ sequenceDiagram
 
     Note over Player, ServerConsole: Server list screen
     Player ->> Client: Open the server list
-    Note left of Client: Try a normal connection first<br>(including `_minecraft._tcp`).<br>If it does not connect within 5 seconds,<br>also try `GET /serverinfo`.<br>If HTTP succeeds,<br>assume a sug server.<br>The NAT check comes after HTTP succeeds
+    Note left of Client: Try a normal connection first<br>(including `_minecraft._tcp`).<br>If it does not connect within 5 seconds,<br>also try `GET /serverinfo`.<br>If HTTP succeeds,<br>assume a server with this mod.<br>The NAT check comes after HTTP succeeds
     Client ->> HTTP_Relay: Request serverinfo over HTTP (`GET /serverinfo`)
     HTTP_Relay -->> Server: Request serverinfo over HTTP
     Server -->> HTTP_Relay: Return serverinfo over HTTP (`200 OK <serverinfo JSON>`)
@@ -462,7 +462,7 @@ sequenceDiagram
   - The criteria are the same as for a normal connection, and the comparison uses Minecraft's method. Only exact matches (case-sensitive) are accepted. If `allowed-connection-ids` is empty, everything is accepted
   - The query is also read in the same way as in Minecraft. If there is more than one `_id`, the last one is used. Other keys are ignored
   - A rejection returns the same `404` as for subpaths such as `/serverinfo/x`. It does not tell that an ID is needed. The `404` for unregistered paths (`/foo`, `/`) is different because it is the standard HTML of the JDK. In a normal connection too, Minecraft disconnects without sending a reason
-- When rejected, the client assumes that it is not a sug server and shows the result of the normal connection ("Can't connect to server")
+- When rejected, the client assumes that it is not a server with this mod and shows the result of the normal connection ("Can't connect to server")
   - Even for the same host, entries with different IDs are queried as different servers, and their results are not shared
 - Neither the client nor the server logs the ID. Minecraft and the loaders may log addresses in the list including the ID
 - A v0.1.0 server returns `status` and the address without checking the ID. A v0.1.0 client does not add the ID to HTTP, so it cannot join a server that has IDs set
@@ -494,7 +494,7 @@ sequenceDiagram
 - Use one key for only one server. If there are two connections with the same key, srv.us sends requests to one of them at random
 - If a GitLab user name contains `.` or `_`, the host name with the name cannot be used
 - Players join a server from the server list
-  - Direct connections to hosts that the list has not assumed to be sug servers, `--quickPlayMultiplayer` and transfers use a normal connection
+  - Direct connections to hosts that the list has not assumed to be servers with this mod, `--quickPlayMultiplayer` and transfers use a normal connection
   - srv.us does not respond to normal connections (port 25565), so it takes 5 seconds or more until the server appears in the list. The same applies to tunnels that do not respond
   - If the server is not connected to srv.us, "Can't connect to server" appears after the normal connection times out (30 seconds)
   - If a normal server cannot be connected to within 5 seconds (for example because it is stopped) and its address is a host name without a port, one `GET /serverinfo` is sent to port 443 of that host
