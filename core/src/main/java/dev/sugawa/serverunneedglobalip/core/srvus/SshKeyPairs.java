@@ -80,8 +80,12 @@ final class SshKeyPairs {
         return new SshKeyException(
                 file
                         + " cannot be read as an SSH private key. Set KEY to an ED25519, ECDSA, or RSA"
-                        + " key made with ssh-keygen. To create a new key, move this file elsewhere"
-                        + " and set KEY to empty (the server address will change)");
+                        + " key made with ssh-keygen. If KEY is empty, the key of type"
+                        + " GENERATE_KEY_TYPE in "
+                        + SshKeyStore.DEFAULT_DIRECTORY
+                        + " is used, and created only if there is none. To create a new key, move"
+                        + " that key elsewhere and set KEY to empty (the server address will"
+                        + " change)");
     }
 
     /** Returns whether the content has the form of an OpenSSH public key. */
