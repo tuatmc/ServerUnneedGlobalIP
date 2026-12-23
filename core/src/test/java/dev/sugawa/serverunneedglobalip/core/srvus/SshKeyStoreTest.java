@@ -21,7 +21,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 鍵を失わず, 使えない鍵を断ることを確かめる. 失敗の表示に出ないように, 鍵の中身はassertEqualsで比べない. */
+/**
+ * Tests that keys are not lost and unusable keys are rejected. Key contents are not compared with
+ * assertEquals, so that they do not appear in failure messages.
+ */
 class SshKeyStoreTest {
     @TempDir Path gameDirectory;
 
@@ -108,7 +111,10 @@ class SshKeyStoreTest {
         assertEquals(message, rejectionOf("c2VjcmV0\nc2VjcmV0\n"));
     }
 
-    /** ファイル名で読むと隣の.pubを公開鍵として返す形式の鍵を置く. */
+    /**
+     * Writes a key in a format for which reading by file name returns the adjacent .pub as the
+     * public key.
+     */
     private void writePemKey() throws JSchException, IOException {
         generate().writePrivateKey(gameDirectory.resolve("id").toString());
     }

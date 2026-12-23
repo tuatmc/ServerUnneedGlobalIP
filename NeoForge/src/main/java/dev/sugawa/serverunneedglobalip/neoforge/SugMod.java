@@ -1,6 +1,6 @@
 package dev.sugawa.serverunneedglobalip.neoforge;
 
-/** サーバとクライアントで共通の値. */
+/** Values shared by the server and the client. */
 public final class SugMod {
     /** ModID. */
     public static final String MOD_ID = "serverunneedglobalip";

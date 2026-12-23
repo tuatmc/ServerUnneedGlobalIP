@@ -7,11 +7,17 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 
-/** サーバの開始と終了のイベント. 1.21.1のForgeは共通のEVENT_BUSに登録する. */
+/**
+ * Events for the start and stop of the server. Forge for 1.21.1 registers them on the common
+ * EVENT_BUS.
+ */
 final class ServerLifecycleEvents {
     private ServerLifecycleEvents() {}
 
-    /** 開始と終了をlifecycleに伝える. 終了はプレイヤーを切断した後に通知される. */
+    /**
+     * Passes the start and stop to the lifecycle. The stop event comes after the players are
+     * disconnected.
+     */
     static void listen(SugServerLifecycle lifecycle) {
         MinecraftForge.EVENT_BUS.addListener(
                 EventPriority.NORMAL,

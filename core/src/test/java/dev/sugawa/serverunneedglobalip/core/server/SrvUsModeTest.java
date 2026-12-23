@@ -22,7 +22,7 @@ import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 既定のモードで, 鍵を使い回し, 公開したアドレスを知らせることを確かめる. */
+/** Tests that the default mode reuses the key and reports the exposed address. */
 class SrvUsModeTest {
     private static final String KEY = "./config/ServerUnneedGlobalIP/ed25519";
     private static final List<String> HASH_ONLY = List.of("hash.srv.us");
@@ -91,14 +91,17 @@ class SrvUsModeTest {
                 client -> true);
     }
 
-    /** 閉じた直後のUDPのポートは開けないことがあるので, サーバごとに変える. */
+    /**
+     * Changes the UDP port for each server, because a port may fail to open right after it is
+     * closed.
+     */
     private void useUnusedSugPort() throws IOException {
         try (DatagramSocket udp = new DatagramSocket(0)) {
             config.with(ConfigItem.SUG_PORT, udp.getLocalPort());
         }
     }
 
-    /** srv.usにつながずに, 渡されたものを残す. */
+    /** Records what it is given without connecting to srv.us. */
     private static final class FakeTunnel implements TunnelOpener {
         private SshKey key;
         private SrvUsListener listener;

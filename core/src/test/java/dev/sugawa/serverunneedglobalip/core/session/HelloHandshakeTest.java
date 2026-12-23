@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 時刻を数値で渡し, HELLOの送信時期と返し方を確かめる. */
+/** Tests when HELLO is sent and how it is answered, with times passed as numbers. */
 class HelloHandshakeTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final Packet HELLO = new Packet.Hello();
@@ -48,7 +48,10 @@ class HelloHandshakeTest {
         assertTrue(server.isEstablished() && client.isEstablished());
     }
 
-    /** 期限をたどって諦めるまで進め, HELLOを送った時刻を集める. */
+    /**
+     * Advances from deadline to deadline until the handshake gives up, and collects the times when
+     * HELLO was sent.
+     */
     private static List<Long> sendTimesMillis(HelloHandshake handshake) {
         List<Long> times = new ArrayList<>();
         while (handshake.isWaiting()) {
@@ -61,7 +64,7 @@ class HelloHandshakeTest {
         return times;
     }
 
-    /** パケットごとにHELLOを返したか. */
+    /** Returns whether each packet was answered with HELLO. */
     private static List<Boolean> repliesTo(HelloHandshake handshake, Packet... packets) {
         List<Boolean> replies = new ArrayList<>();
         for (Packet packet : packets) {

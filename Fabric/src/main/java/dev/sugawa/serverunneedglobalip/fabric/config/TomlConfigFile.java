@@ -20,21 +20,27 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 1つのtomlファイルの値. 読み込み時に欠けた項目をデフォルトの値で足して書き戻す. */
+/**
+ * Values of one TOML file. On load, adds missing items with their default values and writes them
+ * back.
+ */
 final class TomlConfigFile {
-    /** 警告の出力先. */
+    /** Logger for warnings. */
     private static final Logger LOGGER = LoggerFactory.getLogger(TomlConfigFile.class);
 
-    /** Night Configはコメントの先頭に空白を足さないので,読みやすいよう1つ付ける. */
+    /** Night Config adds no space at the start of a comment, so one is added for readability. */
     private static final String COMMENT_PREFIX = " ";
 
-    /** 置き換えると権限がumaskどおりに戻り, 他のユーザーに読まれることがあるので, 書くときは上書きする. */
+    /**
+     * Overwrites the file when writing, because replacing it would reset the permissions to the
+     * umask and could let other users read it.
+     */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
-    /** tomlファイル. */
+    /** TOML file. */
     private final Path file;
 
-    /** 項目名から値への対応. */
+    /** Map from item name to value. */
     private final Map<String, Object> values;
 
     private TomlConfigFile(Path file, Map<String, Object> values) {
@@ -43,12 +49,13 @@ final class TomlConfigFile {
     }
 
     /**
-     * ファイルを読み, 欠けた項目を説明のコメント付きで足す. 権限は残す.ファイルが無ければデフォルトの値で作る.
+     * Reads the file and adds missing items with a description comment. Keeps the permissions. If
+     * the file does not exist, creates it with the default values.
      *
-     * @param file tomlファイル
-     * @param items ファイルに持つ項目
-     * @return 読んだ値
-     * @throws ConfigFileException ファイルを読めないとき.ファイルは書き換えない
+     * @param file TOML file
+     * @param items config items that the file holds
+     * @return values read
+     * @throws ConfigFileException if the file cannot be read. The file is not changed
      */
     static TomlConfigFile load(Path file, List<ConfigItem<?>> items) throws ConfigFileException {
         try (CommentedFileConfig config = open(file)) {
@@ -61,21 +68,22 @@ final class TomlConfigFile {
     }
 
     /**
-     * 項目の値を返す.
+     * Returns the value of the item.
      *
-     * @param name 項目名
-     * @return 値.無ければnull
+     * @param name item name
+     * @return value, or null if absent
      */
     Object get(String name) {
         return values.get(name);
     }
 
     /**
-     * ファイルを読み直し, 項目の値を書く. 他の項目, コメント, 順番, 権限は残す. 読み込み後の値は変えない.
+     * Reads the file again and writes the value of the item. Keeps the other items, comments, order
+     * and permissions. The loaded values do not change.
      *
-     * @param name 項目名
-     * @param value 書く値
-     * @throws SugException ファイルを読めないか, 書けないとき
+     * @param name item name
+     * @param value value to write
+     * @throws SugException if the file cannot be read or written
      */
     void save(String name, Object value) throws SugException {
         try (CommentedFileConfig config = open(file)) {
@@ -88,7 +96,7 @@ final class TomlConfigFile {
         }
     }
 
-    /** 項目名と値を取り出す. */
+    /** Extracts the item names and values. */
     private static Map<String, Object> copyValues(CommentedConfig config) {
         Map<String, Object> values = new HashMap<>();
         for (Config.Entry entry : config.entrySet()) {
@@ -97,7 +105,7 @@ final class TomlConfigFile {
         return values;
     }
 
-    /** 無いファイルを空として扱うConfigを作る. */
+    /** Creates a Config that treats a missing file as empty. */
     private static CommentedFileConfig open(Path file) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()
@@ -107,7 +115,7 @@ final class TomlConfigFile {
                 .build();
     }
 
-    /** ファイルを読む. */
+    /** Reads the file. */
     private static void read(CommentedFileConfig config, Path file) throws ConfigFileException {
         try {
             config.load();
@@ -116,7 +124,7 @@ final class TomlConfigFile {
         }
     }
 
-    /** 欠けた項目をデフォルトの値で足す. */
+    /** Adds missing items with their default values. */
     private static boolean addMissing(CommentedConfig config, List<ConfigItem<?>> items) {
         boolean added = false;
         for (ConfigItem<?> item : items) {
@@ -129,7 +137,7 @@ final class TomlConfigFile {
         return added;
     }
 
-    /** ファイルに書く.書けなければ警告を出して続ける. */
+    /** Writes the file. If it cannot be written, logs a warning and continues. */
     private static void write(CommentedFileConfig config, Path file) {
         try {
             Files.createDirectories(file.toAbsolutePath().getParent());

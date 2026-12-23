@@ -6,17 +6,19 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 
-/** 接続のIDの確認. 26.4から, server.propertiesのallowed-connection-idsで設定できる. */
+/**
+ * Connection ID check. Since 26.4, it can be set with allowed-connection-ids in server.properties.
+ */
 final class AllowedConnectionIds {
     private AllowedConnectionIds() {}
 
-    /** 通常の接続と同じ基準で確かめる. */
+    /** Checks by the same rule as a normal connection. */
     static ConnectionIdFilter of(MinecraftServer minecraft) {
         DedicatedServer server = (DedicatedServer) minecraft;
         return connectionId -> accepts(server.getProperties(), connectionId);
     }
 
-    /** 設定が空なら, 全ての相手を受け入れる. */
+    /** Accepts all peers if the setting is empty. */
     private static boolean accepts(
             DedicatedServerProperties properties, Optional<String> connectionId) {
         return properties.allowedConnectionIds.isEmpty()

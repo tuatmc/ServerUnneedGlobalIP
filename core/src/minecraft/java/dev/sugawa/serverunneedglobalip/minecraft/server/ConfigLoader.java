@@ -3,9 +3,9 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 
-/** ランタイムごとの, サーバの設定の読み込み. */
+/** Loads the server config. Implemented for each runtime. */
 @FunctionalInterface
 public interface ConfigLoader {
-    /** 設定ファイルを読む. 読めなければSugExceptionを投げる. */
+    /** Reads the config files. Throws SugException if they cannot be read. */
     ConfigProvider load() throws SugException;
 }

@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 保存したホスト鍵を見落として, 違う鍵を受け入れないことを確かめる. */
+/** Tests that a saved host key is not missed, which would let a different key be accepted. */
 class HostKeysTest {
     @TempDir Path directory;
 

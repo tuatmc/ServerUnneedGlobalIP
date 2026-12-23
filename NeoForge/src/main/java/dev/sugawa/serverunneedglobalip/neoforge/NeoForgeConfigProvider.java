@@ -21,28 +21,33 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** NeoForgeの標準のConfigで読んだ値を返すConfigProvider. 参加先のサーバがNeoForgeの側の値を変えても, 読んだときの値を使う. */
+/**
+ * ConfigProvider that returns values read with the standard NeoForge config. Uses the values from
+ * the time of reading, even if the server that the player joins changes the values on the NeoForge
+ * side.
+ */
 public final class NeoForgeConfigProvider implements ConfigProvider {
-    /** Fabric用のjarが作るファイルと同じ見た目にする. */
+    /** Makes the file look the same as the one created by the Fabric jar. */
     private static final String COMMENT_PREFIX = " ";
 
-    /** 読んだ値. */
+    /** Values read. */
     private final Map<ConfigItem<?>, Object> values = new HashMap<>();
 
     private NeoForgeConfigProvider() {}
 
-    /** ファイルを読まず, すべての項目をデフォルトの値にする. */
+    /** Uses the default value for every item without reading any file. */
     public static NeoForgeConfigProvider defaults() {
         return new NeoForgeConfigProvider();
     }
 
     /**
-     * 種類のtomlファイルをconfigディレクトリから読む. 無いファイルはNeoForgeが作り, 欠けた項目はこのModが先に補う.
+     * Reads the TOML files of the config types from the config directory. NeoForge creates missing
+     * files, and this mod fills in missing items first.
      *
-     * @param container このMod
-     * @param types 読む種類. サーバはCOMMONとSERVER, クライアントはCOMMON
-     * @return 読んだ値を返すConfigProvider
-     * @throws SugException tomlとして読めないとき. ファイルは書き換えない
+     * @param container this mod
+     * @param types config types to read: COMMON and SERVER on the server, COMMON on the client
+     * @return ConfigProvider that returns the values read
+     * @throws SugException if a file cannot be read as TOML. The file is not changed
      */
     public static NeoForgeConfigProvider load(ModContainer container, ConfigType... types)
             throws SugException {
@@ -54,11 +59,11 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 項目の値を返す.
+     * Returns the value of the item.
      *
-     * @param item 項目
-     * @param <T> ファイル上の型
-     * @return ファイルの値. 種類を読んでいなければnull
+     * @param item config item
+     * @param <T> type in the file
+     * @return value in the file, or null if the config type was not loaded
      */
     @Override
     @SuppressWarnings("unchecked")
@@ -67,12 +72,12 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 項目の値を, 項目の種類のファイルに書く. 読み込み後の値は変えない.
+     * Writes the value of the item to the file of its config type. The loaded values do not change.
      *
-     * @param item 項目
-     * @param value 書く値
-     * @param <T> ファイル上の型
-     * @throws SugException tomlとして読めないか, 書けないとき
+     * @param item config item
+     * @param value value to write
+     * @param <T> type in the file
+     * @throws SugException if the file cannot be read as TOML or cannot be written
      */
     @Override
     public <T> void save(ConfigItem<T> item, T value) throws SugException {
@@ -80,7 +85,10 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         NeoForgeConfigFile.save(file, item.name(), value);
     }
 
-    /** 1つのファイルを読む. 読めないファイルと動作中に編集されたファイルを, NeoForgeに作り直させない. 補うときは権限を残す. */
+    /**
+     * Reads one file. Prevents NeoForge from recreating a file that cannot be read or was edited at
+     * runtime. Keeps the permissions when filling in items.
+     */
     private void read(ModContainer container, ConfigType type) throws SugException {
         String name = fileName(container.getModId(), type);
         Path file = FMLPaths.CONFIGDIR.get().resolve(name);
@@ -89,14 +97,15 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         Map<ConfigItem<?>, ModConfigSpec.ConfigValue<?>> defined = new HashMap<>();
         ModConfigSpec spec = define(type, defined);
         NeoForgeConfigFile.correct(spec, file);
-        // NeoForgeのサーバ用の種類は, LANのIPなどを参加者に送るので使わない
+        // The server type of NeoForge is not used because it sends values such as the LAN IP to
+        // players
         container.registerConfig(ModConfig.Type.STARTUP, spec, name);
-        // removeWatchは, 同じディレクトリの他のModのファイルの監視まで止めることがある
+        // removeWatch may also stop watching files of other mods in the same directory
         FileWatcher.defaultInstance().setWatch(file, () -> {});
         defined.forEach((item, value) -> values.put(item, value.get()));
     }
 
-    /** ファイルがあれば, tomlとして読めることを確かめる. */
+    /** Checks that the file can be read as TOML, if it exists. */
     private static void checkReadable(Path file) throws SugException {
         if (Files.notExists(file)) {
             return;
@@ -112,7 +121,7 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         }
     }
 
-    /** 種類の項目を, デフォルトの値と説明を付けて定義する. */
+    /** Defines the items of the config type with their default values and descriptions. */
     private static ModConfigSpec define(
             ConfigType type, Map<ConfigItem<?>, ModConfigSpec.ConfigValue<?>> defined) {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -122,14 +131,17 @@ public final class NeoForgeConfigProvider implements ConfigProvider {
         return builder.build();
     }
 
-    /** 1つの項目を定義する. 型の誤りは, NeoForgeに黙って直させず, 項目名付きのエラーにするためcoreに渡す. */
+    /**
+     * Defines one item. A value of the wrong type is passed to core, so that it becomes an error
+     * with the item name instead of being silently corrected by NeoForge.
+     */
     private static ModConfigSpec.ConfigValue<?> define(
             ModConfigSpec.Builder builder, ConfigItem<?> item) {
         return builder.comment(COMMENT_PREFIX + item.description())
                 .define(item.name(), item.defaultValue(), Objects::nonNull);
     }
 
-    /** Fabric用と同じファイル名を返す. */
+    /** Returns the same file name as for Fabric. */
     private static String fileName(String modId, ConfigType type) {
         return modId + "-" + type.name().toLowerCase(Locale.ROOT) + ".toml";
     }

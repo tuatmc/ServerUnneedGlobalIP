@@ -36,7 +36,7 @@ class HttpSignalingTest {
     private static final ServerAddresses ADDRESSES =
             new ServerAddresses(SERVER, new InetSocketAddress("192.168.1.10", 25565));
 
-    /** Minecraftが返せる最大の32767文字. UTF-8で約98KB. */
+    /** The maximum of 32767 characters that Minecraft can return. About 98 KB in UTF-8. */
     private static final Optional<String> LARGEST_STATUS =
             Optional.of("{\"a\":\"" + "あ".repeat(32767 - 8) + "\"}");
 
@@ -180,7 +180,7 @@ class HttpSignalingTest {
         }
     }
 
-    /** 1スレッドで, 1件の要求がスレッドを使える時間をhandlerLimitにしたサーバ. */
+    /** Server with one thread, where one request can use the thread for up to handlerLimit. */
     private HttpServerSignaling newServer(Duration handlerLimit) {
         return new HttpServerSignaling(
                 0,
@@ -200,7 +200,7 @@ class HttpSignalingTest {
         return new HttpClientSignaling(http, baseUri(server.address()), connectionId);
     }
 
-    /** 要求を読み終えた後の待ちは, 読み込みの時間の上限より長くてよい. */
+    /** The wait after the request was read may be longer than the time limit for reading. */
     private static void respondAfter(HttpConnectRequest request, Duration delay) {
         Thread.ofPlatform()
                 .start(() -> {
@@ -213,7 +213,9 @@ class HttpSignalingTest {
                 });
     }
 
-    /** 実物と同じく, 受け取ったスレッドとは別のスレッドで返信する. */
+    /**
+     * Responds on a thread other than the one that received the request, as the real server does.
+     */
     private static void respondLater(
             HttpConnectRequest request, BlockingQueue<InetSocketAddress> clients) {
         clients.add(request.client());

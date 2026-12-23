@@ -11,16 +11,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** このModで接続する項目から測っていないpingを消す. */
+/** Removes the unmeasured ping from entries that this mod connects to. */
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 abstract class OnlineServerEntryMixin {
-    /** 表示するサーバ. */
+    /** Server to show. */
     @Shadow @Final private ServerData serverData;
 
-    /** アイコンに重ねたときの説明. nullなら表示しない. */
+    /** Tooltip of the icon. Not shown if null. */
     @Shadow private Component statusIconTooltip;
 
-    /** 問い合わせに成功したときのpingを消す. 他の状態のアイコンは残す. */
+    /**
+     * Removes the ping shown when the status ping succeeded. The icons of other states are kept.
+     */
     @Inject(method = "refreshStatus", at = @At("TAIL"))
     private void showSugStatus(CallbackInfo info) {
         if (!HttpModeServers.contains(serverData.ip)) {

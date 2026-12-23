@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/** 待ち受けているアドレスを取り出せるようにする. */
+/** Makes the listening address available. */
 @Mixin(ServerConnectionListener.class)
 abstract class ServerConnectionListenerMixin implements TcpListener {
-    /** 待ち受けているチャネル. */
+    /** Listening channels. */
     @Shadow @Final private List<ChannelFuture> channels;
 
-    /** 最初のTCPのチャネルのアドレスを返す. */
+    /** Returns the address of the first TCP channel. */
     @Override
     public InetSocketAddress sugTcpAddress() {
         return channels.stream()

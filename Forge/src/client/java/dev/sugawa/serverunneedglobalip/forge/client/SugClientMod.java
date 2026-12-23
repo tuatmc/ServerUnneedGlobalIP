@@ -10,19 +10,19 @@ import dev.sugawa.serverunneedglobalip.minecraft.client.SugClientHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** クライアントの処理. */
+/** Client part of the mod. */
 public final class SugClientMod {
-    /** ModIDを名前に持つロガー. */
+    /** Logger named after the mod ID. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SugMod.MOD_ID);
 
     private SugClientMod() {}
 
-    /** 設定を読み, このModを入れたサーバに接続できるようにする. */
+    /** Reads the config and makes it possible to connect to servers that have this mod. */
     public static void initialize() {
         SugClientHolder.initialize(new SugClient(loadConfig()));
     }
 
-    /** 設定ファイルを読む. 読めなければファイルを残し, デフォルトの値を使う. */
+    /** Reads the config file. If it cannot be read, keeps the file and uses the default values. */
     private static ConfigProvider loadConfig() {
         try {
             return ForgeConfigProvider.load(ConfigType.COMMON);

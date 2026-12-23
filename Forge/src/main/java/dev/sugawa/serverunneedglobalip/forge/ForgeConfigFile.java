@@ -15,34 +15,38 @@ import net.minecraftforge.common.ForgeConfigSpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 設定ファイルの読み込みと補完. 読めないファイルは書き換えない. */
+/** Reads and completes config files. Files that cannot be read are not changed. */
 final class ForgeConfigFile {
-    /** 警告の出力先. */
+    /** Logger for warnings. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ForgeConfigFile.class);
 
-    /** 置き換えると権限がumaskどおりに戻り, 他のユーザーに読まれることがあるので, 書くときは上書きする. */
+    /**
+     * Overwrites the file when writing, because replacing it would reset the permissions to the
+     * umask and could let other users read it.
+     */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
     private ForgeConfigFile() {}
 
     /**
-     * ファイルを読む. 無ければ空として扱う.
+     * Reads the file. A missing file is treated as empty.
      *
-     * @param file tomlファイル
-     * @return 読んだ内容. 呼び出し側が閉じる
-     * @throws SugException tomlとして読めないとき
+     * @param file TOML file
+     * @return content read. The caller closes it
+     * @throws SugException if the file cannot be read as TOML
      */
     static CommentedFileConfig read(Path file) throws SugException {
         return load(open(file));
     }
 
     /**
-     * ファイルを読み直し, 項目の値を書く. 他の項目, コメント, 順番, 権限は残す.
+     * Reads the file again and writes the value of the item. Keeps the other items, comments, order
+     * and permissions.
      *
-     * @param file tomlファイル
-     * @param name 項目名
-     * @param value 書く値
-     * @throws SugException tomlとして読めないか, 書けないとき
+     * @param file TOML file
+     * @param name item name
+     * @param value value to write
+     * @throws SugException if the file cannot be read as TOML or cannot be written
      */
     static void save(Path file, String name, Object value) throws SugException {
         try (CommentedFileConfig config = load(open(file))) {
@@ -55,10 +59,12 @@ final class ForgeConfigFile {
     }
 
     /**
-     * 欠けた項目などをForgeConfigSpecで直し, 直したら権限を残してファイルに書く. 元のファイルは.bakに残す. 書けなければ警告を出して続ける.
+     * Corrects missing items and other problems with ForgeConfigSpec. If anything was corrected,
+     * writes the file with its permissions kept. The original file is kept as .bak. If the file
+     * cannot be written, logs a warning and continues.
      *
-     * @param spec 項目の定義
-     * @param config 読んだ内容
+     * @param spec definition of the items
+     * @param config content read
      */
     static void correct(ForgeConfigSpec spec, CommentedFileConfig config) {
         if (Files.exists(config.getNioPath()) && !spec.isCorrect(config)) {
@@ -74,7 +80,7 @@ final class ForgeConfigFile {
         }
     }
 
-    /** ファイルを読む. 読めなければ閉じる. */
+    /** Reads the file. Closes it if it cannot be read. */
     private static CommentedFileConfig load(CommentedFileConfig config) throws SugException {
         try {
             config.load();
@@ -89,7 +95,7 @@ final class ForgeConfigFile {
         }
     }
 
-    /** Forgeの標準と同じ形式で, 監視と自動保存をしないConfigを作る. */
+    /** Creates a Config in the same format as the Forge default, without watching or autosave. */
     private static CommentedFileConfig open(Path file) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()

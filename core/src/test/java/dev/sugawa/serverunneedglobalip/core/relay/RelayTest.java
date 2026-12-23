@@ -19,17 +19,20 @@ import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 
-/** ループバックの実際のUDPとTCPで, 両端の中継をつないで確かめる. */
+/** Tests the relays of both ends, connected over real UDP and TCP on the loopback address. */
 class RelayTest {
     private static final SessionConfig CONFIG = config(Duration.ofSeconds(2));
 
-    /** 複数のDATAに分かれる大きさ. */
+    /** Large enough to be split into several DATA packets. */
     private static final byte[] MESSAGE = randomBytes(50_000);
 
-    /** 読まない相手へのTCPの書き込みが止まる大きさ. UDPの受信バッファを溢れさせないように分けて送る. */
+    /**
+     * Large enough to block TCP writes to a peer that does not read. Sent in parts so that the UDP
+     * receive buffer does not overflow.
+     */
     private static final int MORE_THAN_TCP_BUFFERS = 4_000_000;
 
-    /** OSが他のテストに割り当てないポート. */
+    /** Port that the OS does not assign to other tests. */
     private static final int UNUSED_PORT = 1;
 
     @AutoClose private final ServerSocket minecraft = new ServerSocket();
@@ -158,7 +161,7 @@ class RelayTest {
         return bytes;
     }
 
-    /** 両側を接続し, プレイヤーからMinecraftまでつなぐ. */
+    /** Connects both sides and links the player to Minecraft. */
     private Relayed relay(SugPeer server, SugPeer client) throws Exception {
         SugPeer.Link link = SugPeer.link(server, client);
         ServerRelay.start(link.server(), minecraft.getLocalPort(), addresses);
@@ -170,7 +173,7 @@ class RelayTest {
         return withTimeout(new Socket(destination.getAddress(), destination.getPort()));
     }
 
-    /** ソケットの読み取りはinterruptできないので, 失敗したときに止まらないようにする. */
+    /** Keeps a failed test from hanging, because socket reads cannot be interrupted. */
     private static Socket withTimeout(Socket socket) throws IOException {
         socket.setSoTimeout(4000);
         return socket;
@@ -181,7 +184,7 @@ class RelayTest {
         assertArrayEquals(MESSAGE, to.getInputStream().readNBytes(MESSAGE.length));
     }
 
-    /** すべて破棄されると0になる. */
+    /** Reaches zero when all sessions are discarded. */
     private static CountDownLatch closedLatch(Session... sessions) {
         CountDownLatch latch = new CountDownLatch(sessions.length);
         for (Session session : sessions) {
@@ -190,7 +193,7 @@ class RelayTest {
         return latch;
     }
 
-    /** プレイヤーからMinecraftサーバまでつながった状態. */
+    /** State connected from the player to the Minecraft server. */
     private record Relayed(SugPeer.Link link, Socket player, Socket onServer)
             implements AutoCloseable {
         @Override

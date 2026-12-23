@@ -33,7 +33,10 @@ fun Project.addForge() {
     dependencies { "implementation"(forge) }
 }
 
-/** ForgeGradleのJar-in-Jarは別名のjarを作り, 同封していない元のjarも残すので, 自分で入れる. */
+/**
+ * Embeds JSch by hand, because the Jar-in-Jar of ForgeGradle creates a jar with a different name and also leaves the
+ * original jar without the embedded library.
+ */
 fun Project.includeJsch() {
     val embedJsch =
         configurations.create("embedJsch") {
@@ -54,7 +57,10 @@ fun Project.includeJsch() {
     }
 }
 
-/** ForgeGradleは起動用のツールにJava 8を探すので, Minecraftと同じJavaを渡す. 渡さないとJava 8が無い環境で起動のタスクを作れない. */
+/**
+ * Passes the same Java as Minecraft, because ForgeGradle looks for Java 8 for its launch tool. Without this, the launch
+ * tasks cannot be created where Java 8 is missing.
+ */
 fun Project.launchOnProjectJava() {
     val launcher = the<JavaToolchainService>().launcherFor(the<JavaPluginExtension>().toolchain)
     the<ToolsExtension>().configure("slimelauncher") { javaLauncher = launcher }
@@ -66,11 +72,14 @@ fun Project.registerRuns() {
         register("client")
         register("server") { args("--nogui") }
     }
-    // サーバのコンソールでコマンドを入力できるようにする
+    // Allows commands to be entered in the server console
     tasks.withType<JavaExec>().configureEach { standardInput = System.`in` }
 }
 
-/** 配布用のjarでは, Mixinがマニフェストから設定を見つける. 開発時は上の起動引数で渡す. */
+/**
+ * In the distributed jar, Mixin finds the configs through the manifest. In development, the launch arguments above pass
+ * them.
+ */
 fun Project.enableMixins() {
     tasks.named<Jar>("jar") { manifest.attributes("MixinConfigs" to mixinConfigs.joinToString(",")) }
 }
@@ -91,7 +100,10 @@ fun Project.fillModsToml() {
     }
 }
 
-/** ForgeのMixinは, バージョンの指定が無いとエラーを出す. 共有のファイルは他のランタイムのjarに入るので変えない. */
+/**
+ * Mixin on Forge reports an error if no version is specified. The shared files stay unchanged because they also go into
+ * the jars of the other runtimes.
+ */
 fun ProcessResources.addMixinMinVersion() {
     val anchor = "\"required\": true,"
     filesMatching("*.mixins.json") { filter { it.replace(anchor, "$anchor \"minVersion\": \"0.8\",") } }
@@ -103,7 +115,7 @@ fun ProcessResources.addMixinMinVersion() {
     }
 }
 
-/** NeoForge用と同じ範囲を返す. 1.21.xは最後の数字が違うだけでも互換性がない. */
+/** Returns the same range as for NeoForge. 1.21.x versions are incompatible even if only the last number differs. */
 fun compatibleVersions(minecraft: String): String {
     if (minecraft.startsWith("1.")) return "[$minecraft]"
     val (year, drop) = minecraft.split(".").map(String::toInt)

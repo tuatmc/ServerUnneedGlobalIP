@@ -2,7 +2,7 @@ import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import org.gradle.util.GradleVersion
 
 subprojects {
-    // 難読化されている1.21.1だけがfabric-loom-remapを使う
+    // Only 1.21.1, which is obfuscated, uses fabric-loom-remap
     listOf("net.fabricmc.fabric-loom", "net.fabricmc.fabric-loom-remap").forEach {
         pluginManager.withPlugin(it) {
             the<LoomGradleExtensionAPI>().splitEnvironmentSourceSets()
@@ -46,7 +46,7 @@ fun Project.fillModJson() {
             mapOf(
                 "version" to project.version,
                 "loader" to minimumLoader,
-                // 1.21.xは最後の数字が違うだけでも互換性がない
+                // 1.21.x versions are incompatible even if only the last number differs
                 "minecraft" to if (minecraft.startsWith("1.")) minecraft else "~$minecraft",
                 "java" to toolchain.languageVersion.get(),
             )
@@ -57,7 +57,7 @@ fun Project.fillModJson() {
 
 fun Project.isNewestVersion() = name == parent!!.childProjects.keys.maxBy(GradleVersion::version)
 
-/** 共有するコードのテストは, 重複して実行しないように1つのバージョンだけで行う. */
+/** Tests the shared code in only one version, so that the same tests do not run repeatedly. */
 fun Project.testSharedCode() {
     the<SourceSetContainer>()["test"].java.srcDir(rootProject.file("Fabric/src/test/java"))
     dependencies {

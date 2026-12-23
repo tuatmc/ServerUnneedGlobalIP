@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** srv.usの出力から, 使えるホスト名だけを読むことを確かめる. */
+/** Tests that only usable host names are read from the srv.us output. */
 class ShellOutputTest {
     private final ShellOutput output = new ShellOutput();
 
