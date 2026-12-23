@@ -18,7 +18,7 @@ runs:
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
-    # Forgeのバージョンが上がったときは, 前のバージョンの逆コンパイルの結果を使い回す. majorが違うものは別のMinecraft用
+    # When the Forge version goes up, reuse the decompiled output of the previous one. Another major is for another Minecraft
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -35,7 +35,7 @@ runs:
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
-    # pull requestのキャッシュは他から読めないので, 回数の多いRenovateの分は保存しない
+    # Others cannot read a pull request's cache, so do not save it for the frequent Renovate ones
     - if: steps.cache.outputs.cache-hit != 'true' && !startsWith(github.head_ref, 'renovate/')
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

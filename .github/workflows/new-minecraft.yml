@@ -60,7 +60,7 @@ jobs:
           RUNTIME: ${{ needs.detect.outputs.runtime }}
           VERSION: ${{ needs.detect.outputs.version }}
 
-  # GITHUB_TOKENで出したPRのCIは承認を待つので, 同じ確認をここで行う
+  # CI of a PR opened with GITHUB_TOKEN waits for approval, so run the same checks here
   check:
     needs: propose
     uses: ./.github/workflows/ci.yml
@@ -84,7 +84,7 @@ jobs:
       BRANCH: minecraft/${{ needs.detect.outputs.runtime }}/${{ needs.detect.outputs.version }}
       PULL_REQUEST: ${{ needs.propose.outputs.pull-request }}
     steps:
-      # PRをマージすると, 宛先が変わっていればそこに入る. 宛先を指定できるAPIで, 確かめたコミットをmainに入れる
+      # Merging the PR would go to another base if it was changed. Put the checked commit into main with an API that takes the base
       - name: Merge the checked commit into main
         run: |
           current=$(gh pr view "$PULL_REQUEST" --json baseRefName,headRefOid,state --jq '"\(.baseRefName) \(.headRefOid) \(.state)"')
@@ -96,10 +96,10 @@ jobs:
             -f commit_message="Merge pull request #${PULL_REQUEST##*/} from $BRANCH"
         env:
           COMMIT: ${{ needs.propose.outputs.commit }}
-      # GITHUB_TOKENでのpushではReleaseが動かない
+      # A push with GITHUB_TOKEN does not trigger Release
       - name: Run the release
         run: gh workflow run release.yml --ref main
-      # GitHubがPRをマージ済みにする前に消すと, 閉じただけの扱いになる
+      # Deleting before GitHub marks the PR as merged would leave it just closed
       - name: Delete the branch
         continue-on-error: true
         timeout-minutes: 1
@@ -107,7 +107,7 @@ jobs:
           until [ "$(gh pr view "$PULL_REQUEST" --json state --jq .state)" = MERGED ]; do sleep 3; done
           gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH"
 
-  # 1回の実行では1つだけを扱うので, 残りを続けて調べる
+  # One run handles only one, so check for the rest next
   next:
     needs: [propose, merge]
     if: ${{ !cancelled() && needs.propose.result == 'success' }}
@@ -116,7 +116,7 @@ jobs:
     permissions:
       actions: write
     steps:
-      # --refが無いと既定のブランチを調べるために, contents: readが要る
+      # Without --ref, contents: read is needed to look up the default branch
       - run: gh workflow run new-minecraft.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""ローダーを1つ, 新しいMinecraftに対応させる. モジュールが無い系列なら足し, あればビルドに使うバージョンを上げる.
+"""Make one loader support a new Minecraft.
 
-使い方: ./scripts/minecraft/update.py Fabric 26.5
-1行目に変えたモジュールのディレクトリを, 2行目に説明を出す.
+Adds a module for a series that has none, otherwise raises the version the module is built with.
+
+Usage: ./scripts/minecraft/update.py Fabric 26.5
+Prints the changed module directory on line 1 and a description on line 2.
 """
 
 import sys
@@ -27,37 +29,37 @@ from scaffold import add_module
 
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in RUNTIMES:
-        sys.exit(f"使い方: update.py <{'|'.join(RUNTIMES)}> <Minecraftのバージョン>")
+        sys.exit(f"Usage: update.py <{'|'.join(RUNTIMES)}> <Minecraft version>")
     runtime, minecraft = sys.argv[1:]
     loader = find_loader(runtime, minecraft)
     if minecraft not in releases() or loader is None:
-        sys.exit(f"{runtime}は, Minecraftの正式リリースの{minecraft}に対応していない")
+        sys.exit(f"{runtime} does not support Minecraft release {minecraft}")
 
     module = module_name(runtime, minecraft)
     if series_module(minecraft, runtime):
         upgrade_module(runtime, module, minecraft, loader)
-        summary = f"{runtime}の{module}のモジュールを, Minecraft {minecraft}でビルドする."
+        summary = f"Build the {runtime} {module} module with Minecraft {minecraft}."
     else:
         check_addable(runtime, module, minecraft)
-        summary = f"{runtime}の{newest_module(runtime)}のモジュールをコピーして, {module}のモジュールを足す."
+        summary = f"Add the {runtime} {module} module, copied from the {newest_module(runtime)} module."
         add_module(runtime, module, minecraft, loader)
     print(f"{runtime}/{module}\n{summary} {loader.description}")
 
 
 def check_addable(runtime, module, minecraft):
     if parse(series_of(minecraft)) < parse(series_of(newest_module(runtime))):
-        sys.exit(f"{runtime}の{newest_module(runtime)}より古い系列は足せない: {minecraft}")
+        sys.exit(f"Cannot add a series older than {runtime} {newest_module(runtime)}: {minecraft}")
     if parse(minecraft) < parse(module):
-        sys.exit(f"他のローダーのモジュールが{module}以上だけに対応している: {minecraft}")
+        sys.exit(f"The module of another loader supports only {module} and later: {minecraft}")
 
 
 def upgrade_module(runtime, module, minecraft, loader):
-    """モジュールの名前と最低のバージョンは変えない."""
+    """Keep the module name and the minimum version."""
     if not is_patchable(module):
-        sys.exit(f"{module}のモジュールは, 修正リリースに対応しない")
+        sys.exit(f"The {module} module does not support patch releases")
     current = build_minecraft(runtime, module)
     if parse(minecraft) <= parse(current):
-        sys.exit(f"{runtime}の{module}のモジュールは, 既に{current}でビルドしている")
+        sys.exit(f"The {runtime} {module} module is already built with {current}")
     for name, version in loader.catalog.items():
         key = f"{name}-{catalog_key(module)}"
         substitute(CATALOG, rf'^{key} = ".+"$', f'{key} = "{version}"')
@@ -66,7 +68,7 @@ def upgrade_module(runtime, module, minecraft, loader):
 
 
 def raise_pack_format(module, minecraft):
-    """前の修正リリースでも読めるように, 最大の番号だけを変える."""
+    """Change only the max number so that earlier patch releases can still read it."""
     _, data = pack_formats(minecraft)
     substitute(f"Forge/{module}/src/main/resources/pack.mcmeta", r'"max_format": \d+', f'"max_format": {data}')
 

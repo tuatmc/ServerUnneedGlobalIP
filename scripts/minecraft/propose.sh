@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# minecraft/<ランタイム>/<バージョン> のブランチからmainへ下書きのPRを出し, CIに渡すものを `名前=値` の行で出す.
-# 使い方: propose.sh Fabric 26.5
+# Open a draft PR to main from a minecraft/<runtime>/<version> branch and print what CI needs as `name=value` lines.
+# Usage: propose.sh Fabric 26.5
 set -euo pipefail
 
 runtime=$1
 version=$2
 branch=minecraft/$runtime/$version
-title="${runtime}の${version}に対応する"
+title="Support Minecraft $version on $runtime"
 repository=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
 
 cd "$(dirname "$0")/../.."
@@ -18,12 +18,12 @@ updated=$(./scripts/minecraft/update.py "$runtime" "$version")
     git push origin "$branch"
 } >&2
 
-# ブランチだけが残ると, 次の実行でpushできない
+# A leftover branch would make the next run fail to push
 url=$(gh pr create --draft --base main --head "$branch" --title "$title" --body "${updated#*$'\n'}
 
-[CI]($repository/actions/runs/$GITHUB_RUN_ID)が成功すると, 自動で\`main\`にマージする.
+This is merged into \`main\` automatically when [CI]($repository/actions/runs/$GITHUB_RUN_ID) succeeds.
 
-CIが終わってもこのPRが開いていれば, 失敗している. [手順]($repository/blob/main/docs/ja/development.md#新しいminecraftのバージョンの追加)のとおりに, このブランチで直す.") ||
+If this pull request is still open after CI has finished, CI failed. Fix it on this branch by following [the instructions]($repository/blob/main/docs/en/development.md#adding-a-new-minecraft-version).") ||
     { git push origin --delete "$branch" >&2; exit 1; }
 
 echo "module=${updated%%$'\n'*}"

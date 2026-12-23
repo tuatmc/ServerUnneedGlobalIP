@@ -1,26 +1,26 @@
-"""配布元からのダウンロード. 失敗したら例外で終わる."""
+"""Downloads from the sources. Failures raise an exception."""
 
 import functools
 import json
 import urllib.request
 import xml.etree.ElementTree as ElementTree
 
-# Forgeの配布元は, Pythonの既定の名前を拒否する
+# The Forge source rejects Python's default user agent
 HEADERS = {"User-Agent": "minecraft-version-check"}
 
 
 @functools.cache
 def download(url):
-    """中身をbytesで返す. 同じURLは1回だけ読む."""
+    """Return the content as bytes. Each URL is read only once."""
     with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=60) as response:
         return response.read()
 
 
 def download_json(url):
-    """JSONを読む."""
+    """Read JSON."""
     return json.loads(download(url))
 
 
 def maven_versions(url):
-    """maven-metadata.xmlのバージョンの一覧を読む."""
+    """Read the version list of maven-metadata.xml."""
     return [node.text for node in ElementTree.fromstring(download(url)).iter("version")]
