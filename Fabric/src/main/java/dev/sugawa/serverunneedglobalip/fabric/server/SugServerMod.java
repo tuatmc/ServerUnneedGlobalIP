@@ -7,9 +7,12 @@ import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** 専用サーバだけで読み込まれるModの入口. */
+/** Mod entry point loaded only on the dedicated server. */
 public final class SugServerMod implements DedicatedServerModInitializer {
-    /** Minecraftの開始と終了に合わせて動くようにする. 終了はプレイヤーを切断した後に通知される. */
+    /**
+     * Makes the mod run along with the start and stop of Minecraft. The stop event comes after the
+     * players are disconnected.
+     */
     @Override
     public void onInitializeServer() {
         SugServerLifecycle lifecycle =

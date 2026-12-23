@@ -6,9 +6,13 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.status.ClientStatusPacketListener;
 import net.minecraft.network.protocol.status.ClientboundStatusResponsePacket;
 
-/** つながずに, 用意した応答だけを返す接続. 送ったパケットは捨てられる. 問い合わせを始めるメソッドの引数がMinecraftのバージョンで違う. */
+/**
+ * Connection that only returns the prepared response, without connecting. Sent packets are
+ * discarded. The parameters of the method that starts the status ping differ between Minecraft
+ * versions.
+ */
 final class ReplayConnection extends Connection {
-    /** 返す応答. */
+    /** Response to return. */
     private final ClientboundStatusResponsePacket response;
 
     ReplayConnection(ClientboundStatusResponsePacket response) {
@@ -16,7 +20,7 @@ final class ReplayConnection extends Connection {
         this.response = response;
     }
 
-    /** 問い合わせを始める代わりに, すぐに応答を渡す. */
+    /** Passes the response at once instead of starting the status ping. */
     @Override
     public void initiateServerboundStatusConnection(
             ServerConnectionDetails server, ClientStatusPacketListener listener) {

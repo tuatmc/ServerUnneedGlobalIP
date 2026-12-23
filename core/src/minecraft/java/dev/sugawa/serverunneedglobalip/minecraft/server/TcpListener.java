@@ -2,8 +2,11 @@ package dev.sugawa.serverunneedglobalip.minecraft.server;
 
 import java.net.InetSocketAddress;
 
-/** MinecraftのTCPの待ち受け. mixinがServerConnectionListenerに実装する. */
+/** TCP listener of Minecraft. A mixin implements this on ServerConnectionListener. */
 public interface TcpListener {
-    /** 実際に待ち受けているアドレス. server-portが0でも, OSが割り当てたポートを返す. */
+    /**
+     * Returns the address that is actually listened on. Even if server-port is 0, it has the port
+     * assigned by the OS.
+     */
     InetSocketAddress sugTcpAddress();
 }

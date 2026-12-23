@@ -12,7 +12,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 誰でも起こせる大量の接続と送信を, 止まらずに断ることを確かめる. */
+/**
+ * Tests that floods of connections and data, which anyone can cause, are refused without blocking.
+ */
 class HttpSocketsTest {
     private final HttpSockets sockets = new HttpSockets();
 

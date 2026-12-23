@@ -2,9 +2,12 @@ package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import java.net.UnknownHostException;
 
-/** バニラのサーバ一覧の問い合わせ. TCPの接続ができるまでブロックし, できなければ例外を投げる. */
+/**
+ * Vanilla status ping of the server list. Blocks until the TCP connection is made, and throws an
+ * exception if it cannot be made.
+ */
 @FunctionalInterface
 public interface NormalPing {
-    /** 問い合わせを始める. */
+    /** Starts the status ping. */
     void ping() throws UnknownHostException;
 }

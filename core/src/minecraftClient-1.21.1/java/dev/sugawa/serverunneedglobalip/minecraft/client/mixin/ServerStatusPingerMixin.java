@@ -9,10 +9,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** このModが扱うサーバなら, Minecraftのpingの代わりにサーバの情報を取得する. 引数がMinecraftのバージョンで違う. */
+/**
+ * Fetches the server info instead of the Minecraft ping for servers that this mod handles. The
+ * parameters differ between Minecraft versions.
+ */
 @Mixin(ServerStatusPinger.class)
 abstract class ServerStatusPingerMixin {
-    /** 描画スレッドではなく, 一覧の問い合わせ用のスレッドで呼ばれる. 通常の問い合わせは, 同じメソッドを呼び直して行う. */
+    /**
+     * Called on the thread for server list status pings, not on the render thread. The normal
+     * status ping is done by calling the same method again.
+     */
     @Inject(method = "pingServer", at = @At("HEAD"), cancellable = true)
     private void pingSugServer(
             ServerData data,

@@ -5,13 +5,19 @@ import dev.sugawa.serverunneedglobalip.forge.server.SugServerMod;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
-/** Modの入口. Forgeは入口を1つしか持てないので, ここで専用サーバとクライアントに分ける. */
+/**
+ * Mod entry point. Forge allows only one entry point, so this splits into the dedicated server and
+ * the client.
+ */
 @Mod(SugMod.MOD_ID)
 public final class SugMod {
     /** ModID. */
     public static final String MOD_ID = "serverunneedglobalip";
 
-    /** 専用サーバならサーバの, クライアントならクライアントの処理を用意する. もう一方のクラスは読み込まない. */
+    /**
+     * Prepares the server part on a dedicated server and the client part on a client. The classes
+     * of the other side are not loaded.
+     */
     public SugMod() {
         if (FMLEnvironment.dist.isDedicatedServer()) {
             SugServerMod.register();

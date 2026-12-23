@@ -5,16 +5,16 @@ import dev.sugawa.serverunneedglobalip.fabric.config.ConfigFileException;
 import dev.sugawa.serverunneedglobalip.fabric.config.TomlConfigProvider;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** Fabricのconfigディレクトリからtomlを読む. */
+/** Reads TOML files from the Fabric config directory. */
 public final class FabricConfigLoader {
     private FabricConfigLoader() {}
 
     /**
-     * 種類のtomlファイルを読む.
+     * Reads the TOML files of the config types.
      *
-     * @param types 読む種類.サーバはCOMMONとSERVER,クライアントはCOMMON
-     * @return 読んだ値を返すConfigProvider
-     * @throws ConfigFileException ファイルを読めないとき
+     * @param types config types to read: COMMON and SERVER on the server, COMMON on the client
+     * @return ConfigProvider that returns the values read
+     * @throws ConfigFileException if a file cannot be read
      */
     public static TomlConfigProvider load(ConfigType... types) throws ConfigFileException {
         return TomlConfigProvider.load(

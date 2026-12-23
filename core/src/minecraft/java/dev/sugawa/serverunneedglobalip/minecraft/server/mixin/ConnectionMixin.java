@@ -10,13 +10,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 接続元をプレイヤーの実際のIPにする. */
+/** Changes the source address to the actual IP of the player. */
 @Mixin(Connection.class)
 abstract class ConnectionMixin {
-    /** 接続元. IP BANやログなど, IPを見る処理はこの値を読む. */
+    /** Source address. Code that looks at the IP, such as IP bans and logs, reads this value. */
     @Shadow private SocketAddress address;
 
-    /** 接続の開始時に1回だけ置き換える. */
+    /** Replaces the address only once, when the connection starts. */
     @Inject(method = "channelActive", at = @At("TAIL"))
     private void useActualAddress(ChannelHandlerContext context, CallbackInfo info) {
         address = ActualAddresses.resolve(address);

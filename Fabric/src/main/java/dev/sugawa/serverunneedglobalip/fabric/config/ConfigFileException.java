@@ -3,16 +3,16 @@ package dev.sugawa.serverunneedglobalip.fabric.config;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import java.nio.file.Path;
 
-/** Configのファイルを読めないときの例外. */
+/** Thrown when a config file cannot be read. */
 public class ConfigFileException extends SugException {
     private static final long serialVersionUID = 1L;
 
     /**
-     * ファイルと理由を含むメッセージで作る.
+     * Creates the exception with a message that contains the file and the reason.
      *
-     * @param file 読めないファイル
-     * @param reason 理由
-     * @param cause 原因
+     * @param file file that cannot be read
+     * @param reason reason
+     * @param cause cause
      */
     public ConfigFileException(Path file, String reason, Throwable cause) {
         super(

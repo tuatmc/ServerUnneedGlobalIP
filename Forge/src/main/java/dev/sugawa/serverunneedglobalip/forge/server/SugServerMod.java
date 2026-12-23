@@ -5,11 +5,11 @@ import dev.sugawa.serverunneedglobalip.forge.ForgeConfigProvider;
 import dev.sugawa.serverunneedglobalip.minecraft.server.SugServerLifecycle;
 import net.minecraftforge.fml.loading.FMLPaths;
 
-/** 専用サーバの処理. */
+/** Dedicated server part of the mod. */
 public final class SugServerMod {
     private SugServerMod() {}
 
-    /** Minecraftの開始と終了に合わせて動くようにする. */
+    /** Makes the mod run along with the start and stop of Minecraft. */
     public static void register() {
         ServerLifecycleEvents.listen(
                 new SugServerLifecycle(

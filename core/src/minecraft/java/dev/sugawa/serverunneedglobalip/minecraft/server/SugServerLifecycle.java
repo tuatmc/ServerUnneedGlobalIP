@@ -9,18 +9,21 @@ import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import net.minecraft.server.MinecraftServer;
 
-/** 専用サーバの開始と終了に合わせて{@link SugServer}を動かす. メソッドはMinecraftのサーバのスレッドから呼ぶ. */
+/**
+ * Runs {@link SugServer} along with the start and stop of the dedicated server. Call the methods
+ * from the Minecraft server thread.
+ */
 public final class SugServerLifecycle {
-    /** 中継で接続する先のアドレス. */
+    /** Address that the relay connects to. */
     private static final String RELAY_DESTINATION = "127.0.0.1";
 
-    /** 設定の読み込み. */
+    /** Loader of the config. */
     private final ConfigLoader configLoader;
 
-    /** Minecraftのゲームディレクトリ. */
+    /** Game directory of Minecraft. */
     private final Path gameDirectory;
 
-    /** 動かしているサーバ. 用意できなければnull. */
+    /** Running server. Null if it could not be prepared. */
     private SugServer sugServer;
 
     public SugServerLifecycle(ConfigLoader configLoader, Path gameDirectory) {
@@ -28,7 +31,10 @@ public final class SugServerLifecycle {
         this.gameDirectory = gameDirectory;
     }
 
-    /** Minecraftが待ち受けを始めた後に呼ぶ. 時間のかかる処理は別のスレッドで行い, 失敗はログに出す. */
+    /**
+     * Call after Minecraft starts listening. Slow work runs on another thread, and failures are
+     * logged.
+     */
     public void start(MinecraftServer minecraft) {
         ConsoleReporter console = new ConsoleReporter(minecraft);
         try {
@@ -45,27 +51,32 @@ public final class SugServerLifecycle {
         }
     }
 
-    /** Minecraftの停止が始まったときに呼ぶ. 新しい参加だけを断る. 始まっていなければ何もしない. */
+    /**
+     * Call when Minecraft begins to stop. Refuses only new players. Does nothing if not started.
+     */
     public void stopAccepting() {
         if (sugServer != null) {
             sugServer.stopAccepting();
         }
     }
 
-    /** Minecraftがプレイヤーを切断した後に呼ぶ. 切断の理由などを送り終えるまで待つ. 始まっていなければ何もしない. */
+    /**
+     * Call after Minecraft disconnects the players. Waits until remaining data such as the
+     * disconnect reason is sent. Does nothing if not started.
+     */
     public void stop() {
         if (sugServer != null) {
             sugServer.close();
         }
     }
 
-    /** 中継の接続を受け付けるアドレスで待ち受けているか. */
+    /** Returns whether the server listens on an address that accepts relay connections. */
     private static boolean acceptsRelay(InetAddress listening) {
         return listening.isAnyLocalAddress()
                 || listening.getHostAddress().equals(RELAY_DESTINATION);
     }
 
-    /** 設定を読んで用意する. */
+    /** Reads the config and prepares the server. */
     private SugServer create(MinecraftServer minecraft, int port, ConsoleReporter console)
             throws SugException {
         ConfigProvider config = configLoader.load();
@@ -78,12 +89,12 @@ public final class SugServerLifecycle {
                 console);
     }
 
-    /** NATチェックと鍵の作成を待たずに戻る. */
+    /** Returns without waiting for the NAT check and the key creation. */
     private static void startInBackground(SugServer server, ConsoleReporter console) {
         Thread.ofPlatform().name("sug-start").daemon().start(() -> open(server, console));
     }
 
-    /** 始めて, 失敗すれば知らせる. */
+    /** Starts the server and reports a failure. */
     private static void open(SugServer server, ConsoleReporter console) {
         try {
             server.start();

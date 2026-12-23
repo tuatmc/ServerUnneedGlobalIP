@@ -2,19 +2,22 @@ package dev.sugawa.serverunneedglobalip.minecraft.client;
 
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 
-/** Minecraftの画面が使う, 1つだけの{@link SugClient}. */
+/** The single {@link SugClient} used by the Minecraft screens. */
 public final class SugClientHolder {
-    /** 起動時に渡されたクライアント. */
+    /** Client passed at startup. */
     private static volatile SugClient client;
 
     private SugClientHolder() {}
 
-    /** Modの入口で1回だけ呼ぶ. Minecraftの終了まで使うので閉じない. */
+    /**
+     * Call only once, from the mod entry point. The client is not closed because it is used until
+     * Minecraft exits.
+     */
     public static void initialize(SugClient sugClient) {
         client = sugClient;
     }
 
-    /** 渡されたクライアントを返す. */
+    /** Returns the client that was passed. */
     static SugClient get() {
         return client;
     }

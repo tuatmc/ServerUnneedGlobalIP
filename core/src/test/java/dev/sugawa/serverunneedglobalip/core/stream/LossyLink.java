@@ -6,7 +6,9 @@ import java.nio.ByteBuffer;
 import java.util.PriorityQueue;
 import java.util.Random;
 
-/** ロス, 順序の入れ替え, 重複を起こし, 大きいpayloadを捨てる経路でつないだ両端. */
+/**
+ * Two ends joined by a path that loses, reorders and duplicates packets, and drops large payloads.
+ */
 final class LossyLink {
     private static final long MILLIS = 1_000_000;
 
@@ -33,7 +35,7 @@ final class LossyLink {
         now = startNanos;
     }
 
-    /** 次の出来事まで時刻を進めて処理する. 何も起きなければfalse. */
+    /** Advances the time to the next event and processes it. Returns false if nothing happens. */
     boolean step(long untilNanos) {
         long next = untilNanos;
         next = earlier(next, a.stream.nextDeadlineNanos().orElse(next));

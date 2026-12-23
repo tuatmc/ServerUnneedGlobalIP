@@ -15,23 +15,27 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** NeoForgeの管理を通さずに, 設定ファイルに値を書く. */
+/** Writes values to the config file without going through the config management of NeoForge. */
 final class NeoForgeConfigFile {
-    /** 警告の出力先. */
+    /** Logger for warnings. */
     private static final Logger LOGGER = LoggerFactory.getLogger(NeoForgeConfigFile.class);
 
-    /** 置き換えると権限がumaskどおりに戻り, 他のユーザーに読まれることがあるので, 上書きする. */
+    /**
+     * Overwrites the file, because replacing it would reset the permissions to the umask and could
+     * let other users read it.
+     */
     private static final WritingMode KEEP_PERMISSIONS = WritingMode.REPLACE;
 
     private NeoForgeConfigFile() {}
 
     /**
-     * ファイルを読み直し, 項目の値を書く. 他の項目, コメント, 順番, 権限は残す.
+     * Reads the file again and writes the value of the item. Keeps the other items, comments, order
+     * and permissions.
      *
-     * @param file tomlファイル
-     * @param name 項目名
-     * @param value 書く値
-     * @throws SugException tomlとして読めないか, 書けないとき
+     * @param file TOML file
+     * @param name item name
+     * @param value value to write
+     * @throws SugException if the file cannot be read as TOML or cannot be written
      */
     static void save(Path file, String name, Object value) throws SugException {
         try (CommentedFileConfig config = open(file)) {
@@ -45,12 +49,14 @@ final class NeoForgeConfigFile {
     }
 
     /**
-     * 欠けた項目などをNeoForgeより先に直し, 権限を残して書く. NeoForgeは直したファイルを置き換えて書き, 権限をumaskどおりに戻すため. 元のファイルは.bakに残す.
-     * 書けなければ警告を出し, NeoForgeに任せる.
+     * Corrects missing items and other problems before NeoForge does, and writes the file with its
+     * permissions kept. NeoForge would replace the corrected file and reset the permissions to the
+     * umask. The original file is kept as .bak. If the file cannot be written, logs a warning and
+     * leaves it to NeoForge.
      *
-     * @param spec 項目の定義
-     * @param file tomlファイル
-     * @throws SugException tomlとして読めないとき
+     * @param spec definition of the items
+     * @param file TOML file
+     * @throws SugException if the file cannot be read as TOML
      */
     static void correct(ModConfigSpec spec, Path file) throws SugException {
         if (Files.notExists(file)) {
@@ -71,7 +77,7 @@ final class NeoForgeConfigFile {
         }
     }
 
-    /** ファイルを読む. 読めないファイルは書き換えない. */
+    /** Reads the file. A file that cannot be read is not changed. */
     private static void load(CommentedFileConfig config) throws SugException {
         try {
             config.load();
@@ -84,7 +90,7 @@ final class NeoForgeConfigFile {
         }
     }
 
-    /** 監視と自動保存をしないConfigを作る. */
+    /** Creates a Config without watching or autosave. */
     private static CommentedFileConfig open(Path file) {
         return CommentedFileConfig.builder(file, TomlFormat.instance())
                 .sync()

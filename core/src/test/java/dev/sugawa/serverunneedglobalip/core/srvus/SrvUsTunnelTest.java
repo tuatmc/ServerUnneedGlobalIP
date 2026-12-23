@@ -13,16 +13,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** 切れたらつなぎ直し, 停止とホスト鍵の不一致ではつなぎ直さないことを確かめる. */
+/**
+ * Tests that the tunnel reconnects after a disconnect, but not after a stop or a host key mismatch.
+ */
 class SrvUsTunnelTest {
     private static final SrvUsAddresses FIRST = new SrvUsAddresses(List.of("first.srv.us"));
 
     private static final SrvUsAddresses SECOND = new SrvUsAddresses(List.of("second.srv.us"));
 
-    /** 通知の記録. */
+    /** Recorded notifications. */
     private final BlockingQueue<String> events = new LinkedBlockingQueue<>();
 
-    /** openが呼ばれた接続. */
+    /** Connections on which open was called. */
     private final BlockingQueue<FakeConnection> opening = new LinkedBlockingQueue<>();
 
     private final AtomicInteger connections = new AtomicInteger();
@@ -87,13 +89,13 @@ class SrvUsTunnelTest {
         assertEquals(List.of(), List.copyOf(events));
     }
 
-    /** 結果をテストが決める接続. */
+    /** Connection whose result the test decides. */
     private final class FakeConnection implements SrvUsConnection {
         private final CompletableFuture<SrvUsAddresses> result = new CompletableFuture<>();
 
         private final CompletableFuture<Void> closed = new CompletableFuture<>();
 
-        /** openを呼んだスレッド. */
+        /** Thread that called open. */
         private volatile Thread thread;
 
         @Override
@@ -131,7 +133,7 @@ class SrvUsTunnelTest {
         }
     }
 
-    /** 通知を文字列で残す. */
+    /** Records notifications as strings. */
     private final class RecordingListener implements SrvUsListener {
         @Override
         public void onPublished(SrvUsAddresses addresses) {

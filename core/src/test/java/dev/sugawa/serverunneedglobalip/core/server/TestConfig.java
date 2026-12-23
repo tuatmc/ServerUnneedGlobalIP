@@ -6,7 +6,7 @@ import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 指定した値だけを返す設定. */
+/** Config that returns only the given values. */
 final class TestConfig implements ConfigProvider {
     private final Map<ConfigItem<?>, Object> values = new ConcurrentHashMap<>();
 

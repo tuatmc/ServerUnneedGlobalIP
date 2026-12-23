@@ -8,14 +8,14 @@ plugins {
 
 subprojects { repositories { mavenCentral() } }
 
-// 各バージョンのモジュールを設定するとMinecraftの準備が走るので, 整形と検査は親のモジュールで行う
+// Configuring a version module triggers the Minecraft setup, so formatting and checks run in the parent modules
 configure(childProjects.values) {
     apply(plugin = "checkstyle")
     apply(plugin = "com.diffplug.spotless")
 
     val sources = listOf("src/**/*.java", "*/src/**/*.java")
 
-    // 共有するソースを読み込むモジュールの数だけ検査しないように, ソースセットではなくファイルを対象にする
+    // Targets files, not source sets, so that shared sources are not checked once for every module that reads them
     configure<CheckstyleExtension> {
         toolVersion = rootProject.libs.versions.checkstyle.get()
         maxWarnings = 0
@@ -42,7 +42,7 @@ configure(childProjects.values) {
 
 subprojects {
     pluginManager.withPlugin("java") {
-        // releaseを21にしても, Java 25向けと宣言しているMinecraft側の依存を解決できるようにする
+        // Allows resolving the Minecraft dependencies that declare Java 25, even with release set to 21
         configure<JavaPluginExtension> { disableAutoTargetJvm() }
 
         tasks.withType<JavaCompile>().configureEach {

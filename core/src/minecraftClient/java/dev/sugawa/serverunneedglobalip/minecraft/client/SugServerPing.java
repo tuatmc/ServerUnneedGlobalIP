@@ -12,16 +12,18 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 
-/** サーバ一覧のHTTPモードのサーバの項目に, 取得した情報を入れる. */
+/** Puts the fetched information into the server list entry of a server exposed over https. */
 public final class SugServerPing {
     private SugServerPing() {}
 
     /**
-     * HTTPモードのサーバでありうるアドレスなら, 通常の問い合わせも行って表示するまでブロックし, trueを返す. それ以外は何もしない.
+     * If the address may be a server exposed over https, also does the normal status ping, blocks
+     * until the result is shown, and returns true. Otherwise does nothing.
      *
-     * <p>どちらのサーバでもなければ, バニラと同じ例外を投げる.
+     * <p>Throws the same exception as vanilla if it is neither kind of server.
      *
-     * @param normalPing 同じ引数でバニラの問い合わせを行う処理. 中ではこのメソッドはfalseを返す
+     * @param normalPing does the vanilla status ping with the same arguments. Inside it, this
+     *     method returns false
      */
     public static boolean pingIfSug(ServerData data, Runnable onPongResponse, NormalPing normalPing)
             throws UnknownHostException {
@@ -35,7 +37,7 @@ public final class SugServerPing {
         return true;
     }
 
-    /** 取得した情報を項目に入れる. */
+    /** Puts the fetched information into the entry. */
     static void show(ServerData data, String host, ListedServer server, NormalPing normalPing)
             throws UnknownHostException {
         Optional<String> status = server.info().status();
@@ -45,7 +47,10 @@ public final class SugServerPing {
         server.natFailure().ifPresent(cause -> showNatFailure(data, host, cause));
     }
 
-    /** 人数の代わりに, バニラで人数が分からないときの表示を入れる. バージョンは変えず, 違うとは表示しない. */
+    /**
+     * Replaces the player count with what vanilla shows when the count is unknown. The version is
+     * not changed and not shown as different.
+     */
     private static void showUnknownPlayerCount(ServerData data) {
         data.playerList = List.of();
         data.status =
@@ -53,7 +58,10 @@ public final class SugServerPing {
                         .withStyle(ChatFormatting.DARK_GRAY);
     }
 
-    /** 人数の代わりに短い警告を入れる. 重ねたときの説明には, 理由, 人数, 参加者名の順に並べる. */
+    /**
+     * Replaces the player count with a short warning. The tooltip lists the reason, the player
+     * count and the player names, in this order.
+     */
     private static void showNatFailure(ServerData data, String host, Exception cause) {
         ConnectionFailure.log(host, cause);
         List<Component> tooltip = new ArrayList<>();

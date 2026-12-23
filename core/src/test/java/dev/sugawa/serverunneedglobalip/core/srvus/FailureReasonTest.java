@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jcraft.jsch.JSchException;
 import org.junit.jupiter.api.Test;
 
-/** 相手が送った文字列でログが乱れないことを確かめる. */
+/** Tests that text sent by the peer does not garble the log. */
 class FailureReasonTest {
     @Test
     void removesControlCharactersAndLimitsLength() {

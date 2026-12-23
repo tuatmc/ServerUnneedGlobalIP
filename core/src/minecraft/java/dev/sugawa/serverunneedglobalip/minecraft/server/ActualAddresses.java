@@ -4,19 +4,26 @@ import dev.sugawa.serverunneedglobalip.core.relay.PlayerAddresses;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 
-/** Minecraftから見た接続元を, プレイヤーの実際のIPに置き換える. 専用サーバは1つのプロセスに1つなので, 静的に持つ. */
+/**
+ * Replaces the source address seen by Minecraft with the actual IP of the player. Held statically
+ * because a process has only one dedicated server.
+ */
 public final class ActualAddresses {
-    /** 中継しているプレイヤーの実際のIP. 中継を始める前と終えた後は空. */
+    /** Actual IPs of the relayed players. Empty before relaying starts and after it ends. */
     private static volatile PlayerAddresses players = new PlayerAddresses();
 
     private ActualAddresses() {}
 
-    /** 使う対応を決める. 中継を始める前に呼ぶ. */
+    /** Sets the mapping to use. Call before relaying starts. */
     static void use(PlayerAddresses addresses) {
         players = addresses;
     }
 
-    /** 中継した接続なら, IPだけを実際のものにして返す. ポートは変えず, 同じIPの接続をログで区別できるようにする. それ以外はそのまま返す. */
+    /**
+     * Returns the address with only the IP replaced by the actual one if the connection is relayed.
+     * The port is kept so that connections from the same IP can be told apart in the log. Any other
+     * address is returned as is.
+     */
     public static SocketAddress resolve(SocketAddress remote) {
         if (!(remote instanceof InetSocketAddress tcpRemote)) {
             return remote;

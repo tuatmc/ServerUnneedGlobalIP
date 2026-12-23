@@ -39,13 +39,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
-/** 偽のSTUNで, サーバとクライアントを通して確かめる. */
+/** Tests the server and the client together with fake STUN servers. */
 class HttpModeTest {
     private static final TargetServer TARGET =
             new TargetServer("example.trycloudflare.com", Optional.empty());
     private static final byte[] MESSAGE = "Server closed".repeat(1000).getBytes();
 
-    /** 待ち受けていないポート. */
+    /** Port that nothing listens on. */
     private static final String SILENT_STUN = "127.0.0.1:1";
 
     private final Set<Thread> threadsBefore = Thread.getAllStackTraces().keySet();
@@ -201,7 +201,10 @@ class HttpModeTest {
         assertEquals(List.of(), List.copyOf(listener.httpListening));
     }
 
-    /** 受け付けをやめても中継は続き, サーバを閉じると送り残しまで届く. */
+    /**
+     * The relay continues after the server stops accepting, and the remaining data arrives when the
+     * server is closed.
+     */
     private void relayUntilClosed(
             SugServer server, InetSocketAddress destination, InetAddress actualClient)
             throws Exception {
@@ -223,7 +226,7 @@ class HttpModeTest {
         }
     }
 
-    /** SRV_USモードの処理を呼べば失敗する. */
+    /** Server that fails if the code for SRV_US mode is called. */
     private SugServer server() {
         return new SugServer(
                 config,
@@ -235,7 +238,7 @@ class HttpModeTest {
                 client -> true);
     }
 
-    /** 1から数えて, 指定した回数目に読んだstatus. */
+    /** Status returned by the given read, counted from 1. */
     private static Optional<String> status(int count) {
         return Optional.of("{\"count\":" + count + "}");
     }
@@ -244,19 +247,22 @@ class HttpModeTest {
         return TestSugClients.create(config, tunnel());
     }
 
-    /** トンネルの代わりに, 待ち受けているアドレスを直接使う. */
+    /** Uses the listening address directly instead of a tunnel. */
     private URI tunnel() throws InterruptedException {
         InetSocketAddress listening = listener.httpListening.take();
         assertEquals("127.0.0.1", listening.getAddress().getHostAddress());
         return URI.create("http://127.0.0.1:" + listening.getPort() + "/");
     }
 
-    /** サーバだけを, クライアントと違うグローバルIPに見せる. */
+    /** Makes only the server appear with a global IP that differs from the client. */
     private InetSocketAddress withOtherServerIp(InetSocketAddress source) {
         return source.getPort() == sugPort ? new InetSocketAddress("203.0.113.1", sugPort) : source;
     }
 
-    /** テストの開始後に作られたスレッドが終わるのを待つ. UDPソケットの残りも受信スレッドで分かる. */
+    /**
+     * Waits for the threads created after the start of the test to end. The receive thread also
+     * reveals a UDP socket that is still open.
+     */
     private void assertThreadsEnd(String prefix) throws InterruptedException {
         for (Thread thread : Thread.getAllStackTraces().keySet()) {
             if (!threadsBefore.contains(thread) && thread.getName().startsWith(prefix)) {
@@ -277,7 +283,7 @@ class HttpModeTest {
         }
     }
 
-    /** ソケットの読み取りはinterruptできないので, 失敗したときに止まらないようにする. */
+    /** Keeps a failed test from hanging, because socket reads cannot be interrupted. */
     private static Socket withTimeout(Socket socket) throws IOException {
         socket.setSoTimeout(4000);
         return socket;

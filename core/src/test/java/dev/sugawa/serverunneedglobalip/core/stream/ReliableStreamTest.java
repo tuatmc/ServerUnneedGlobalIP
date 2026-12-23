@@ -40,9 +40,9 @@ class ReliableStreamTest {
         }
         long limit = link.now + 20_000 * MS;
         while (link.a.stream.unackedBytes() + link.b.stream.unackedBytes() > 0) {
-            assertTrue(link.step(limit), "20秒以内に届かない");
+            assertTrue(link.step(limit), "not delivered within 20 seconds");
         }
-        assertTrue(fromA.size() > 100_000 && fromB.size() > 100_000, "一周していない");
+        assertTrue(fromA.size() > 100_000 && fromB.size() > 100_000, "seqnum did not wrap");
         assertArrayEquals(fromA.toByteArray(), link.b.received.toByteArray());
         assertArrayEquals(fromB.toByteArray(), link.a.received.toByteArray());
     }
@@ -322,7 +322,7 @@ class ReliableStreamTest {
         return new Packet.Data(seqnum, acknum, false, gap, bytes(seqnum, size));
     }
 
-    /** 位置で中身が決まるデータ. */
+    /** Data whose content is determined by the position. */
     private static ByteBuffer bytes(int start, int size) {
         byte[] data = new byte[size];
         for (int i = 0; i < size; i++) {

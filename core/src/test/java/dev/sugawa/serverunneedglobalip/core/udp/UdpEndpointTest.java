@@ -15,16 +15,16 @@ import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 受信スレッドが止まる条件と止まらない条件を確かめる. */
+/** Tests which conditions stop the receive thread and which do not. */
 class UdpEndpointTest {
-    /** 通信相手. */
+    /** Peer. */
     @AutoClose
     private final DatagramSocket peer = new DatagramSocket(new InetSocketAddress("127.0.0.1", 0));
 
-    /** 試す対象. */
+    /** Endpoint under test. */
     @AutoClose private final UdpEndpoint endpoint = UdpEndpoint.open(0);
 
-    /** 相手から見た対象のアドレス. */
+    /** Address of the endpoint as seen from the peer. */
     private SocketAddress endpointAddress;
 
     UdpEndpointTest() throws Exception {}
@@ -67,12 +67,12 @@ class UdpEndpointTest {
         assertTrue(thread.join(Duration.ofSeconds(2)));
     }
 
-    /** 対象に1つ送る. */
+    /** Sends one packet to the endpoint. */
     private void sendToEndpoint(byte[] bytes) throws Exception {
         peer.send(new DatagramPacket(bytes, bytes.length, endpointAddress));
     }
 
-    /** 残りを取り出す. */
+    /** Reads the remaining bytes. */
     private static byte[] remainingBytes(ByteBuffer data) {
         byte[] bytes = new byte[data.remaining()];
         data.get(bytes);

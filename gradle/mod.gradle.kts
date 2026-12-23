@@ -1,4 +1,4 @@
-// ランタイムの各バージョンのモジュールに共通の設定. <ランタイム>/build.gradle.ktsが読み込む
+// Shared settings for the version modules of each runtime. Read by <runtime>/build.gradle.kts
 
 val runtime = project.parent!!
 
@@ -11,19 +11,19 @@ readSharedSources()
 embedCore()
 includeLicenses()
 
-/** ビルドに使うローダーのバージョン. */
+/** Loader version used for the build. */
 fun loader() = catalogVersion(if (runtime.name == "Fabric") "fabric-loader" else runtime.name.lowercase())
 
-/** 利用者に求めるローダーの最低のバージョン. */
+/** Minimum loader version required from users. */
 fun minimumLoader() = catalogVersion("${runtime.name.lowercase()}-min")
 
-/** gradle/libs.versions.tomlの, このMinecraft用のバージョン. */
+/** Version for this Minecraft in gradle/libs.versions.toml. */
 fun catalogVersion(name: String): String {
     val catalog = rootProject.the<VersionCatalogsExtension>().named("libs")
     return catalog.findVersion("$name-mc${project.name.replace(".", "")}").get().requiredVersion
 }
 
-/** ローダーの更新だけでも名前が変わるように, Modのバージョンの他にローダーのバージョンも入れる. */
+/** Adds the loader version to the mod version, so that the name changes even when only the loader is updated. */
 fun nameJar() {
     configure<BasePluginExtension> {
         archivesName = "serverunneedglobalip-$version-${runtime.name.lowercase()}-${project.name}"
@@ -34,7 +34,7 @@ fun nameJar() {
 fun readSharedSources() {
     val sourceSets = the<SourceSetContainer>()
     val main = sourceSets["main"]
-    // クライアント用のソースセットを分けるのはFabricだけ
+    // Only Fabric has a separate source set for the client
     val client = sourceSets.findByName("client") ?: main
 
     main.readFrom(rootProject.file("core/src/minecraft"))

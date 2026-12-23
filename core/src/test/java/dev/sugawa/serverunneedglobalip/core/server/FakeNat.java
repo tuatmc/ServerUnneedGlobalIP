@@ -6,7 +6,10 @@ import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 
-/** サーバとクライアントの間に入り, 互いに相手のグローバルのアドレスから届いたように見せるUDPの中継. */
+/**
+ * UDP relay between the server and the client. Makes packets look as if they came from the global
+ * address of the peer.
+ */
 final class FakeNat implements AutoCloseable {
     private final DatagramSocket serverSide =
             new DatagramSocket(new InetSocketAddress("127.0.0.2", 0));
@@ -21,7 +24,7 @@ final class FakeNat implements AutoCloseable {
         Thread.ofPlatform().daemon().start(this::forwardToClient);
     }
 
-    /** STUNの要求の送信元を, 外側のアドレスに変換する. */
+    /** Converts the source of a STUN request to the external address. */
     InetSocketAddress translate(InetSocketAddress source) {
         if (source.equals(server)) {
             return serverGlobal();

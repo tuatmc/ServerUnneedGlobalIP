@@ -12,7 +12,7 @@ import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.util.concurrent.FutureTask;
 
-/** ループバックの実際のUDPを使う片側. */
+/** One side that uses real UDP on the loopback address. */
 final class SugPeer implements AutoCloseable {
     final SessionManager manager;
     final InetSocketAddress address;
@@ -24,7 +24,7 @@ final class SugPeer implements AutoCloseable {
         address = learnAddress();
     }
 
-    /** 1つ送って, 相手から見えるアドレスを調べる. */
+    /** Sends one packet to find the address that the peer sees. */
     private InetSocketAddress learnAddress() throws IOException {
         try (DatagramSocket probe = new DatagramSocket(Loopback.port(0))) {
             endpoint.send(
@@ -35,7 +35,7 @@ final class SugPeer implements AutoCloseable {
         }
     }
 
-    /** 両側から同時に接続する. */
+    /** Connects from both sides at the same time. */
     static Link link(SugPeer server, SugPeer client) throws Exception {
         FutureTask<Session> serverSide =
                 new FutureTask<>(() -> server.manager.connect(client.address, Role.SERVER));
@@ -49,6 +49,6 @@ final class SugPeer implements AutoCloseable {
         endpoint.close();
     }
 
-    /** 確立した接続の両側. */
+    /** Both sides of an established connection. */
     record Link(Session server, Session client) {}
 }

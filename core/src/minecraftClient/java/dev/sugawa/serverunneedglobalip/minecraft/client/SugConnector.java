@@ -11,37 +11,41 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** このModで接続するサーバへの1回の接続. 中断した後は, 結果が出ても接続もエラーの表示もしない. */
+/**
+ * One connection to a server that this mod connects to. After it is cancelled, it neither connects
+ * nor shows an error even if a result arrives.
+ */
 public final class SugConnector {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(SugConnector.class);
 
-    /** 接続するサーバ. */
+    /** Server to connect to. */
     private final TargetServer server;
 
-    /** 描画スレッド. */
+    /** Render thread. */
     private final Executor renderThread;
 
-    /** 接続先が決まったときに, 接続のスレッドで呼ぶ処理. */
+    /** Called on the connection thread when the destination is decided. */
     private final Consumer<InetSocketAddress> onConnected;
 
-    /** 失敗したときに, 描画スレッドで呼ぶ処理. */
+    /** Called on the render thread on failure. */
     private final Consumer<Component> onFailed;
 
-    /** 接続のスレッド. */
+    /** Connection thread. */
     private final Thread thread;
 
-    /** 中断したか. */
+    /** Whether the connection was cancelled. */
     private boolean cancelled;
 
     /**
-     * 接続の準備をする.
+     * Prepares the connection.
      *
-     * @param server 接続するサーバ
-     * @param renderThread 描画スレッド
-     * @param onNatChecked NATチェックに成功したときに, 接続のスレッドで呼ぶ処理
-     * @param onConnected Minecraftの接続先が決まったときに, 接続のスレッドで呼ぶ処理
-     * @param onFailed 失敗したときに, 理由を渡して描画スレッドで呼ぶ処理
+     * @param server server to connect to
+     * @param renderThread render thread
+     * @param onNatChecked called on the connection thread when the NAT check succeeds
+     * @param onConnected called on the connection thread when the destination for Minecraft is
+     *     decided
+     * @param onFailed called on the render thread with the reason on failure
      */
     public SugConnector(
             TargetServer server,
@@ -60,12 +64,12 @@ public final class SugConnector {
                         .unstarted(() -> connect(onNatChecked));
     }
 
-    /** 接続を始める. */
+    /** Starts the connection. */
     public void start() {
         thread.start();
     }
 
-    /** 接続を中断する. 結果が出た後は何もしない. */
+    /** Cancels the connection. Does nothing once there is a result. */
     public void cancel() {
         synchronized (this) {
             cancelled = true;
@@ -73,7 +77,7 @@ public final class SugConnector {
         thread.interrupt();
     }
 
-    /** 結果が出るまで待ち, 知らせる. */
+    /** Waits for the result and reports it. */
     private void connect(Runnable onNatChecked) {
         try {
             InetSocketAddress destination = SugClientHolder.get().connect(server, onNatChecked);
@@ -85,7 +89,7 @@ public final class SugConnector {
         }
     }
 
-    /** 失敗を知らせる. */
+    /** Reports the failure. */
     private void fail(Exception cause) {
         if (runUnlessCancelled(() -> ConnectionFailure.log(server.host(), cause))) {
             Component reason = ConnectionFailure.describe(cause);
@@ -93,7 +97,10 @@ public final class SugConnector {
         }
     }
 
-    /** 中断していなければ, {@link #cancel}と重ならないように呼ぶ. 呼んだときだけtrue. */
+    /**
+     * Runs the action unless cancelled, without overlapping with {@link #cancel}. Returns true only
+     * if it ran.
+     */
     private synchronized boolean runUnlessCancelled(Runnable action) {
         if (!cancelled) {
             action.run();
@@ -102,7 +109,10 @@ public final class SugConnector {
         return false;
     }
 
-    /** 使わなくなった中継に接続してすぐ切り, 待ち受けの時間切れを待たずに閉じさせる. */
+    /**
+     * Connects to a relay that is no longer needed and disconnects at once, so that it closes
+     * without waiting for its listen timeout.
+     */
     private static void discard(InetSocketAddress destination) {
         if (!destination.getAddress().isLoopbackAddress()) {
             return;

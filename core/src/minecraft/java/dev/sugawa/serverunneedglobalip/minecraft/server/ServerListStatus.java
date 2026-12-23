@@ -10,22 +10,28 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.protocol.status.ServerStatus;
 import net.minecraft.server.MinecraftServer;
 
-/** サーバ一覧に出す情報を, Minecraftが通常の問い合わせで返すJSONと同じ形で読む. ローダーが足す情報も入る. */
+/**
+ * Reads the information for the server list in the same form as the JSON that Minecraft returns to
+ * a normal status ping. Includes what the loader adds.
+ */
 final class ServerListStatus {
-    /** 通常の問い合わせで送れる文字数の上限. 超えるとクライアントのMinecraftが読めない. */
+    /**
+     * Maximum number of characters that a normal status ping can carry. Minecraft on the client
+     * cannot read more.
+     */
     static final int MAX_LENGTH = 32767;
 
-    /** JSONへの変換の仕方. 通常の問い合わせと同じ. */
+    /** How to convert to JSON. Same as for a normal status ping. */
     private static final DynamicOps<JsonElement> OPS =
             RegistryAccess.EMPTY.createSerializationContext(JsonOps.INSTANCE);
 
-    /** 情報を読むサーバ. */
+    /** Server to read the information from. */
     private final MinecraftServer minecraft;
 
-    /** 大きすぎることの通知先. */
+    /** Where to report that the information is too large. */
     private final ConsoleReporter console;
 
-    /** 大きすぎることを知らせたか. */
+    /** Whether it was already reported that the information is too large. */
     private final AtomicBoolean reported = new AtomicBoolean();
 
     ServerListStatus(MinecraftServer minecraft, ConsoleReporter console) {
@@ -33,7 +39,10 @@ final class ServerListStatus {
         this.console = console;
     }
 
-    /** 今の情報を返す. Minecraftが通常の問い合わせに答えないときは空. どのスレッドからも呼べる. */
+    /**
+     * Returns the current information. Empty when Minecraft does not answer normal status pings.
+     * Can be called from any thread.
+     */
     Optional<String> read() {
         return Optional.ofNullable(minecraft.getStatus())
                 .filter(status -> minecraft.repliesToStatus())
@@ -41,7 +50,10 @@ final class ServerListStatus {
                 .flatMap(json -> fit(json.getAsJsonObject()));
     }
 
-    /** 上限を超えていれば, まずアイコンだけを除く. それでも超えれば空にする. */
+    /**
+     * Removes only the icon first if the information exceeds the limit. Returns empty if it still
+     * exceeds the limit.
+     */
     private Optional<String> fit(JsonObject status) {
         String complete = status.toString();
         if (complete.length() <= MAX_LENGTH) {
@@ -54,7 +66,7 @@ final class ServerListStatus {
         return withoutIcon;
     }
 
-    /** 出せなくなったものを, 最初の1回だけ知らせる. */
+    /** Reports what can no longer be shown, only the first time. */
     private void report(boolean onlyIconOmitted) {
         if (!reported.compareAndSet(false, true)) {
             return;

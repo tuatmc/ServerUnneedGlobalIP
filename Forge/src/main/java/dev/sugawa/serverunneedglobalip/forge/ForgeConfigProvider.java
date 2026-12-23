@@ -14,29 +14,31 @@ import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
- * Forgeの標準のConfigの定義で読んだ値を返すConfigProvider. Forgeの管理には登録しないので, 動作中の編集での読み直しと書き戻し,
- * 参加先のサーバからの上書きを受けない.
+ * ConfigProvider that returns values read with the standard Forge config definition. It is not
+ * registered with Forge, so edits at runtime cause no reload or write-back, and the server that the
+ * player joins cannot overwrite the values.
  */
 public final class ForgeConfigProvider implements ConfigProvider {
-    /** Fabric用のjarが作るファイルと同じ見た目にする. */
+    /** Makes the file look the same as the one created by the Fabric jar. */
     private static final String COMMENT_PREFIX = " ";
 
-    /** 読んだ値. */
+    /** Values read. */
     private final Map<ConfigItem<?>, Object> values = new HashMap<>();
 
     private ForgeConfigProvider() {}
 
-    /** ファイルを読まず, すべての項目をデフォルトの値にする. */
+    /** Uses the default value for every item without reading any file. */
     public static ForgeConfigProvider defaults() {
         return new ForgeConfigProvider();
     }
 
     /**
-     * 種類のtomlファイルをconfigディレクトリから読む. 無いファイルと欠けた項目はForgeConfigSpecが補う.
+     * Reads the TOML files of the config types from the config directory. ForgeConfigSpec fills in
+     * missing files and items.
      *
-     * @param types 読む種類. サーバはCOMMONとSERVER, クライアントはCOMMON
-     * @return 読んだ値を返すConfigProvider
-     * @throws SugException tomlとして読めないとき. ファイルは書き換えない
+     * @param types config types to read: COMMON and SERVER on the server, COMMON on the client
+     * @return ConfigProvider that returns the values read
+     * @throws SugException if a file cannot be read as TOML. The file is not changed
      */
     public static ForgeConfigProvider load(ConfigType... types) throws SugException {
         ForgeConfigProvider provider = new ForgeConfigProvider();
@@ -47,11 +49,11 @@ public final class ForgeConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 項目の値を返す.
+     * Returns the value of the item.
      *
-     * @param item 項目
-     * @param <T> ファイル上の型
-     * @return ファイルの値. 種類を読んでいなければnull
+     * @param item config item
+     * @param <T> type in the file
+     * @return value in the file, or null if the config type was not loaded
      */
     @Override
     @SuppressWarnings("unchecked")
@@ -60,19 +62,19 @@ public final class ForgeConfigProvider implements ConfigProvider {
     }
 
     /**
-     * 項目の値を, 項目の種類のファイルに書く.
+     * Writes the value of the item to the file of its config type.
      *
-     * @param item 項目
-     * @param value 書く値
-     * @param <T> ファイル上の型
-     * @throws SugException tomlとして読めないか, 書けないとき
+     * @param item config item
+     * @param value value to write
+     * @param <T> type in the file
+     * @throws SugException if the file cannot be read as TOML or cannot be written
      */
     @Override
     public <T> void save(ConfigItem<T> item, T value) throws SugException {
         ForgeConfigFile.save(fileOf(item.type()), item.name(), value);
     }
 
-    /** 1つのファイルを読み, 値を取り出す. */
+    /** Reads one file and extracts the values. */
     private void read(ConfigType type) throws SugException {
         Path file = fileOf(type);
         Map<ConfigItem<?>, ForgeConfigSpec.ConfigValue<?>> defined = new HashMap<>();
@@ -83,7 +85,7 @@ public final class ForgeConfigProvider implements ConfigProvider {
         }
     }
 
-    /** 種類の項目を, デフォルトの値と説明を付けて定義する. */
+    /** Defines the items of the config type with their default values and descriptions. */
     private static ForgeConfigSpec define(
             ConfigType type, Map<ConfigItem<?>, ForgeConfigSpec.ConfigValue<?>> defined) {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -93,19 +95,22 @@ public final class ForgeConfigProvider implements ConfigProvider {
         return builder.build();
     }
 
-    /** 1つの項目を定義する. 型の誤りは, Forgeに黙って直させず, 項目名付きのエラーにするためcoreに渡す. */
+    /**
+     * Defines one item. A value of the wrong type is passed to core, so that it becomes an error
+     * with the item name instead of being silently corrected by Forge.
+     */
     private static ForgeConfigSpec.ConfigValue<?> define(
             ForgeConfigSpec.Builder builder, ConfigItem<?> item) {
         return builder.comment(COMMENT_PREFIX + item.description())
                 .define(item.name(), item.defaultValue(), Objects::nonNull);
     }
 
-    /** configディレクトリにある種類のファイルを返す. */
+    /** Returns the file of the config type in the config directory. */
     private static Path fileOf(ConfigType type) {
         return FMLPaths.CONFIGDIR.get().resolve(fileName(type));
     }
 
-    /** Fabric用, NeoForge用と同じファイル名を返す. */
+    /** Returns the same file name as for Fabric and NeoForge. */
     private static String fileName(ConfigType type) {
         return SugMod.MOD_ID + "-" + type.name().toLowerCase(Locale.ROOT) + ".toml";
     }
