@@ -1,5 +1,7 @@
 # 使い方
 
+[English](../en/usage.md)
+
 ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無くても,Minecraftのサーバに参加できるようにするModです.
 サーバとプレイヤーは,UDP hole punchingで直接通信します.
 仕組みは [howtowork.md](howtowork.md) を参照してください.
@@ -20,7 +22,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 | 26.1.2 | 0.18.4 | 64.1.0 | 26.1.2.71 | 25 |
 | 1.21.1 | 0.15.11 | 52.0.0 | 21.1.1 | 21 |
 
-- 使うローダーとMinecraftのバージョンに合うjarを選んでください.例: Forgeの26.4用は `serverunneedglobalip-0.1.1-forge-26.4-67.0.6.jar`
+- 使うローダーとMinecraftのバージョンに合うjarを選んでください.例: Forgeの26.4用は `serverunneedglobalip-<Modのバージョン>-forge-26.4-<Forgeのバージョン>.jar`
   - 最後の数字はビルドに使ったローダーのバージョンです.同じでなくても,上の表のバージョン以上なら動きます
 - 各jarは,そのバージョン以上で,次のバージョンより前のMinecraftで動きます.例: 26.3用は26.3.x,26.1.2用は26.1.2以上の26.1.x
 - 1.21.1用のjarは1.21.1だけで動きます
