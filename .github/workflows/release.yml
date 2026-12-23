@@ -27,7 +27,7 @@ jobs:
       - name: Merge main into dev
         run: |
           if ! gh api --silent "repos/$GITHUB_REPOSITORY/merges" -f base=dev -f head="$GITHUB_SHA" -f commit_message="Merge main into dev"; then
-            echo "::error::Could not merge main into dev. If .github/workflows changed, call the same API with your own token. If they conflict, merge main into a branch from dev and open a pull request to dev."
+            echo "::error::Could not merge main into dev. On HTTP 403, call the same API with your own token that can change workflows. On HTTP 409 (conflict), merge main into a branch from dev and open a pull request to dev."
             exit 1
           fi
 

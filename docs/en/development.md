@@ -181,7 +181,7 @@ mise run test
   - Do not enable immutable releases on GitHub, because jars could no longer be replaced after publishing
   - Separately from the build, `main` is merged into `dev`
     - It fails if there is a conflict. Merge `main` into a branch made from `dev`, fix the conflict, and open a PR to `dev`. It is tried again automatically the next time `main` changes
-    - For PRs that changed `.github/workflows/`, the merge with `GITHUB_TOKEN` is refused, and this failure is expected. The person who merged the PR then does the merge with their own token (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`). Until then, later automatic merges fail too
+    - If it fails with HTTP 403, do the merge with your own token that can change workflows (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`). PRs that changed `.github/workflows/` have been merged automatically, but `GITHUB_TOKEN` may be refused if `dev` also changed the same workflow
 - When a new version of a mod runtime is out, renovate opens a PR
   - There is one PR for each runtime, to `main`. It raises only the version used for the build
   - A PR whose CI has all succeeded is merged automatically the next time Renovate runs (about 4 hours later, up to 2 PRs at a time)
