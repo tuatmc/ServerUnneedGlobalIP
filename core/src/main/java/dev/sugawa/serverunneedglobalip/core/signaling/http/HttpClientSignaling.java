@@ -43,7 +43,8 @@ public final class HttpClientSignaling implements Closeable {
         return switch (reply.status()) {
             case HttpReplies.OK -> ServerInfoJson.decode(reply.body());
             case HttpReplies.NOT_FOUND ->
-                    throw new ServerInfoNotFoundException("Not a ServerUnneedGlobalIP server");
+                    throw new ServerInfoNotFoundException(
+                            "Could not find the server information (HTTP 404)");
             default -> throw unexpected(reply);
         };
     }
