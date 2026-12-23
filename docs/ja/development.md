@@ -181,7 +181,7 @@ mise run test
   - GitHubのimmutable releasesは有効にしない.公開した後にjarを入れ替えられなくなる
   - ビルドとは別に,`main`を`dev`に取り込む
     - 競合すると失敗する.`dev`から作ったブランチに`main`をマージして直し,`dev`へPRを出す.次に`main`が変わると自動でやり直す
-    - `.github/workflows/`を変えたPRでは,`GITHUB_TOKEN`での取り込みは拒まれ,失敗は想定どおり.マージした人が続けて自分のトークンで取り込む (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`).取り込むまで,以後の自動の取り込みも失敗する
+    - HTTP 403で失敗したら,workflowを変更できる自分のトークンで取り込む (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`).`.github/workflows/`を変えたPRも自動で取り込めているが,`dev`でも同じworkflowを変えていると,`GITHUB_TOKEN`では拒まれる可能性がある
 - Modのランタイムの新しいバージョンがでたらrenovateでPRを作る
   - ランタイムごとに1本,`main`に出る.ビルドに使うバージョンだけを上げる
   - CIが全て成功したPRは,Renovateが次に動いたときに自動でマージする (約4時間後.1回に2本まで)
