@@ -13,7 +13,7 @@ import java.net.InetSocketAddress;
 import java.util.Optional;
 
 /**
- * Connects a player who sent a connect request to Minecraft.
+ * Connects Minecraft and a player who sent a connect request.
  *
  * @param nat source of the global address
  * @param sessions where sessions are created

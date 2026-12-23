@@ -24,7 +24,10 @@ final class ClientConnection implements Closeable {
     /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientConnection.class);
 
-    /** Extra time to wait for the response, added to the server-side STUN timeout. */
+    /**
+     * Extra time to wait for the response, added to the client's own STUN timeout. The server also
+     * runs a STUN check before it responds.
+     */
     private static final Duration RESPONSE_MARGIN = Duration.ofSeconds(10);
 
     /** Socket used for sending and receiving. */
