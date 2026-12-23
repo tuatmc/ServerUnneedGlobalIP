@@ -2,14 +2,14 @@ package dev.sugawa.serverunneedglobalip.core.relay;
 
 import java.net.InetSocketAddress;
 
-/** Minecraftとの通信に使うアドレス. */
+/** Address used to communicate with Minecraft. */
 final class Loopback {
-    /** JVMの設定によってIPv6にならないように明示する. */
+    /** Set explicitly so that JVM settings do not turn it into IPv6. */
     private static final String IPV4_LOOPBACK = "127.0.0.1";
 
     private Loopback() {}
 
-    /** 指定したポートのアドレス. 0ならbindのときにOSが割り当てる. */
+    /** Returns the address with the given port. If the port is 0, the OS assigns one on bind. */
     static InetSocketAddress port(int port) {
         return new InetSocketAddress(IPV4_LOOPBACK, port);
     }

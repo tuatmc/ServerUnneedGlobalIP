@@ -9,18 +9,18 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** serverinfoを一定の間隔で更新する. 失敗しても次の回でやり直す. */
+/** Refreshes the server info at a fixed interval. After a failure, tries again the next time. */
 final class ServerInfoRefresher implements Closeable {
-    /** STUNで止まることがあるので, パケットの再送のタイマーと分ける. */
+    /** Separate from the timer for packet retransmission, because STUN can block it. */
     private final ScheduledThreadPoolExecutor timer = createTimer();
 
-    /** 更新する間隔. */
+    /** Refresh interval. */
     private final Duration interval;
 
-    /** 更新する処理. */
+    /** Refresh action. */
     private final Publication publication;
 
-    /** 失敗の通知先. */
+    /** Receives the failures. */
     private final Consumer<Exception> onFailure;
 
     ServerInfoRefresher(Duration interval, Publication publication, Consumer<Exception> onFailure) {
@@ -29,7 +29,7 @@ final class ServerInfoRefresher implements Closeable {
         this.onFailure = onFailure;
     }
 
-    /** 止めた後の予約を捨てるタイマーを作る. */
+    /** Creates a timer that discards tasks scheduled after it is stopped. */
     private static ScheduledThreadPoolExecutor createTimer() {
         return new ScheduledThreadPoolExecutor(
                 1,
@@ -37,19 +37,19 @@ final class ServerInfoRefresher implements Closeable {
                 new ThreadPoolExecutor.DiscardPolicy());
     }
 
-    /** 最初の間隔を待ち始める. */
+    /** Starts waiting for the first interval. */
     void start() {
         timer.scheduleWithFixedDelay(
                 this::refresh, interval.toNanos(), interval.toNanos(), TimeUnit.NANOSECONDS);
     }
 
-    /** 次の更新をやめる. 実行中の更新は待たない. */
+    /** Cancels further refreshes. Does not wait for a running refresh. */
     @Override
     public void close() {
         timer.shutdown();
     }
 
-    /** 更新し, 失敗すれば知らせる. */
+    /** Refreshes the server info and reports a failure. */
     private void refresh() {
         try {
             publication.publish();
@@ -58,10 +58,10 @@ final class ServerInfoRefresher implements Closeable {
         }
     }
 
-    /** serverinfoを作って公開する処理. */
+    /** Action that creates and publishes the server info. */
     @FunctionalInterface
     interface Publication {
-        /** 終わるまでブロックする. */
+        /** Blocks until it is done. */
         void publish() throws SugException, IOException;
     }
 }

@@ -1,11 +1,11 @@
 package dev.sugawa.serverunneedglobalip.core.config;
 
-/** Configを使う側の種類. */
+/** Config type, which is the side that uses a config item. */
 public enum ConfigType {
-    /** クライアントのみ. */
+    /** Client only. */
     CLIENT,
-    /** サーバとクライアントの両方. */
+    /** Both server and client. */
     COMMON,
-    /** サーバのみ. */
+    /** Server only. */
     SERVER
 }

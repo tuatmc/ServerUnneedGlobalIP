@@ -7,12 +7,12 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** ConfigProviderから値を取り出して検証する. */
+/** Takes values from ConfigProvider and validates them. */
 final class ConfigReader {
-    /** 時間の書式. */
+    /** Format of a duration. */
     private static final Pattern DURATION = Pattern.compile("(\\d+)(ms|s|m|h)");
 
-    /** 時間の単位. */
+    /** Units of time. */
     private static final Map<String, ChronoUnit> UNITS =
             Map.of(
                     "ms",
@@ -24,23 +24,23 @@ final class ConfigReader {
                     "h",
                     ChronoUnit.HOURS);
 
-    /** host:portの書式. */
+    /** Format of host:port. */
     private static final Pattern HOST_PORT = Pattern.compile("(\\S+):(\\d+)");
 
-    /** IPv4アドレスの書式. */
+    /** Format of an IPv4 address. */
     private static final Pattern IPV4 = Pattern.compile("(\\d{1,3})(\\.(\\d{1,3})){3}");
 
-    /** ポートの最大値. */
+    /** Maximum port. */
     private static final int MAX_PORT = 65535;
 
-    /** 値の取得元. */
+    /** Source of the values. */
     private final ConfigProvider provider;
 
     ConfigReader(ConfigProvider provider) {
         this.provider = provider;
     }
 
-    /** 値を取り出す.無ければデフォルト. */
+    /** Returns the value, or the default if it is not set. */
     <T> T read(ConfigItem<T> item) throws InvalidConfigException {
         Object raw = provider.get(item);
         if (raw == null) {
@@ -53,7 +53,7 @@ final class ConfigReader {
         return item.valueType().cast(raw);
     }
 
-    /** host:port形式の値を返す. */
+    /** Returns a value in host:port format. */
     String hostPort(ConfigItem<String> item) throws InvalidConfigException {
         String value = read(item);
         Matcher matcher = HOST_PORT.matcher(value);
@@ -63,7 +63,7 @@ final class ConfigReader {
         return value;
     }
 
-    /** 正の時間を返す. */
+    /** Returns a positive duration. */
     Duration duration(ConfigItem<String> item) throws InvalidConfigException {
         String value = read(item);
         Matcher matcher = DURATION.matcher(value);
@@ -78,7 +78,7 @@ final class ConfigReader {
         return duration;
     }
 
-    /** 1以上65535以下のポートを返す. */
+    /** Returns a port from 1 to 65535. */
     int port(ConfigItem<Integer> item) throws InvalidConfigException {
         int value = read(item);
         if (value < 1 || value > MAX_PORT) {
@@ -87,7 +87,7 @@ final class ConfigReader {
         return value;
     }
 
-    /** 正の整数を返す. */
+    /** Returns a positive integer. */
     int positiveInt(ConfigItem<Integer> item) throws InvalidConfigException {
         int value = read(item);
         if (value < 1) {
@@ -96,7 +96,7 @@ final class ConfigReader {
         return value;
     }
 
-    /** IPv4アドレスか空の値を返す. */
+    /** Returns an IPv4 address or an empty value. */
     String ipv4OrEmpty(ConfigItem<String> item) throws InvalidConfigException {
         String value = read(item);
         if (!value.isEmpty() && !isIpv4(value)) {
@@ -105,7 +105,7 @@ final class ConfigReader {
         return value;
     }
 
-    /** 列挙の名前を, 大文字小文字を区別して読む. */
+    /** Reads the name of an enum constant. Case-sensitive. */
     <E extends Enum<E>> E oneOf(ConfigItem<String> item, Class<E> type)
             throws InvalidConfigException {
         String value = read(item);
@@ -118,7 +118,7 @@ final class ConfigReader {
                                 item, value, "expected one of " + Arrays.toString(constants)));
     }
 
-    /** 数値と単位をDurationにする. */
+    /** Converts a number and a unit to a Duration. */
     private static Duration toDuration(ConfigItem<String> item, String value, Matcher matcher)
             throws InvalidConfigException {
         try {
@@ -131,14 +131,14 @@ final class ConfigReader {
         }
     }
 
-    /** 数字列がポートの範囲か. */
+    /** Returns whether the digits are in the port range. */
     private static boolean isPort(String digits) {
         return digits.length() <= 5
                 && Integer.parseInt(digits) >= 1
                 && Integer.parseInt(digits) <= MAX_PORT;
     }
 
-    /** 各部分が255以下か. */
+    /** Returns whether the value is in IPv4 format with each part at most 255. */
     private static boolean isIpv4(String value) {
         if (!IPV4.matcher(value).matches()) {
             return false;

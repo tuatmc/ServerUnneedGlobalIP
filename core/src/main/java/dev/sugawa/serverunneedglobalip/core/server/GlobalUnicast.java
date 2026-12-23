@@ -5,9 +5,12 @@ import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.util.List;
 
-/** STUNが返しうる, インターネットから届くIPv4のアドレスか. 特殊用途の範囲はIANAの一覧による. */
+/**
+ * Check for IPv4 addresses that STUN can return and that are reachable from the internet. The
+ * special-purpose ranges follow the IANA list.
+ */
 final class GlobalUnicast {
-    /** インターネットから届かない範囲. */
+    /** Ranges that are not reachable from the internet. */
     private static final List<Block> NOT_GLOBAL =
             List.of(
                     Block.of(0, 0, 0, 0, 8),
@@ -28,30 +31,30 @@ final class GlobalUnicast {
 
     private GlobalUnicast() {}
 
-    /** グローバルなユニキャストのIPv4か. */
+    /** Returns whether the address is global unicast IPv4. */
     static boolean contains(InetSocketAddress endpoint) {
         return endpoint.getAddress() instanceof Inet4Address address
                 && NOT_GLOBAL.stream().noneMatch(block -> block.contains(toInt(address)));
     }
 
-    /** アドレスを32ビットの整数にする. */
+    /** Converts the address to a 32-bit integer. */
     private static int toInt(Inet4Address address) {
         return ByteBuffer.wrap(address.getAddress()).getInt();
     }
 
     /**
-     * アドレスの範囲.
+     * Range of addresses.
      *
-     * @param network 範囲の先頭
-     * @param mask ネットワーク部のマスク
+     * @param network start of the range
+     * @param mask mask of the network part
      */
     private record Block(int network, int mask) {
-        /** {@code a.b.c.d/prefixLength}の範囲. */
+        /** Returns the range of {@code a.b.c.d/prefixLength}. */
         static Block of(int a, int b, int c, int d, int prefixLength) {
             return new Block(a << 24 | b << 16 | c << 8 | d, -1 << (Integer.SIZE - prefixLength));
         }
 
-        /** 範囲に入るか. */
+        /** Returns whether the address is in the range. */
         boolean contains(int address) {
             return (address & mask) == network;
         }

@@ -3,48 +3,48 @@ package dev.sugawa.serverunneedglobalip.core.packet;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** {@link Packet}とバイト列の相互変換. ビッグエンディアン. */
+/** Converts between {@link Packet} and bytes. Big-endian. */
 public final class PacketCodec {
-    /** 先頭2バイトの固定値. */
+    /** Fixed value of the first 2 bytes. */
     private static final short MAGIC = (short) 0xabcd;
 
-    /** HELLOのcmd. */
+    /** cmd of HELLO. */
     private static final int CMD_HELLO = 0;
 
-    /** DATAのcmd. */
+    /** cmd of DATA. */
     private static final int CMD_DATA = 1;
 
-    /** ACKのcmd. */
+    /** cmd of ACK. */
     private static final int CMD_ACK = 2;
 
-    /** FINのcmd. */
+    /** cmd of FIN. */
     private static final int CMD_FIN = 3;
 
-    /** PROBEフラグ. */
+    /** PROBE flag. */
     private static final int FLAG_PROBE = 0x01;
 
-    /** GAPフラグ. */
+    /** GAP flag. */
     private static final int FLAG_GAP = 0x02;
 
-    /** HELLOの長さ. 全パケットの最小長. */
+    /** Length of HELLO. This is the minimum length of all packets. */
     private static final int HELLO_SIZE = 4;
 
-    /** ACKの長さ. */
+    /** Length of ACK. */
     private static final int ACK_SIZE = 8;
 
-    /** FINの長さ. */
+    /** Length of FIN. */
     private static final int FIN_SIZE = 8;
 
-    /** payloadを除くDATAの長さ. */
+    /** Length of DATA without the payload. */
     private static final int DATA_HEADER_SIZE = 12;
 
     private PacketCodec() {}
 
     /**
-     * パケットをバイト列にする. payloadのpositionは動かさない.
+     * Converts a packet to bytes. Does not move the position of the payload.
      *
-     * @param packet 変換するパケット
-     * @return 新しいバッファ. positionは0, limitは長さ
+     * @param packet packet to convert
+     * @return new buffer. The position is 0 and the limit is the length
      */
     public static ByteBuffer encode(Packet packet) {
         return switch (packet) {
@@ -57,11 +57,11 @@ public final class PacketCodec {
     }
 
     /**
-     * バイト列をパケットにする. 元のバッファのpositionとlimitは動かさない.
+     * Converts bytes to a packet. Does not move the position or the limit of the original buffer.
      *
-     * @param buffer positionからlimitまでが1つのパケット
-     * @return デコードしたパケット. Dataのpayloadは元のバッファの一部を指す
-     * @throws InvalidPacketException 仕様に合わないとき
+     * @param buffer one packet from the position to the limit
+     * @return decoded packet. The payload of Data refers to a part of the original buffer
+     * @throws InvalidPacketException if the bytes do not follow the specification
      */
     public static Packet decode(ByteBuffer buffer) throws InvalidPacketException {
         ByteBuffer in = buffer.duplicate().order(ByteOrder.BIG_ENDIAN);
@@ -82,12 +82,12 @@ public final class PacketCodec {
         };
     }
 
-    /** ヘッダを書いたバッファを作る. */
+    /** Creates a buffer with the header written. */
     private static ByteBuffer header(int size, int cmd, int flags) {
         return ByteBuffer.allocate(size).putShort(MAGIC).put((byte) flags).put((byte) cmd);
     }
 
-    /** DATAを書く. */
+    /** Writes DATA. */
     private static ByteBuffer encodeData(Packet.Data data) {
         int flags = (data.probe() ? FLAG_PROBE : 0) | (data.gap() ? FLAG_GAP : 0);
         ByteBuffer payload = data.payload().duplicate();
@@ -98,14 +98,14 @@ public final class PacketCodec {
                 .flip();
     }
 
-    /** HELLOを読む. */
+    /** Reads HELLO. */
     private static Packet decodeHello(ByteBuffer in, int flags) throws InvalidPacketException {
         requireFlags(flags, 0);
         requireExactRemaining(in, 0);
         return new Packet.Hello();
     }
 
-    /** DATAを読む. */
+    /** Reads DATA. */
     private static Packet decodeData(ByteBuffer in, int flags) throws InvalidPacketException {
         requireFlags(flags, FLAG_PROBE | FLAG_GAP);
         if (in.remaining() <= DATA_HEADER_SIZE - HELLO_SIZE) {
@@ -117,28 +117,28 @@ public final class PacketCodec {
                 seqnum, acknum, (flags & FLAG_PROBE) != 0, (flags & FLAG_GAP) != 0, in.slice());
     }
 
-    /** ACKを読む. */
+    /** Reads ACK. */
     private static Packet decodeAck(ByteBuffer in, int flags) throws InvalidPacketException {
         requireFlags(flags, FLAG_GAP);
         requireExactRemaining(in, ACK_SIZE - HELLO_SIZE);
         return new Packet.Ack(in.getInt(), (flags & FLAG_GAP) != 0);
     }
 
-    /** FINを読む. */
+    /** Reads FIN. */
     private static Packet decodeFin(ByteBuffer in, int flags) throws InvalidPacketException {
         requireFlags(flags, 0);
         requireExactRemaining(in, FIN_SIZE - HELLO_SIZE);
         return new Packet.Fin(in.getInt());
     }
 
-    /** 許可していないフラグを拒否する. */
+    /** Rejects flags that are not allowed. */
     private static void requireFlags(int flags, int allowed) throws InvalidPacketException {
         if ((flags & ~allowed) != 0) {
             throw new InvalidPacketException("bad flags: " + flags);
         }
     }
 
-    /** 残りの長さが違えば拒否する. */
+    /** Rejects the packet if the remaining length differs. */
     private static void requireExactRemaining(ByteBuffer in, int size)
             throws InvalidPacketException {
         if (in.remaining() != size) {

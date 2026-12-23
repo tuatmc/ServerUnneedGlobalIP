@@ -7,15 +7,18 @@ import dev.sugawa.serverunneedglobalip.core.srvus.SshKey;
 import java.io.Closeable;
 import java.nio.file.Path;
 
-/** srv.usのトンネルの始め方. */
+/** How to start the srv.us tunnel. */
 @FunctionalInterface
 interface TunnelOpener {
-    /** つながるのを待たずに始める. 引数は{@link SrvUsTunnel#create}と同じ. */
+    /**
+     * Starts the tunnel without waiting until it is connected. The arguments are the same as for
+     * {@link SrvUsTunnel#create}.
+     */
     Closeable open(
             Path gameDirectory, SshKey key, String user, int httpPort, SrvUsListener listener)
             throws SrvUsException;
 
-    /** 実際のsrv.usにつなぐ. */
+    /** Connects to the real srv.us. */
     static Closeable openSrvUs(
             Path gameDirectory, SshKey key, String user, int httpPort, SrvUsListener listener)
             throws SrvUsException {

@@ -1,9 +1,9 @@
 package dev.sugawa.serverunneedglobalip.core.session;
 
-/** 接続での役割. HELLOの返し方が違う. */
+/** Role in a connection. The roles reply to HELLO differently. */
 public enum Role {
-    /** Minecraftサーバの側. */
+    /** Minecraft server side. */
     SERVER,
-    /** Minecraftクライアントの側. */
+    /** Minecraft client side. */
     CLIENT
 }

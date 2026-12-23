@@ -1,10 +1,10 @@
 package dev.sugawa.serverunneedglobalip.core.config;
 
 /**
- * SRV_USモードだけで使う設定.
+ * Settings used only in SRV_US mode.
  *
- * @param key SSHの秘密鍵のファイル. 空なら自動で作る
- * @param user GitHubかGitLabのユーザー名. 空でもよい
- * @param typeToGenerate 自動で作る鍵の種類
+ * @param key SSH private key file. Generated automatically if empty
+ * @param user GitHub or GitLab user name. May be empty
+ * @param typeToGenerate type of the key to generate automatically
  */
 public record SrvUsConfig(String key, String user, SshKeyType typeToGenerate) {}

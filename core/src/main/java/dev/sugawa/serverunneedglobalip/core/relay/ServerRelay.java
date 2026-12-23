@@ -5,11 +5,11 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 
-/** サーバ側の中継. Minecraftが待ち受けているポートに接続する. */
+/** Relay on the server side. Connects to the port that Minecraft listens on. */
 public final class ServerRelay {
     private ServerRelay() {}
 
-    /** Minecraftに接続して中継を始める. 失敗したらセッションを切断する. */
+    /** Connects to Minecraft and starts the relay. Disconnects the session on failure. */
     public static void start(Session session, int minecraftPort, PlayerAddresses addresses)
             throws IOException {
         Socket socket = new Socket();

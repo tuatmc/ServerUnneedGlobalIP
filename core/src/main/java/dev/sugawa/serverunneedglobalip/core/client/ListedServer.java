@@ -4,9 +4,9 @@ import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import java.util.Optional;
 
 /**
- * サーバ一覧に表示するもの.
+ * What the server list shows.
  *
- * @param info サーバの情報
- * @param natFailure NATチェックに失敗した理由. 成功すれば空
+ * @param info server info
+ * @param natFailure reason why the NAT check failed, or empty if it succeeded
  */
 public record ListedServer(ServerInfo info, Optional<Exception> natFailure) {}

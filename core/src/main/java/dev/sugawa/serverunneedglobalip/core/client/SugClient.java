@@ -15,27 +15,30 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-/** HTTPモードのサーバの情報を取得し, 接続する. どのメソッドも複数のスレッドから同時に呼べる. */
+/**
+ * Fetches the info of servers exposed over https and connects to them. All methods can be called
+ * from several threads at the same time.
+ */
 public final class SugClient implements Closeable {
-    /** 設定. */
+    /** Settings. */
     private final ConfigManager config;
 
-    /** HTTPモードのサーバのホスト名から, 問い合わせ先のURLを作る. */
+    /** Creates the URL to send requests to from the host name of a server exposed over https. */
     private final Function<String, URI> httpBaseUri;
 
-    /** サーバとの通信. */
+    /** Communication with the servers. */
     private final HttpClient http = HttpClient.newHttpClient();
 
-    /** サーバ一覧の問い合わせ. */
+    /** Queries for the server list. */
     private final ServerListing listing = new ServerListing(System::nanoTime);
 
-    /** 開いている接続. */
+    /** Open connections. */
     private final Set<ClientConnection> connections = new HashSet<>();
 
-    /** 閉じ始めたか. */
+    /** Whether closing has started. */
     private boolean closed;
 
-    /** 設定は使うたびに読む. */
+    /** Creates a client. The settings are read each time they are used. */
     public SugClient(ConfigProvider config) {
         this(config, SugClient::httpsBaseUri);
     }
@@ -46,31 +49,39 @@ public final class SugClient implements Closeable {
     }
 
     /**
-     * HTTPモードのサーバでありうるアドレスか. 通常のサーバに問い合わせを送らないように, 試す対象を絞る.
+     * Returns whether the address may be a server exposed over https. Narrows down what to try, so
+     * that requests are not sent to normal servers.
      *
-     * @param address プレイヤーが入力したアドレスのホスト名とポート. ポートが付いていればfalse
+     * @param address host name and port of the address that the player entered. The result is false
+     *     if it has a port
      */
     public static boolean mayBeHttpServer(String address) {
         return HttpServerAddress.isCandidate(address);
     }
 
     /**
-     * サーバ一覧に表示するものを, serverinfoの取得とNATチェックが両方終わるまでブロックして返す.
+     * Returns what the server list shows. Blocks until both the server info fetch and the NAT check
+     * end.
      *
-     * <p>結果は失敗も含め, 終わってから10秒間使い回す. serverinfoを取得できてからNATチェックを始め, 取得できなければ例外を投げる.
+     * <p>Results, including failures, are reused for 10 seconds after they end. The NAT check
+     * starts after the server info is fetched. If it cannot be fetched, an exception is thrown.
      *
-     * <p>呼び出したスレッドをinterruptすると中断できる. 始めた問い合わせは, 同じ結果を待つ他の呼び出しのために, それぞれの制限時間まで続ける.
+     * <p>Interrupting the calling thread stops the wait. Queries that have started continue until
+     * their own time limits, for other callers that wait for the same result.
      */
     public ListedServer list(TargetServer server) throws SugException, IOException {
         return listing.list(server, () -> fetchServerInfo(server), this::checkNat);
     }
 
     /**
-     * 接続できるまでブロックし, Minecraftの接続先を返す. 同じLANならサーバのLANのアドレス, 違えばlocalhost.
+     * Blocks until connected and returns the address for Minecraft to connect to. This is the
+     * server's LAN address on the same LAN, and localhost otherwise.
      *
-     * <p>呼び出したスレッドをinterruptすると中断できる. hole punchingの間は, 成否が決まるまで待つ.
+     * <p>Interrupting the calling thread cancels the call. During hole punching, the call waits
+     * until it succeeds or fails.
      *
-     * @param onNatChecked NATチェックに成功した直後に, 呼び出したスレッドで1回だけ呼ぶ. 失敗したら呼ばない. 非検査例外を投げても接続は続ける
+     * @param onNatChecked called once on the calling thread right after the NAT check succeeds. Not
+     *     called if it fails. The connection continues even if this throws an unchecked exception
      */
     public InetSocketAddress connect(TargetServer server, Runnable onNatChecked)
             throws SugException, IOException {
@@ -79,7 +90,7 @@ public final class SugClient implements Closeable {
         }
     }
 
-    /** 実行中の処理を打ち切り, 接続の送り残しを送り終えるまでブロックする. */
+    /** Aborts running operations and blocks until the remaining data of the connections is sent. */
     @Override
     public void close() {
         List<ClientConnection> remaining;
@@ -91,32 +102,32 @@ public final class SugClient implements Closeable {
         remaining.forEach(ClientConnection::close);
     }
 
-    /** 最新のserverinfoを取得する. */
+    /** Fetches the latest server info. */
     private ServerInfo fetchServerInfo(TargetServer server) throws SugException {
         try (HttpClientSignaling signaling = openSignaling(server)) {
             return signaling.fetchServerInfo();
         }
     }
 
-    /** NATがhole punchingに対応しているか調べる. 対応していなければ例外を投げる. */
+    /** Checks whether the NAT supports hole punching. Throws an exception if it does not. */
     private InetSocketAddress checkNat() throws SugException, IOException {
         try (ClientConnection connection = openConnection()) {
             return connection.checkNat();
         }
     }
 
-    /** サーバとの通信を用意する. */
+    /** Prepares the communication with the server. */
     private HttpClientSignaling openSignaling(TargetServer server) {
         URI baseUri = httpBaseUri.apply(HttpServerAddress.host(server.host()));
         return new HttpClientSignaling(http, baseUri, server.connectionId());
     }
 
-    /** 実際のトンネルに問い合わせるURL. */
+    /** Returns the URL for requests to the real tunnel. */
     private static URI httpsBaseUri(String host) {
         return URI.create("https://" + host + "/");
     }
 
-    /** 閉じるまで覚えておく接続を開く. */
+    /** Opens a connection and remembers it until it closes. */
     private ClientConnection openConnection() throws SugException, IOException {
         ClientConnection connection = new ClientConnection(config.common(), this::forget);
         synchronized (this) {
@@ -129,7 +140,7 @@ public final class SugClient implements Closeable {
         throw new IOException("Already closed");
     }
 
-    /** 閉じた接続を忘れる. */
+    /** Forgets a closed connection. */
     private synchronized void forget(ClientConnection connection) {
         connections.remove(connection);
     }

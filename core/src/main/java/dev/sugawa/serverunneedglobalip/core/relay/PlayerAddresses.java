@@ -7,18 +7,21 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Minecraftから見たTCPの接続元と, プレイヤーの実際のIPの対応. */
+/** Mapping from the TCP source that Minecraft sees to the player's actual IP. */
 public final class PlayerAddresses {
-    /** TCPの接続元ごとのセッション. */
+    /** Sessions by TCP source. */
     private final Map<InetSocketAddress, Session> sessions = new ConcurrentHashMap<>();
 
-    /** 実際のIPを返す. 中継した接続でなければ空. */
+    /** Returns the actual IP. Empty if the connection is not relayed. */
     public Optional<InetAddress> find(InetSocketAddress tcpRemote) {
         return Optional.ofNullable(sessions.get(tcpRemote))
                 .map(session -> session.peer().getAddress());
     }
 
-    /** セッションが破棄されるまで登録する. 同じポートが後のセッションに使われていれば, 破棄のときに消さない. */
+    /**
+     * Registers the session until it is discarded. If a later session uses the same port by then,
+     * its entry is kept.
+     */
     void register(InetSocketAddress tcpLocal, Session session) {
         sessions.put(tcpLocal, session);
         session.onClose(() -> sessions.remove(tcpLocal, session));

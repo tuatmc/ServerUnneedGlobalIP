@@ -11,27 +11,33 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
-/** HELLOとストリームをロック1つで守り, 変化を待てるようにする. ロック中に送信もTCPの読み書きもしない. */
+/**
+ * Guards HELLO and the stream with one lock, and lets threads wait for changes. Never sends
+ * packets, or reads or writes TCP, while holding the lock.
+ */
 final class SessionStream {
-    /** 全メンバを守るロック. */
+    /** Lock that guards all members. */
     private final ReentrantLock lock = new ReentrantLock();
 
-    /** 待っているスレッドに変化を伝える. */
+    /** Signals changes to the waiting threads. */
     private final Condition changed = lock.newCondition();
 
-    /** 接続の確立. */
+    /** Establishment of the connection. */
     private final HelloHandshake handshake;
 
-    /** 確立後のストリーム. */
+    /** Stream used after the connection is established. */
     private final ReliableStream stream;
 
-    /** 中継しているTCP接続. 無ければnull. */
+    /** TCP connection being relayed. Null if there is none. */
     private Closeable tcp;
 
-    /** 送信を終えたか. 確立前なら取りやめたことを表す. */
+    /**
+     * Whether sending is finished. Before the connection is established, this means that it was
+     * canceled.
+     */
     private boolean finishing;
 
-    /** 切断が済み, 残りのパケットも送り終えたか. */
+    /** Whether the disconnection is complete and the remaining packets are also sent. */
     private boolean flushed;
 
     SessionStream(HelloHandshake handshake, ReliableStream stream) {
@@ -39,7 +45,7 @@ final class SessionStream {
         this.stream = stream;
     }
 
-    /** ロックして実行する. */
+    /** Runs the action while holding the lock. */
     private <T> T locked(Supplier<T> action) {
         lock.lock();
         try {
@@ -49,7 +55,7 @@ final class SessionStream {
         }
     }
 
-    /** ロックして状態を変え, 待っているスレッドを起こす. */
+    /** Changes the state while holding the lock, and wakes the waiting threads. */
     private void change(Runnable action) {
         locked(() -> {
             action.run();
@@ -58,7 +64,7 @@ final class SessionStream {
         });
     }
 
-    /** 相手からのパケットを処理する. */
+    /** Handles a packet from the peer. */
     void receive(Packet packet) {
         change(() -> {
             if (stream.finished()) {
@@ -71,7 +77,7 @@ final class SessionStream {
         });
     }
 
-    /** 期限を過ぎた処理を行う. */
+    /** Does the work whose deadline has passed. */
     void advance() {
         change(() -> {
             if (!finishing) {
@@ -81,7 +87,7 @@ final class SessionStream {
         });
     }
 
-    /** 次に{@link #advance}を呼ぶ時刻. */
+    /** Returns the time of the next {@link #advance} call. */
     OptionalLong nextDeadlineNanos() {
         return locked(() ->
                 handshake.isEstablished() || finishing
@@ -89,7 +95,10 @@ final class SessionStream {
                         : handshake.nextDeadlineNanos());
     }
 
-    /** 送るパケットを1つ取り出す. 切断が済んでいて空なら送り終えたとみなす. */
+    /**
+     * Takes one packet to send. If the disconnection is complete and there is none, treats
+     * everything as sent.
+     */
     Optional<Packet> pollPacket() {
         return locked(() -> {
             if (handshake.pollHello()) {
@@ -104,7 +113,7 @@ final class SessionStream {
         });
     }
 
-    /** 確立か失敗まで待つ. */
+    /** Waits until the connection is established or fails. */
     void awaitEstablished() throws HelloTimeoutException, IOException {
         locked(() -> {
             while (handshake.isWaiting() && !finishing) {
@@ -120,7 +129,10 @@ final class SessionStream {
         }
     }
 
-    /** 上限を下回るのを待ってデータを送る. 送信を終えた後は捨てる. */
+    /**
+     * Waits until the unacknowledged data is below the limit, then sends the data. Drops the data
+     * after sending is finished.
+     */
     void write(ByteBuffer data) {
         locked(() -> {
             while (stream.unackedBytes() >= ReliableStream.MAX_BUFFERED_BYTES && !isEnded()) {
@@ -131,7 +143,10 @@ final class SessionStream {
         });
     }
 
-    /** 受信したデータを待って取り出す. 切断が済んで残りも無ければ空. */
+    /**
+     * Waits for received data and takes it. Empty if the disconnection is complete and no data
+     * remains.
+     */
     Optional<ByteBuffer> read() {
         return locked(() -> {
             Optional<ByteBuffer> data = stream.pollData();
@@ -143,18 +158,21 @@ final class SessionStream {
         });
     }
 
-    /** 送信を終える. */
+    /** Finishes sending. */
     void finish() {
         change(this::finishLocked);
     }
 
-    /** ロックした状態で送信を終える. */
+    /** Finishes sending. The caller holds the lock. */
     private void finishLocked() {
         finishing = true;
         stream.finish(System.nanoTime());
     }
 
-    /** TCP接続が無ければ送信を終える. あればfalseを返し, 何もしない. */
+    /**
+     * Finishes sending if there is no TCP connection. If there is one, returns false and does
+     * nothing.
+     */
     boolean finishUnlessAttached() {
         return locked(() -> {
             if (tcp != null) {
@@ -166,7 +184,10 @@ final class SessionStream {
         });
     }
 
-    /** TCP接続を結びつける. 先に相手が切断していても, 届いたデータを渡せるように受け付ける. 送信を終えていればfalse. */
+    /**
+     * Attaches the TCP connection. Accepts it even if the peer has already disconnected, so that
+     * the received data can be passed on. Returns false if sending is finished.
+     */
     boolean attach(Closeable connection) {
         return locked(() -> {
             if (finishing) {
@@ -177,27 +198,33 @@ final class SessionStream {
         });
     }
 
-    /** 結びつけたTCP接続. */
+    /** Returns the attached TCP connection. */
     Optional<Closeable> attached() {
         return locked(() -> Optional.ofNullable(tcp));
     }
 
-    /** 中継するTCP接続が無いまま切断が済み, 以後も{@link #attach}されないか. */
+    /**
+     * Returns whether the disconnection completed with no TCP connection to relay and no later
+     * {@link #attach} can succeed.
+     */
     boolean isAbandoned() {
         return locked(() -> flushed && finishing && tcp == null);
     }
 
-    /** これ以上送れないか. */
+    /** Returns whether nothing more can be sent. */
     private boolean isEnded() {
         return finishing || stream.finished();
     }
 
-    /** 相手のFINから上限までに届かなかったバイト数. */
+    /**
+     * Returns the number of bytes that did not arrive within the time limit after the FIN of the
+     * peer.
+     */
     int missingBytes() {
         return locked(stream::missingBytes);
     }
 
-    /** ACKが進まず打ち切ったか. */
+    /** Returns whether the session was aborted because the ACKs did not advance. */
     boolean stalled() {
         return locked(stream::stalled);
     }

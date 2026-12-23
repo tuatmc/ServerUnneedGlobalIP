@@ -12,21 +12,24 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 1つのTCP接続とセッションの間を, 読みと書きの2つのスレッドで中継する. */
+/**
+ * Relays between one TCP connection and a session with two threads, one for reading and one for
+ * writing.
+ */
 final class TcpRelay {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(TcpRelay.class);
 
-    /** TCPから1回に読む最大のバイト数. */
+    /** Maximum number of bytes to read from TCP at once. */
     private static final int READ_SIZE = 64 * 1024;
 
-    /** 書き終えてから, Minecraftが閉じるのを待つ上限. */
+    /** Maximum time to wait for Minecraft to close after writing is finished. */
     private static final Duration LINGER = Duration.ofSeconds(1);
 
-    /** 中継するセッション. */
+    /** Session to relay. */
     private final Session session;
 
-    /** Minecraftとの接続. */
+    /** Connection with Minecraft. */
     private final Socket socket;
 
     private TcpRelay(Session session, Socket socket) {
@@ -34,7 +37,9 @@ final class TcpRelay {
         this.socket = socket;
     }
 
-    /** 中継を始める. 既にセッションが切れていれば, 接続を閉じて失敗する. */
+    /**
+     * Starts the relay. If the session is already disconnected, closes the connection and fails.
+     */
     static void start(Session session, Socket socket) throws IOException {
         if (!session.attach(socket)) {
             socket.close();
@@ -49,7 +54,10 @@ final class TcpRelay {
                 .start(() -> relay.writeUntilClosed(reader));
     }
 
-    /** TCPが閉じるまで読んで送る. 異常な切断もEOFと同じに扱う. */
+    /**
+     * Reads from TCP and sends the data until TCP closes. Treats an abnormal disconnection like
+     * EOF.
+     */
     private void readUntilClosed() {
         try {
             InputStream in = socket.getInputStream();
@@ -64,7 +72,10 @@ final class TcpRelay {
         }
     }
 
-    /** セッションが切れるまで受信したデータを書き, TCPを閉じてセッションを破棄する. */
+    /**
+     * Writes received data until the session is disconnected, then closes TCP and discards the
+     * session.
+     */
     private void writeUntilClosed(Thread reader) {
         try (socket) {
             socket.setTcpNoDelay(true);
@@ -81,7 +92,7 @@ final class TcpRelay {
         }
     }
 
-    /** 受信したデータを残らず書く. */
+    /** Writes all received data. */
     private void writeAll(OutputStream out) throws IOException {
         Optional<ByteBuffer> received = session.read();
         while (received.isPresent()) {
@@ -91,7 +102,10 @@ final class TcpRelay {
         }
     }
 
-    /** 書けなくなったので送信を終え, セッションが切れるまで受信したデータを捨てる. */
+    /**
+     * Finishes sending because writing is no longer possible, and drops received data until the
+     * session is disconnected.
+     */
     private void discardUntilClosed() {
         session.finish();
         boolean received;

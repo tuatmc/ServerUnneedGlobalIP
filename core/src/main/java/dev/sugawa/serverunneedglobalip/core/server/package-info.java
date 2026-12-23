@@ -1,2 +1,2 @@
-/** サーバ側の起動から終了までの流れ. */
+/** Flow of the server side from start to stop. */
 package dev.sugawa.serverunneedglobalip.core.server;

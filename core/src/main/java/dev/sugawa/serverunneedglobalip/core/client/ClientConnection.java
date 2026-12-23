@@ -19,27 +19,27 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** 1つの接続で使うUDPポート. STUNからデータの通信まで同じポートを使い続ける. */
+/** UDP port used by one connection. Keeps using the same port from STUN to the data transfer. */
 final class ClientConnection implements Closeable {
-    /** ロガー. */
+    /** Logger. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientConnection.class);
 
-    /** サーバ側のSTUNの制限時間に足す, responseを待つ時間の余裕. */
+    /** Extra time to wait for the response, added to the server-side STUN timeout. */
     private static final Duration RESPONSE_MARGIN = Duration.ofSeconds(10);
 
-    /** 送受信に使うソケット. */
+    /** Socket used for sending and receiving. */
     private final UdpEndpoint endpoint = UdpEndpoint.open(0);
 
-    /** グローバルのアドレスの取得元. */
+    /** Source of the global address. */
     private final NatChecker nat;
 
-    /** サーバとのセッション. */
+    /** Session with the server. */
     private final SessionManager sessions;
 
-    /** responseを待つ時間. */
+    /** Time to wait for the response. */
     private final Duration responseTimeout;
 
-    /** 閉じた後に呼ぶ処理. */
+    /** Callback to run after closing. */
     private final Consumer<ClientConnection> onClosed;
 
     ClientConnection(CommonConfig config, Consumer<ClientConnection> onClosed) throws IOException {
@@ -49,7 +49,7 @@ final class ClientConnection implements Closeable {
         this.onClosed = onClosed;
     }
 
-    /** セッションの設定を取り出す. */
+    /** Extracts the session settings. */
     private static SessionConfig sessionConfig(CommonConfig config) {
         return new SessionConfig(
                 config.helloTimeout(),
@@ -58,12 +58,15 @@ final class ClientConnection implements Closeable {
                 config.ackDelay());
     }
 
-    /** グローバルのアドレスを調べる. */
+    /** Finds the global address. */
     InetSocketAddress checkNat() throws SugException {
         return nat.check();
     }
 
-    /** Minecraftの接続先を返す. 中継を始めれば切断したときに, 始めなければすぐに自身を閉じる. */
+    /**
+     * Returns the address for Minecraft to connect to. Closes itself on disconnection if the relay
+     * started, or immediately if it did not.
+     */
     InetSocketAddress connect(HttpClientSignaling signaling, Runnable onNatChecked)
             throws SugException, IOException {
         boolean relaying = false;
@@ -88,7 +91,7 @@ final class ClientConnection implements Closeable {
         }
     }
 
-    /** 通知先の失敗で接続を止めない. */
+    /** Runs the callback without letting its failure stop the connection. */
     private static void notifySafely(Runnable onNatChecked) {
         try {
             onNatChecked.run();
@@ -97,12 +100,12 @@ final class ClientConnection implements Closeable {
         }
     }
 
-    /** グローバルのIPが一致すれば, 同じLANにいるとみなす. */
+    /** Returns whether the global IPs match, which is taken to mean the same LAN. */
     private static boolean isSameNetwork(InetSocketAddress self, InetSocketAddress server) {
         return self.getAddress().equals(server.getAddress());
     }
 
-    /** hole punchingで接続し, 中継を始める. */
+    /** Connects by hole punching and starts the relay. */
     private InetSocketAddress startRelay(InetSocketAddress server)
             throws SugException, IOException {
         Session session = sessions.connect(server, Role.CLIENT);
@@ -110,7 +113,7 @@ final class ClientConnection implements Closeable {
         return ClientRelay.start(session);
     }
 
-    /** 送り残しを送り終えてから閉じる. 何度呼んでもよい. */
+    /** Closes after sending the remaining data. Can be called any number of times. */
     @Override
     public void close() {
         sessions.close();

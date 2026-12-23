@@ -3,14 +3,14 @@ package dev.sugawa.serverunneedglobalip.core.config;
 import java.time.Duration;
 
 /**
- * サーバのみの設定.
+ * Settings for the server only.
  *
- * @param serverIp サーバのLANのIPアドレス.空なら未指定
- * @param serverinfoInterval serverinfoを更新する間隔
- * @param sugPort UDP hole punchingに使うUDPのポート
- * @param httpPort HTTPを待ち受けるTCPのポート
- * @param mode シグナリングの方法
- * @param srvUs SRV_USモードだけで使う設定
+ * @param serverIp LAN IP address of the server. Unspecified if empty
+ * @param serverinfoInterval interval at which the server info is refreshed
+ * @param sugPort UDP port used for UDP hole punching
+ * @param httpPort TCP port to listen on for HTTP
+ * @param mode signaling method
+ * @param srvUs settings used only in SRV_US mode
  */
 public record ServerConfig(
         String serverIp,
