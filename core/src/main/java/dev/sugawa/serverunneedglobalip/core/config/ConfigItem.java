@@ -123,7 +123,8 @@ public final class ConfigItem<T> {
                             + " HTTP exposes it through a tunnel that you set up yourself");
 
     /**
-     * SSH private key file used in SRV_US mode. If empty, a key is created and its path is written.
+     * SSH private key file used in SRV_US mode. If empty, the key in the default location is used,
+     * or created if there is none, and its path is written.
      */
     public static final ConfigItem<String> KEY =
             new ConfigItem<>(
@@ -133,7 +134,8 @@ public final class ConfigItem<T> {
                     "",
                     "SSH private key file used in SRV_US mode."
                             + " Keys with a passphrase cannot be used."
-                            + " Leave empty to create a key and have its path written here."
+                            + " Leave empty to use the key in ./config/ServerUnneedGlobalIP/"
+                            + " (created if there is none) and have its path written here."
                             + " Relative paths start from the server directory."
                             + " Use / as the separator."
                             + " Example: ./config/ServerUnneedGlobalIP/ed25519");
@@ -149,14 +151,15 @@ public final class ConfigItem<T> {
                             + " The server is then also exposed at <user name>.gh.srv.us or"
                             + " <user name>-1.gl.srv.us. May be empty");
 
-    /** Type of the key created automatically. */
+    /** Type of the key to use when KEY is empty. */
     public static final ConfigItem<String> GENERATE_KEY_TYPE =
             new ConfigItem<>(
                     "GENERATE_KEY_TYPE",
                     ConfigType.SERVER,
                     String.class,
                     "ED25519",
-                    "Type of the key to create when KEY is empty. ED25519, ECDSA or RSA");
+                    "Type of the key to use when KEY is empty (created if there is none)."
+                            + " ED25519, ECDSA or RSA");
 
     /** All items. */
     private static final List<ConfigItem<?>> ALL =

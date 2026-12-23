@@ -216,9 +216,9 @@ These are the config items that are changed most often. See the table in [howtow
 | Name | File | Default | Description |
 | --- | --- | --- | --- |
 | `MODE` | server | `SRV_US` | `SRV_US` or `HTTP` (case-sensitive) |
-| `KEY` | server | `""` | SSH private key file used in SRV_US mode. If empty, a key is created automatically and its path is written here |
+| `KEY` | server | `""` | SSH private key file used in SRV_US mode. If empty, the key in `config/ServerUnneedGlobalIP/` is used (created if there is none), and its path is written here |
 | `GITHUBLAB_USER` | server | `""` | GitHub or GitLab user name where the public key of `KEY` is registered. May be empty |
-| `GENERATE_KEY_TYPE` | server | `ED25519` | Type of the key to create when `KEY` is empty. `ED25519`, `ECDSA` or `RSA` |
+| `GENERATE_KEY_TYPE` | server | `ED25519` | Type of the key to use when `KEY` is empty (created if there is none). `ED25519`, `ECDSA` or `RSA` |
 | `HTTP_PORT` | server | `8080` | TCP port of `127.0.0.1` to listen on in both modes |
 | `SUG_PORT` | server | `8080` | UDP port used for UDP hole punching. It does not have to be opened on the router |
 | `SERVER_IP` | server | `""` | LAN IPv4 address of the server. If empty, it is detected automatically |

@@ -8,9 +8,9 @@ SUG_PORT = 8080
 HTTP_PORT = 8080
 # SRV_US or HTTP. SRV_US exposes the server over https through srv.us. HTTP exposes it through a tunnel that you set up yourself
 MODE = "SRV_US"
-# SSH private key file used in SRV_US mode. Keys with a passphrase cannot be used. Leave empty to create a key and have its path written here. Relative paths start from the server directory. Use / as the separator. Example: ./config/ServerUnneedGlobalIP/ed25519
+# SSH private key file used in SRV_US mode. Keys with a passphrase cannot be used. Leave empty to use the key in ./config/ServerUnneedGlobalIP/ (created if there is none) and have its path written here. Relative paths start from the server directory. Use / as the separator. Example: ./config/ServerUnneedGlobalIP/ed25519
 KEY = ""
 # GitHub or GitLab user name where the public key of KEY is registered. The server is then also exposed at <user name>.gh.srv.us or <user name>-1.gl.srv.us. May be empty
 GITHUBLAB_USER = ""
-# Type of the key to create when KEY is empty. ED25519, ECDSA or RSA
+# Type of the key to use when KEY is empty (created if there is none). ED25519, ECDSA or RSA
 GENERATE_KEY_TYPE = "ED25519"

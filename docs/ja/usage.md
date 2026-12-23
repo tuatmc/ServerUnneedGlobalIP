@@ -216,9 +216,9 @@ ngrok http http://127.0.0.1:8080
 | 名前 | ファイル | 標準の値 | 説明 |
 | --- | --- | --- | --- |
 | `MODE` | server | `SRV_US` | `SRV_US` か `HTTP` (大文字小文字を区別します) |
-| `KEY` | server | `""` | SRV_USモードで使うSSHの秘密鍵のファイル.空のときは自動で作り,ここに書く |
+| `KEY` | server | `""` | SRV_USモードで使うSSHの秘密鍵のファイル.空のときは `config/ServerUnneedGlobalIP/` の鍵を使い (無ければ作る),そのパスをここに書く |
 | `GITHUBLAB_USER` | server | `""` | `KEY` の公開鍵を登録したGitHubかGitLabのユーザー名.空でもよい |
-| `GENERATE_KEY_TYPE` | server | `ED25519` | `KEY` が空のときに作る鍵の種類.`ED25519`,`ECDSA`,`RSA` |
+| `GENERATE_KEY_TYPE` | server | `ED25519` | `KEY` が空のときに使う鍵の種類 (無ければ作る).`ED25519`,`ECDSA`,`RSA` |
 | `HTTP_PORT` | server | `8080` | 両方のモードで待ち受ける `127.0.0.1` のTCPのポート |
 | `SUG_PORT` | server | `8080` | UDP hole punchingに使うUDPのポート.ルータでの開放は不要 |
 | `SERVER_IP` | server | `""` | サーバのLANのIPv4アドレス.空のときは自動で取得する |

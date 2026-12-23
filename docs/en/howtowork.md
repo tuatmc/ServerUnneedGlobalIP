@@ -681,6 +681,6 @@ sequenceDiagram
 | `SUG_PORT` | `8080` | `SERVER` | UDP port used for UDP hole punching |
 | `HTTP_PORT` | `8080` | `SERVER` | TCP port of `127.0.0.1` to listen on for HTTP |
 | `MODE` | `SRV_US` | `SERVER` | How to expose the server. `SRV_US` or `HTTP`. Case-sensitive |
-| `KEY` | `""` | `SERVER` | SSH private key file used in `SRV_US` mode. A relative path starts from the server directory. The separator is `/`. If empty, a key is created in `./config/ServerUnneedGlobalIP/` and its path is written here |
+| `KEY` | `""` | `SERVER` | SSH private key file used in `SRV_US` mode. A relative path starts from the server directory. The separator is `/`. If empty, the key in `./config/ServerUnneedGlobalIP/` is used (created if there is none), and its path is written here |
 | `GITHUBLAB_USER` | `""` | `SERVER` | GitHub or GitLab user name where the public key of `KEY` is registered. May be empty |
-| `GENERATE_KEY_TYPE` | `ED25519` | `SERVER` | Type of the key to create when `KEY` is empty. `ED25519`, `ECDSA` or `RSA`. Case-sensitive |
+| `GENERATE_KEY_TYPE` | `ED25519` | `SERVER` | Type of the key to use when `KEY` is empty (created if there is none). `ED25519`, `ECDSA` or `RSA`. Case-sensitive |
