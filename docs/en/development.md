@@ -59,7 +59,7 @@ mise run test
 - The build uses the newest loader. The minimum version required from users is written separately in `<runtime>-min-mc<version>`, and this one goes into the mod metadata
   - Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported at or above the minimum version, including betas
   - The value of the minimum version is the oldest version confirmed to work, not counting betas. Raise it by hand only when compatibility breaks
-  - For a Minecraft version whose loader has no official release yet (on Forge, no recommended version), write a beta confirmed to work, and review it when the release is out
+  - If the loader has no official release (on Forge, no recommended version) for the oldest Minecraft version of a module, write a beta confirmed to work, and review it when the release is out. Example: 26.1 on Forge and NeoForge
 
 ## Supported versions
 
@@ -68,17 +68,17 @@ mise run test
 | Fabric | 26.4 | Yes |
 | .. | 26.3 | Yes |
 | .. | 26.2 | Yes |
-| .. | 26.1.2 | Yes |
+| .. | 26.1 | Yes |
 | .. | 1.21.1 | Yes |
 | Forge | 26.4 | Yes |
 | .. | 26.3 | Yes |
 | .. | 26.2 | Yes |
-| .. | 26.1.2 | Yes |
+| .. | 26.1 | Yes |
 | .. | 1.21.1 | Yes |
 | NeoForge | 26.4 | Yes |
 | .. | 26.3 | Yes |
 | .. | 26.2 | Yes |
-| .. | 26.1.2 | Yes |
+| .. | 26.1 | Yes |
 | .. | 1.21.1 | Yes |
 
 - Fabric needs Fabric API
@@ -151,7 +151,7 @@ mise run test
 | PR to `main` | All builds and tests, including the format and lint checks. For a PR that changes only loader version lines, only those jars are built |
 
 - In a PR to `main`, if only the lines for each Minecraft version (`-mc<digits>`) in `gradle/libs.versions.toml` changed, only the jars of those lines are built (`scripts/ci/modules.sh`)
-  - The start of the line name determines the runtime, and the digits after `-mc` determine the version. The digits are the version directory name without the dots (`neoforge-mc2612` is `NeoForge:26.1.2`)
+  - The start of the line name determines the runtime, and the digits after `-mc` determine the version. The digits are the version directory name without the dots (`neoforge-mc261` is `NeoForge:26.1`)
   - If even one other file or line (such as `forge-gradle`) changed, everything is built. The format and lint checks and the core tests always run
   - This is decided by the diff of the whole PR, so even if `main` is merged into the PR, the changes of `main` are not counted
   - Locally, you can check it with `./scripts/ci/modules.sh <base> <head>`. If it prints nothing, everything is built
