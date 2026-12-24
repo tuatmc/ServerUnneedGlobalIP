@@ -18,7 +18,7 @@ while IFS= read -r line; do
     [[ $line =~ $re ]] || exit 0
     runtime=${runtimes[${BASH_REMATCH[1]}]}
     digits=${BASH_REMATCH[3]}
-    # The digits after -mc are the version directory name without dots (2612 for 26.1.2)
+    # The digits after -mc are the version directory name without dots (261 for 26.1)
     module=$(git ls-tree -r --name-only "$head" -- "$runtime" |
         sed -n "s|^\($runtime/[^/]*\)/build\.gradle\.kts$|\1|p" |
         while IFS= read -r dir; do

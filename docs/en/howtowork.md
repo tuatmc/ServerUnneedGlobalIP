@@ -305,9 +305,9 @@ flowchart TB
       - If `protocol` differs, the version name in red and the incompatible icon are shown instead of the player count
       - For mod compatibility, only what the loader shows in the normal list is shown. This mod does not judge it
         - Forge 1.21.1: a compatible or incompatible mark, and an explanation of the reason
-        - Forge 26.4, 26.3, 26.2, 26.1.2: only an explanation of the reason
+        - Forge 26.4, 26.3, 26.2, 26.1: only an explanation of the reason
         - Fabric 26.4, 26.3: the version name in red and the incompatible icon when a mod declared as required does not match
-        - NeoForge, and Fabric 26.2, 26.1.2, 1.21.1: nothing
+        - NeoForge, and Fabric 26.2, 26.1, 1.21.1: nothing
     - If `status` is missing or cannot be read, the player count is shown as `???`. Joining is still possible
     - If serverinfo cannot be obtained, the result of the normal connection is shown as it is
     - A failed NAT check is shown in red at the player count. The text shown when hovering lists the reason, the player count and the player names, in this order
