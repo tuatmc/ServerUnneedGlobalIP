@@ -10,23 +10,24 @@ See [howtowork.md](howtowork.md) for how it works.
 
 | Loader | Minecraft | Requirements |
 | --- | --- | --- |
-| Fabric | 26.4, 26.3, 26.2, 26.1.2, 1.21.1 | Fabric Loader at or above the version in the table below, and Fabric API |
-| Forge | 26.4, 26.3, 26.2, 26.1.2, 1.21.1 | Forge at or above the version in the table below |
-| NeoForge | 26.4, 26.3, 26.2, 26.1.2, 1.21.1 | NeoForge at or above the version in the table below |
+| Fabric | 26.4, 26.3, 26.2, 26.1, 1.21.1 | Fabric Loader at or above the version in the table below, and Fabric API |
+| Forge | 26.4, 26.3, 26.2, 26.1, 1.21.1 | Forge at or above the version in the table below |
+| NeoForge | 26.4, 26.3, 26.2, 26.1, 1.21.1 | NeoForge at or above the version in the table below |
 
 | Minecraft | Fabric Loader | Forge | NeoForge | Java |
 | --- | --- | --- | --- | --- |
 | 26.4 | 0.20.0 | 67.0.6 | 26.4.0.34-beta | 25 |
 | 26.3 | 0.19.3 | 66.1.0 | 26.3.0.76 | 25 |
 | 26.2 | 0.18.4 | 65.1.0 | 26.2.0.57 | 25 |
-| 26.1.2 | 0.18.4 | 64.1.0 | 26.1.2.71 | 25 |
+| 26.1 | 0.18.4 | 62.0.0 | 26.1.0.1-beta | 25 |
 | 1.21.1 | 0.15.11 | 52.0.0 | 21.1.1 | 21 |
 
 - Choose the jar that matches your loader and Minecraft version. Example: the jar for Forge 26.4 is `serverunneedglobalip-<mod version>-forge-26.4-<Forge version>.jar`
   - The last number is the loader version used for the build. Your loader does not have to be the same version. Any version at or above the one in the table above works
-- Each jar works on its Minecraft version and later, up to but not including the next version. Example: the jar for 26.3 works on 26.3.x, and the jar for 26.1.2 works on 26.1.x from 26.1.2
+- Each jar works on its Minecraft version and later, up to but not including the next version. Example: the jar for 26.1 works on 26.1, 26.1.1 and 26.1.2
 - The jar for 1.21.1 works only on 1.21.1
 - Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported at or above the version in the table above, including betas
+  - NeoForge has only betas for 26.1 and 26.1.1
 - Only dedicated servers are supported. Singleplayer worlds opened to LAN are not supported
 
 ## Installation
@@ -94,7 +95,7 @@ Saved the srv.us host key. ssh-ed25519 SHA256:... (...)
 - The list shows everything except the ping as for a normal server. Hover over the player count to see the names of the players on the server
 - Even if you press "Refresh", the player count may be up to about 15 seconds old
 - If the player count is `???`, the server does not give out its info. You can still join
-- For mod compatibility, the list shows only what your loader shows in the normal list. NeoForge, and Fabric on 26.2, 26.1.2 and 1.21.1, show nothing
+- For mod compatibility, the list shows only what your loader shows in the normal list. NeoForge, and Fabric on 26.2, 26.1 and 1.21.1, show nothing
 - If the player count shows "NAT check failed" in red, you cannot join from your network (see "Common errors" below)
 - If the server is stopped, "Can't connect to server" appears after about 30 seconds
 - If you open a screen such as "Add Server" while waiting, the moving ping icon may remain. Press "Refresh" to fix it
@@ -380,4 +381,4 @@ The mod has not been tested in the following environments.
 - Addresses with your name, using `GITHUBLAB_USER`
 - Long connections to srv.us
 - HTTP mode with the real Cloudflare Tunnel and ngrok
-- Joining in SRV_US mode on 26.2 and 26.1.2
+- Joining in SRV_US mode on 26.2 and 26.1
