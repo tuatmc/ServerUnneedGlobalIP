@@ -5,6 +5,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.util.function.IntSupplier;
 
 /**
  * UDP relay between the server and the client. Makes packets look as if they came from the global
@@ -15,22 +16,27 @@ final class FakeNat implements AutoCloseable {
             new DatagramSocket(new InetSocketAddress("127.0.0.2", 0));
     private final DatagramSocket clientSide =
             new DatagramSocket(new InetSocketAddress("127.0.0.3", 0));
-    private final InetSocketAddress server;
+    private final IntSupplier serverPort;
     private volatile InetSocketAddress client;
 
-    FakeNat(int serverPort) throws IOException {
-        server = new InetSocketAddress("127.0.0.1", serverPort);
+    /** The port is read for each packet, so it can be chosen after the sockets are open. */
+    FakeNat(IntSupplier serverPort) throws IOException {
+        this.serverPort = serverPort;
         Thread.ofPlatform().daemon().start(this::forwardToServer);
         Thread.ofPlatform().daemon().start(this::forwardToClient);
     }
 
     /** Converts the source of a STUN request to the external address. */
     InetSocketAddress translate(InetSocketAddress source) {
-        if (source.equals(server)) {
+        if (source.equals(server())) {
             return serverGlobal();
         }
         client = source;
         return clientGlobal();
+    }
+
+    private InetSocketAddress server() {
+        return new InetSocketAddress("127.0.0.1", serverPort.getAsInt());
     }
 
     InetSocketAddress serverGlobal() {
@@ -44,7 +50,7 @@ final class FakeNat implements AutoCloseable {
     private void forwardToServer() {
         try {
             while (true) {
-                forward(receive(serverSide), clientSide, server);
+                forward(receive(serverSide), clientSide, server());
             }
         } catch (IOException e) {
             close();
