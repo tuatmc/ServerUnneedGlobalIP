@@ -49,15 +49,13 @@ class HttpModeTest {
     private static final String SILENT_STUN = "127.0.0.1:1";
 
     private final Set<Thread> threadsBefore = Thread.getAllStackTraces().keySet();
-    private final int sugPort = unusedUdpPort();
+    private volatile int sugPort;
     private volatile UnaryOperator<InetSocketAddress> translation = UnaryOperator.identity();
     private final AtomicInteger statusReads = new AtomicInteger();
     private final RecordingListener listener = new RecordingListener();
     private final TestConfig config =
             new TestConfig()
                     .with(ConfigItem.MODE, "HTTP")
-                    .with(ConfigItem.HTTP_PORT, unusedTcpPort())
-                    .with(ConfigItem.SUG_PORT, sugPort)
                     .with(ConfigItem.HELLO_TIMEOUT, "4s")
                     .with(ConfigItem.HELLO_COUNT, 40)
                     .with(ConfigItem.ACK_DELAY, "10ms");
@@ -80,7 +78,7 @@ class HttpModeTest {
     @Test
     @DisabledOnOs(OS.MAC)
     void relaysThroughNatUntilServerCloses() throws Exception {
-        try (FakeNat nat = new FakeNat(sugPort);
+        try (FakeNat nat = new FakeNat(() -> sugPort);
                 SugServer server = server()) {
             translation = nat::translate;
             server.start();
@@ -227,7 +225,8 @@ class HttpModeTest {
     }
 
     /** Server that fails if the code for SRV_US mode is called. */
-    private SugServer server() {
+    private SugServer server() throws IOException {
+        useUnusedPorts();
         return new SugServer(
                 config,
                 null,
@@ -236,6 +235,15 @@ class HttpModeTest {
                 connectionId -> true,
                 listener,
                 client -> true);
+    }
+
+    /**
+     * Chooses the ports after the other sockets of the test are open, because those could take
+     * them.
+     */
+    private void useUnusedPorts() throws IOException {
+        sugPort = unusedUdpPort();
+        config.with(ConfigItem.HTTP_PORT, unusedTcpPort()).with(ConfigItem.SUG_PORT, sugPort);
     }
 
     /** Status returned by the given read, counted from 1. */
