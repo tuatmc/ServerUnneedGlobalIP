@@ -21,7 +21,7 @@ mise run raise <a|b|c> <target>...
 ```
 
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
-  - JDK 25でGradleを動かし,JDK 21でcoreをコンパイルする.JDK 8と17は`core/java8`のテストの実行だけに使う
+  - JDK 25でGradleを動かし,JDK 21でcoreをコンパイルする.JDK 8と17は`core/java8`のテストの実行と,開発時のMinecraft 1.20.4以前の実行に使う
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.2`)
   - `client`と`server`は,そのモジュールの最も古いMinecraftとローダーで動く.`newest`を付けると最も新しいもので動く
 - `mise run build`は,指定がなければすべてをビルドし,全てのMinecraftを準備する.代わりに,変えたモジュールだけをビルドする
@@ -50,7 +50,10 @@ mise run raise <a|b|c> <target>...
 | `core/java21/src/main` | Minecraftに触れないコード |
 | `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
 | `core/java21/src/minecraft-<バージョン>`, `core/java21/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード |
-| `core/java8/src/main` | 同じ内容のJava 8用のコード.まだどのモジュールも使わない |
+| `core/java8/src/main` | 同じ内容のJava 8用のコード |
+| `core/java8/src/minecraft`, `core/java8/src/minecraftClient` | リソースと,Minecraftにもローダーにも触れないコード.JDK,`core/java8`,Minecraftが持つライブラリ (Netty, log4j, Gson, Guava),Night Configだけを使う |
+| `core/java8/src/minecraft-<バージョン>`, `core/java8/src/minecraftClient-<バージョン>` | 1.17以降の,Minecraftに触れるコード.それより前はForgeとFabricでMinecraftのクラス名が違うので,`<ランタイム>/java8/src`に置く |
+| `Forge/java8/declaration` | 1.12.2までの`@Mod`アノテーションで使う定数のテンプレート |
 | `<ランタイム>/<core>/src/main`, `<ランタイム>/<core>/src/client` | そのcoreを使うモジュールの,ランタイムに触れるコードとリソース.`client`はクライアント用 |
 | `<ランタイム>/<core>/src/main-<バージョン>`, `<ランタイム>/<core>/src/client-<バージョン>` | 上のうち,バージョンで違うコード |
 | `<ランタイム>/<モジュール>/src/main` | 1つのモジュールだけのファイル |
@@ -60,6 +63,9 @@ mise run raise <a|b|c> <target>...
   - このフォルダの名前が,それを読むモジュールの名前に無いと,ビルドは失敗する
 - 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
 - 共有するコードはJava 21の構文で書く.`core/java8`ではJava 8の構文とAPIだけを使う
+  - バージョンの付くフォルダは,モジュールの最も古いMinecraftのJava用にコンパイルする.1.17より前は8,1.17は16,1.18からは17.mixinの`compatibilityLevel`と`fabric.mod.json`の`java`も同じ値になる
+  - `core/java8`のFabricのモジュールでは,クライアントのソースセットを分けない.Loomが1.18より前のMinecraftを分けられないため
+  - バージョンの付くフォルダは,どれかのローダーに要るところだけに作る.モジュールがまだ無いものは`gradle/mod.gradle.kts`の`plannedModules`に書いてある
   - coreのバグは`core/java21`と`core/java8`の両方で直す
 - 共有するコードのテストは`Fabric/<core>/src/test`に置き,重複して実行しないように,そのcoreを使う最新のFabricのモジュールだけで実行する
 - `core/java8`のテストはJava 8 (`test`) とJava 17 (`testOnJava17`) で実行する.`mise run build`は両方を,`mise run test`は前者だけを実行する
@@ -87,10 +93,12 @@ newestLoader=64.1.8
 | `minecraftRange`, `loaderRange`, `fabricApiRange` | jarが対応する範囲.Mavenの形で書き,Modの情報に入る.`fabricApiRange`はFabricだけ |
 | `newestMinecraft`, `newestLoader`, `newestFabricApi` | 確認する最も新しいバージョン.範囲が`)`で終わるときだけ書き,そのときは必ず書く |
 | `oldestBuildableMinecraft`, `oldestBuildableLoader`, `oldestBuildableFabricApi` | 範囲の始まりをGradleのプラグインが準備できないときに,代わりにビルドに使うバージョン |
-| `mixinLevel` | Forgeだけ.そのMixinが`JAVA_21`を知らないときの,mixinの`compatibilityLevel` |
+| `mixinLevel` | `core/java21`のForgeだけ.そのMixinが`JAVA_21`を知らないときの,mixinの`compatibilityLevel` |
+| `mappings` | 1.17より前でMojangの名前を使えないForgeだけ.例: `stable:12-1.7.10`.無ければ`official:<Minecraft>` |
 
 - jarは,範囲で最も古いMinecraft,ローダー,Fabric APIでビルドする.新しいローダーが出てもjarは変わらない
   - `-Pend=newest`を付けると,Gradleは同じコードを最も新しいもので`build/newest`にコンパイルし,jarは作らない
+  - `core/java8`では,比べるためだけにjarもそこに作る.コンパイルの後で名前を変えるので,その前のクラスだけでは違いが全ては分からないため
 - `minecraftRange`は,より新しい1.xのバージョンに別のjarが要るなら`]`で終える.26.xでは,次に別のjarが要るバージョンか,まだ出ていない次のバージョンを`)`で終え,修正リリースを含める
 - `loaderRange`は始まりだけを決める.開発が終わったローダーには終わりも付ける
 - Minecraftのスナップショットには対応しない.正式リリースのMinecraft向けのローダーは,範囲の始まりからベータも含めて対応する
@@ -117,9 +125,9 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 
 | ランタイム | モジュール |
 | --- | --- |
-| Fabric | 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
-| Forge | 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
-| NeoForge | 1.21, 1.21.11, 26.2, 26.4 |
+| Fabric | 1.17, 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
+| Forge | 1.18, 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
+| NeoForge | 1.20.2, 1.21, 1.21.11, 26.2, 26.4 |
 
 - 範囲は各モジュールの`gradle.properties`にある
 - FabricではFabric APIが必要
@@ -230,7 +238,7 @@ mise run build Forge:26.4
 
 - モジュールのビルド (`.github/workflows/build.yml`)
   - モジュールごとに別のjobで並列に行う.jobの一覧は`gradle.properties`のファイルから作るので,モジュールを足してもworkflowは直さない
-  - jobは,jarをビルドしてartifactに上げ,範囲で最も新しいバージョンでコードをコンパイルする.両方のクラスが違えば,最も新しいバージョンでjarが動かない可能性があるので,通知を出す
+  - jobは,jarをビルドしてartifactに上げ,範囲で最も新しいバージョンでコードをコンパイルする.両方のクラス (`core/java8`ではjarの中身) が違えば,最も新しいバージョンでjarが動かない可能性があるので,通知を出す
   - その後,最も古いバージョンと最も新しいバージョンの実際のゲームでjarを確かめる (「[実際のゲームでの確認](#実際のゲームでの確認)」を参照)
   - 1つが失敗しても他は最後まで動く.失敗したjarは`Forge:26.2`のようなjobの名前で分かる
   - coreのテストは別のjobで1回だけ行う.手元では`mise run build <runtime:version>`で同じjarを作れる
@@ -262,7 +270,9 @@ mise run build Forge:26.4
 
 - 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
 - Fabric用のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 全てのFabric用のjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
-- 全てのjarが同梱 (Jar-in-Jar) する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 全てのjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
+- 全てのjarが同梱する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 全てのjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
+- `core/java8`のForgeとNeoForge用のjarは,jschと,1.13.2まではnight-configのクラスも (1.13.2用のForgeが持つものは古すぎるため),`dev.sugawa.serverunneedglobalip.library`に移して含む.他のjarは変えていないライブラリを含む (Jar-in-Jar).移したものの告知は別に`core/java8/licenses/`にある
+  - 1.17からは,ED25519に要るJava 9から16用のjschのクラスも含む.1.17より前のForgeはこのようなクラスを読めない
 
 ## 実装方針
 
@@ -277,6 +287,8 @@ mise run build Forge:26.4
 ### 文言
 
 - ログ (infoからdebugまで全て) と例外の文言は英語で書く.画面の文は `lang/` にMinecraftの言語ごとに書く
+  - 1.18.2より前のMinecraftにはslf4jが無いので,`core/java8`はlog4jでログを出す.古いlog4jはメッセージの中の`${...}`を評価するので,数,enum,リテラル以外の値は全て`LogText.of`に通す.Minecraft用のコードでは,完成した1つの文字列と,必要なら例外だけを渡す.古いlog4jには他のメソッドが無いため
+  - 1.12.2までのForge用には,ビルドが言語ファイルを`.lang`に変換する
   - 設定ファイルのコメントとModの説明も英語で書く
 - ソースコードのコメント,Javadoc,コミットメッセージ,PRは英語で書く
 - `docs/ja`か`docs/en`を変えるときは,両方に同じ変更をする
@@ -289,7 +301,7 @@ mise run build Forge:26.4
 - coreはConfigのファイルを読み込まない
   - coreにConfig管理クラスがあり,各ランタイムのコードがConfigプロバイダーを渡す
   - coreはConfigプロバイダーを通して値を取得する
-- Forge,NeoForge
+- `core/java21`のForge,NeoForge
   - それぞれの標準のConfig機能でConfigプロバイダーを実装する
   - NeoForgeでは,サーバの設定をプレイヤーに送らないように,サーバ用の種類 (`SERVER`.26.3以降では`SYNCED`) を使わない
   - NeoForgeでは,tomlとして読めないファイルと動作中に編集されたファイルを標準の機能に作り直させず,起動時に読んだ値を使い続ける
@@ -298,7 +310,10 @@ mise run build Forge:26.4
   - Forgeでは,標準のConfigの定義 (`ForgeConfigSpec`) でファイルを1回だけ読み,Forgeの管理には登録しない
     - 登録すると,動作中の編集で読み直されて書き換わり,停止時にも書き戻される.参加先のサーバにも値を変えられる
     - 欠けた項目などを補う動作はNeoForgeと同じで,元のファイルは`.bak`に残る
-- Fabric
+- `core/java8` (全てのランタイム)
+  - 1つのConfigプロバイダーがNight Configでファイルを読む.1.13より前のForgeには,tomlの標準のConfig機能が無いため
+  - 欠けた項目を補うときに,未知の項目とコメントは残す.元のファイルは`.bak`に残る
+- `core/java21`のFabric
   - 標準のConfig機能がないので,Configプロバイダーを独自実装する
   - Forge系と同じディレクトリにある,同じ名前で同じ形式のtomlファイルを読み込む
   - tomlライブラリをFabric用のjarに組み込む
@@ -308,7 +323,7 @@ mise run build Forge:26.4
 - coreが項目の値を書くときは,どのランタイムでもNight Configでファイルを読み直し,その項目だけを変えて書く
 - 欠けた項目を補うときと値を書くときは,権限を変えないよう,置き換えずに上書きする.書式はNight Configが整える
   - NeoForgeの標準は置き換えて書くので,登録の前に`ModConfigSpec`で直して書き,標準には直させない
-  - `.bak`はForge系の標準と同じ名前で作る.NeoForgeの標準のバックアップは,Modが先に補うと動かず,privateで呼べないので自前で作る.Fabricは作らない
+  - `.bak`はForge系の標準と同じ名前で作る.NeoForgeの標準のバックアップは,Modが先に補うと動かず,privateで呼べないので自前で作る.`core/java21`のFabricは作らない
 - どのランタイムでも,tomlとして読めないファイルは書き換えない
   - サーバは,理由と対処を表示してServerUnneedGlobalIPを始めない.Minecraftは動き続ける
   - クライアントは,エラーをログに出してデフォルトの値を使う

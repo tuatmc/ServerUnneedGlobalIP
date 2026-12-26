@@ -21,7 +21,7 @@ mise run raise <a|b|c> <target>...
 ```
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
-  - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 only run the tests of `core/java8`
+  - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 run the tests of `core/java8`, and Minecraft 1.20.4 and earlier in development
 - Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.2`)
   - `client` and `server` run the oldest Minecraft and loader of the module, or the newest ones with `newest`
 - `mise run build` builds everything if nothing is specified, which prepares every Minecraft. Build the modules you changed instead
@@ -50,7 +50,10 @@ mise run raise <a|b|c> <target>...
 | `core/java21/src/main` | Code that does not touch Minecraft |
 | `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Code and resources that touch Minecraft but not the runtime. `minecraftClient` is for the client |
 | `core/java21/src/minecraft-<version>`, `core/java21/src/minecraftClient-<version>` | The parts of the above that differ between Minecraft versions |
-| `core/java8/src/main` | The same code for Java 8. No module uses it yet |
+| `core/java8/src/main` | The same code for Java 8 |
+| `core/java8/src/minecraft`, `core/java8/src/minecraftClient` | Resources, and code that uses neither Minecraft nor a loader: only the JDK, `core/java8` and the libraries that Minecraft ships (Netty, log4j, Gson, Guava) and Night Config |
+| `core/java8/src/minecraft-<version>`, `core/java8/src/minecraftClient-<version>` | Code that touches Minecraft, from 1.17. Before that, the class names of Minecraft on Forge and Fabric differ, so this code is in `<runtime>/java8/src` |
+| `Forge/java8/declaration` | Template of the constants for the `@Mod` annotation up to 1.12.2 |
 | `<runtime>/<core>/src/main`, `<runtime>/<core>/src/client` | Code and resources that touch the runtime, for the modules with that core. `client` is for the client |
 | `<runtime>/<core>/src/main-<version>`, `<runtime>/<core>/src/client-<version>` | The parts of the above that differ between versions |
 | `<runtime>/<module>/src/main` | Files of only one module |
@@ -60,6 +63,9 @@ mise run raise <a|b|c> <target>...
   - The build fails if such a folder is not named after a module that reads it
 - Build settings common to the runtimes, such as reading the shared directories above, are in `gradle/mod.gradle.kts`
 - Write shared code with Java 21 syntax. In `core/java8`, use only the syntax and API of Java 8
+  - The folders with a version are compiled for the Java of the oldest Minecraft of the module: 8 before 1.17, 16 for 1.17 and 17 from 1.18. `compatibilityLevel` of the mixins and `java` in `fabric.mod.json` get the same number
+  - Fabric modules of `core/java8` have no separate source set for the client, because Loom cannot split Minecraft before 1.18
+  - Each variant exists only where a loader needs it. `plannedModules` in `gradle/mod.gradle.kts` lists those whose module does not exist yet
   - Fix bugs of the core in both `core/java21` and `core/java8`
 - Put tests of shared code in `Fabric/<core>/src/test`. They run only in the newest Fabric module of that core, so that they do not run more than once
 - The tests of `core/java8` run on Java 8 (`test`) and Java 17 (`testOnJava17`). `mise run build` runs both, and `mise run test` only the first
@@ -87,10 +93,12 @@ newestLoader=64.1.8
 | `minecraftRange`, `loaderRange`, `fabricApiRange` | Ranges that the jar supports, in the form of Maven. They go into the mod metadata. `fabricApiRange` is only for Fabric |
 | `newestMinecraft`, `newestLoader`, `newestFabricApi` | Newest version that is checked. Needed if and only if the range ends with `)` |
 | `oldestBuildableMinecraft`, `oldestBuildableLoader`, `oldestBuildableFabricApi` | Used for the build instead of the start of the range, if the Gradle plugin cannot prepare that one |
-| `mixinLevel` | Only for Forge. `compatibilityLevel` of the mixins, if its Mixin does not know `JAVA_21` |
+| `mixinLevel` | Only for Forge with `core/java21`. `compatibilityLevel` of the mixins, if its Mixin does not know `JAVA_21` |
+| `mappings` | Only for Forge before 1.17 where Mojang's names cannot be used, such as `stable:12-1.7.10`. The default is `official:<Minecraft>` |
 
 - The jar is built with the oldest Minecraft, loader and Fabric API of its ranges, so it does not change when a new loader comes out
   - With `-Pend=newest`, Gradle compiles the same code with the newest ones instead, into `build/newest`, and creates no jar
+  - For `core/java8`, it also creates the jar there, only to compare it. Names in these jars are changed after compiling, so the classes before that do not show everything
 - End `minecraftRange` with `]` if a newer 1.x version needs another jar. In 26.x, end it with `)` at the next version that needs another jar or is not out yet, so that patch releases are included
 - Set only the start of `loaderRange`. A loader whose development ended also gets an end
 - Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported from the start of the range, including betas
@@ -117,9 +125,9 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 
 | Runtime | Modules |
 | --- | --- |
-| Fabric | 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
-| Forge | 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
-| NeoForge | 1.21, 1.21.11, 26.2, 26.4 |
+| Fabric | 1.17, 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
+| Forge | 1.18, 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
+| NeoForge | 1.20.2, 1.21, 1.21.11, 26.2, 26.4 |
 
 - The ranges are in `gradle.properties` of each module
 - Fabric needs Fabric API
@@ -230,7 +238,7 @@ mise run build Forge:26.4
 
 - Building the modules (`.github/workflows/build.yml`)
   - Each module has its own job, in parallel. The list of jobs is made from the `gradle.properties` files, so the workflow does not need changes when a module is added
-  - A job builds the jar, uploads it as an artifact, and compiles the code with the newest versions of the ranges. A notice is shown if the classes of both differ, because then the jar may fail with the newest versions
+  - A job builds the jar, uploads it as an artifact, and compiles the code with the newest versions of the ranges. A notice is shown if the classes of both differ (for `core/java8`, the contents of the jars), because then the jar may fail with the newest versions
   - Then the jar is checked in the real game with the oldest and the newest versions (see "[Check in the real game](#check-in-the-real-game)")
   - If one fails, the others still run to the end. The failed jar can be identified by the job name, such as `Forge:26.2`
   - The core tests run only once, in a separate job. Locally, `mise run build <runtime:version>` builds the same jar
@@ -262,7 +270,9 @@ mise run build Forge:26.4
 
 - The mod itself is under the MIT License ([LICENSE](../../LICENSE)). It is included at the root of every jar
 - night-config, which is bundled (Jar-in-Jar) in the Fabric jars, is under LGPL-3.0. The full texts of LGPL-3.0 and GPL-3.0 and a notice are included in `licenses/night-config/` of every Fabric jar (the originals are in `Fabric/licenses/night-config/`)
-- jsch, which is bundled (Jar-in-Jar) in every jar, is under a BSD license. JZlib inside it is also under BSD, and jBCrypt is under ISC. The full texts and a notice are included in `licenses/jsch/` of every jar (the originals are in `licenses/jsch/`)
+- jsch, which is bundled in every jar, is under a BSD license. JZlib inside it is also under BSD, and jBCrypt is under ISC. The full texts and a notice are included in `licenses/jsch/` of every jar (the originals are in `licenses/jsch/`)
+- The Forge and NeoForge jars of `core/java8` contain the classes of jsch, and up to 1.13.2 also those of night-config (the one in Forge for 1.13.2 is too old), moved to `dev.sugawa.serverunneedglobalip.library`. The other jars contain the unchanged libraries (Jar-in-Jar). The moved ones have their own notices, in `core/java8/licenses/`
+  - From 1.17, they also contain the classes of jsch for Java 9 to 16, which ED25519 needs. Forge before 1.17 cannot read such classes
 
 ## Implementation policy
 
@@ -277,6 +287,8 @@ mise run build Forge:26.4
 ### Wording
 
 - Write logs (everything from info to debug) and exception messages in English. Write texts shown on the screen in `lang/`, for each Minecraft language
+  - `core/java8` logs with log4j, because Minecraft before 1.18.2 has no slf4j. Old versions evaluate `${...}` in messages, so pass every value that is not a number, an enum or a literal through `LogText.of`. In code for Minecraft, log only one finished string, optionally with an exception, because old versions lack the other methods
+  - The build converts the language files to `.lang` for Forge up to 1.12.2
   - Write the comments in the config files and the mod description in English too
 - Write source comments, Javadoc, commit messages and PRs in English
 - When you change `docs/ja` or `docs/en`, make the same change in both
@@ -289,7 +301,7 @@ mise run build Forge:26.4
 - core does not read the config files
   - core has a config management class, and the code of each runtime passes a config provider to it
   - core gets the values through the config provider
-- Forge, NeoForge
+- Forge, NeoForge with `core/java21`
   - The config provider is implemented with the standard config feature of each
   - On NeoForge, the config type for servers (`SERVER`, or `SYNCED` on 26.3 and later) is not used, so that the server settings are not sent to players
   - On NeoForge, the standard feature is not allowed to recreate files that cannot be read as toml or files edited while running. The values read at startup stay in use
@@ -298,7 +310,10 @@ mise run build Forge:26.4
   - On Forge, the file is read only once with the standard config definition (`ForgeConfigSpec`), and it is not registered with Forge's management
     - If it were registered, it would be reread and rewritten on edits while running, and written back at shutdown too. The server that the player joins could also change the values
     - Adding missing config items and the like works in the same way as on NeoForge, and the original file remains as `.bak`
-- Fabric
+- `core/java8`, on every runtime
+  - One config provider reads the files with Night Config, because Forge before 1.13 has no standard config feature for toml
+  - When it adds missing config items, it keeps unknown items and comments. The original file remains as `.bak`
+- Fabric with `core/java21`
   - There is no standard config feature, so the config provider is implemented from scratch
   - It reads toml files with the same names and format, in the same directory as on Forge and NeoForge
   - A toml library is embedded in the Fabric jars
@@ -308,7 +323,7 @@ mise run build Forge:26.4
 - When core writes the value of a config item, on every runtime it rereads the file with Night Config, changes only that item, and writes the file
 - When missing config items are added and when a value is written, the file is overwritten in place instead of replaced, so that its permissions do not change. Night Config does the formatting
   - The standard feature of NeoForge replaces the file, so before registering, the file is corrected and written with `ModConfigSpec`, and the standard feature is not left to correct it
-  - `.bak` is created with the same name as the standard of Forge and NeoForge. NeoForge's own backup does not run if the mod adds the items first, and it is private and cannot be called, so the mod makes its own. Fabric does not create one
+  - `.bak` is created with the same name as the standard of Forge and NeoForge. NeoForge's own backup does not run if the mod adds the items first, and it is private and cannot be called, so the mod makes its own. Fabric with `core/java21` does not create one
 - On every runtime, a file that cannot be read as toml is not rewritten
   - The server shows the reason and the action to take, and does not start ServerUnneedGlobalIP. Minecraft keeps running
   - The client logs the error and uses the default values

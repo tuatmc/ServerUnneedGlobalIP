@@ -1,0 +1,11 @@
+This jar includes the classes of night-config (core and toml) 3.9.0.
+They were moved from the package com.electronwill.nightconfig to dev.sugawa.serverunneedglobalip.library.nightconfig. The module descriptors and the classes for newer Java versions (META-INF/versions) were left out.
+
+night-config is licensed under the GNU Lesser General Public License, version 3 (LGPL-3.0).
+Upstream: https://github.com/TheElectronWill/night-config
+
+The full texts of the licenses are in this directory:
+- LGPL-3.0.txt
+- GPL-3.0.txt
+
+The source and the build of this mod are at https://github.com/tuatmc/ServerUnneedGlobalIP. To use another version of night-config, change night-config in gradle/libs.versions.toml and build the jar again.

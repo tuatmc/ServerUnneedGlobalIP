@@ -1,0 +1,9 @@
+[
+  {
+    "modid": "serverunneedglobalip",
+    "name": "ServerUnneedGlobalIP",
+    "description": "Host a Minecraft server without a global IP or port forwarding.",
+    "version": "${version}",
+    "authorList": ["tuatmc"]
+  }
+]

@@ -5,8 +5,7 @@ subprojects {
     // Obfuscated versions, which are those before 26.1, use fabric-loom-remap
     listOf("net.fabricmc.fabric-loom", "net.fabricmc.fabric-loom-remap").forEach {
         pluginManager.withPlugin(it) {
-            the<LoomGradleExtensionAPI>().splitEnvironmentSourceSets()
-            extra["clientSourceSet"] = the<SourceSetContainer>()["client"]
+            extra["clientSourceSet"] = addClientSourceSet()
             apply(from = rootProject.file("gradle/mod.gradle.kts"))
             addFabric(remap = it.endsWith("remap"))
             registerMod()
@@ -16,6 +15,13 @@ subprojects {
             if (isNewestVersion()) testSharedCode()
         }
     }
+}
+
+/** Loom cannot separate the client from Minecraft before 1.18, so with core/java8 it belongs to the main source set. */
+fun Project.addClientSourceSet(): SourceSet {
+    if (property("core") == "java8") return the<SourceSetContainer>()["main"]
+    the<LoomGradleExtensionAPI>().splitEnvironmentSourceSets()
+    return the<SourceSetContainer>()["client"]
 }
 
 fun Project.addFabric(remap: Boolean) {
@@ -31,11 +37,8 @@ fun Project.addFabric(remap: Boolean) {
 }
 
 fun Project.registerMod() {
-    val sourceSets = the<SourceSetContainer>()
-    the<LoomGradleExtensionAPI>().mods.register("serverunneedglobalip") {
-        sourceSet(sourceSets["main"])
-        sourceSet(sourceSets["client"])
-    }
+    val sourceSets = setOf(the<SourceSetContainer>()["main"], extra["clientSourceSet"] as SourceSet)
+    the<LoomGradleExtensionAPI>().mods.register("serverunneedglobalip") { sourceSets.forEach(::sourceSet) }
 }
 
 fun Project.includeLibraries() {
@@ -58,7 +61,7 @@ fun Project.fillModJson() {
             "minecraft" to fabricRange("minecraft"),
             "loader" to fabricRange("loader"),
             "fabricApi" to fabricRange("fabricApi"),
-            "java" to (property("core") as String).removePrefix("java"),
+            "java" to extra["javaLevel"],
         )
     tasks.named<ProcessResources>("processResources") {
         inputs.properties(properties)
@@ -86,8 +89,10 @@ fun Project.isNewestVersion() =
 /** Tests the shared code in only one version, so that the same tests do not run repeatedly. */
 fun Project.testSharedCode() {
     the<SourceSetContainer>()["test"].java.srcDir(rootProject.file("Fabric/${property("core")}/src/test/java"))
+    // JUnit 6 needs Java 17, but core/java8 also compiles for older versions
+    val junit = if (property("core") == "java8") rootProject.libs.junit.java8 else rootProject.libs.junit.bom
     dependencies {
-        "testImplementation"(platform(rootProject.libs.junit.bom))
+        "testImplementation"(platform(junit))
         "testImplementation"(rootProject.libs.junit.jupiter)
         "testRuntimeOnly"(rootProject.libs.junit.platform.launcher)
     }

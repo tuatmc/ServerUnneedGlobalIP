@@ -6,18 +6,28 @@ val runtime = project.parent!!
 val core = property("core") as String
 val end = Ends.valueOf(providers.gradleProperty("end").getOrElse("oldest").uppercase())
 
+/** Modules that #232 and #233 still add. Their variants of the shared Minecraft code already exist. */
+val plannedModules = listOf("1.19", "1.19.3")
+
 extra["minecraft"] = versionAt("minecraft", end)
 extra["loader"] = versionAt("loader", end)
 if (hasProperty("fabricApiRange")) extra["fabricApi"] = versionAt("fabricApi", end)
+extra["javaLevel"] = javaLevel()
+extra["gameJava"] = gameJava()
 
 checkDeclaration()
 checkVariants()
 chooseJava()
 nameJar()
 readSharedSources()
-embedCore()
-includeLicenses()
-if (end == Ends.NEWEST) onlyCompile()
+if (core == "java8") fillMixinLevel()
+if (core == "java8" && runtime.name != "Fabric") {
+    apply(plugin = "com.gradleup.shadow")
+} else {
+    embedCore()
+    includeLicenses()
+}
+if (end == Ends.NEWEST) useNewestVersions()
 
 /** Ends of the ranges that a module can be compiled against. The jar is always built with the oldest. */
 enum class Ends {
@@ -40,6 +50,7 @@ fun versionAt(name: String, end: Ends): String {
 fun boundsOf(name: String) = (property("${name}Range") as String).trim('[', ']', '(', ')').split(",")
 
 fun checkDeclaration() {
+    check(version != Project.DEFAULT_VERSION) { "$path: version is missing" }
     check(boundsOf("minecraft").first() == name) { "$path: minecraftRange must start with $name" }
     listOf("minecraft", "loader", "fabricApi").filter { hasProperty("${it}Range") }.forEach {
         val open = (property("${it}Range") as String).endsWith(")")
@@ -56,7 +67,7 @@ fun checkVariants() {
 }
 
 fun checkVariants(source: String, readers: Collection<Project>) {
-    val versions = readers.filter { it.property("core") == core }.map { it.name }
+    val versions = readers.filter { it.property("core") == core }.map { it.name } + plannedModules
     val unknown = foldersIn(source).filter { "-" in it && it.substringAfter("-") !in versions }
     check(unknown.isEmpty()) { "$source: no module is named after the variant ${unknown.joinToString()}" }
 }
@@ -64,15 +75,40 @@ fun checkVariants(source: String, readers: Collection<Project>) {
 fun foldersIn(source: String) = rootProject.file(source).list().orEmpty().toList()
 
 /**
- * Runs Minecraft on the Java it needs, and compiles for the Java of the core. Both ends use the same compiler, so that
- * their classes can be compared.
+ * Java version of the classes. With core/java8, it is the one of the oldest Minecraft in the range, because its classes
+ * and those of the loader cannot be compiled against with less.
  */
+fun javaLevel() =
+    when {
+        core != "java8" -> core.removePrefix("java").toInt()
+        isBefore("1.17") -> 8
+        isBefore("1.18") -> 16
+        else -> 17
+    }
+
+/** Java version that runs Minecraft in development. */
+fun gameJava() =
+    when {
+        core != "java8" -> javaOf(extra["minecraft"] as String)
+        isBefore("1.17") -> JavaLanguageVersion.of(8)
+        else -> JavaLanguageVersion.of(17)
+    }
+
+/** Is the oldest Minecraft of the range older than the version? */
+fun isBefore(minecraft: String) = GradleVersion.version(name) < GradleVersion.version(minecraft)
+
+/** Both ends use the same compiler, so that their classes can be compared. */
 fun chooseJava() {
     val toolchains = the<JavaToolchainService>()
     configure<JavaPluginExtension> { toolchain.languageVersion = javaOf(extra["minecraft"] as String) }
     tasks.withType<JavaCompile>().configureEach {
         javaCompiler = toolchains.compilerFor { languageVersion = javaOf(versionAt("minecraft", Ends.NEWEST)) }
-        options.release = core.removePrefix("java").toInt()
+        options.release = javaLevel()
+        // JDK 21 warns that release 8 is obsolete
+        if (core == "java8") options.compilerArgs.add("-Xlint:-options")
+    }
+    if (core == "java8") {
+        tasks.withType<JavaExec>().configureEach { javaLauncher = toolchains.launcherFor { languageVersion = gameJava() } }
     }
 }
 
@@ -114,6 +150,15 @@ fun variantOf(path: String): String? {
         ?.let { "$path-$it" }
 }
 
+/** Mixin of old loaders does not know newer Java versions, and refuses classes that are newer than the declared one. */
+fun fillMixinLevel() {
+    val properties = mapOf("java" to javaLevel())
+    tasks.withType<ProcessResources>().configureEach {
+        inputs.properties(properties)
+        filesMatching("*.mixins.json") { expand(properties) }
+    }
+}
+
 fun embedCore() {
     val embed =
         configurations.create("embed") {
@@ -139,11 +184,12 @@ fun includeLicenses() {
 }
 
 /**
- * Creates no jar, because only the one built with the oldest versions is distributed. The newest versions may deprecate
- * what the oldest ones still need, so warnings are allowed.
+ * Compiles against the newest versions into build/newest. They may deprecate what the oldest ones still need, so
+ * warnings are allowed. The jar is only for a comparison with the distributed one: with core/java8, the names are
+ * changed after compiling. The others have the final names in their classes, so they need no jar.
  */
-fun onlyCompile() {
+fun useNewestVersions() {
     layout.buildDirectory = layout.projectDirectory.dir("build/newest")
-    tasks.withType<AbstractArchiveTask>().configureEach { enabled = false }
     tasks.withType<JavaCompile>().configureEach { options.compilerArgs.remove("-Werror") }
+    if (core != "java8") tasks.withType<AbstractArchiveTask>().configureEach { enabled = false }
 }

@@ -10,7 +10,7 @@ runs:
     # Use only what decides the versions of the build, so that new loaders do not create new caches
     - id: key
       run: |
-        declared=$(sed -nE 's/^(minecraft|loader)Range=.([^],)]*).*/\1=\2/p; /^oldestBuildable/p' "Forge/$MINECRAFT/gradle.properties" | sha256sum)
+        declared=$(sed -nE 's/^(minecraft|loader)Range=.([^],)]*).*/\1=\2/p; /^oldestBuildable/p; /^mappings=/p' "Forge/$MINECRAFT/gradle.properties" | sha256sum)
         forge_gradle=$(sed -n 's/^forge-gradle = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
         echo "key=forge-$MINECRAFT-${declared:0:16}-$forge_gradle" >> "$GITHUB_OUTPUT"
       shell: bash
