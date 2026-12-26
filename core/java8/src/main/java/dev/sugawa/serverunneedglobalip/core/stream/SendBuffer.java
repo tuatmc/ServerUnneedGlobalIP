@@ -3,6 +3,7 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -12,8 +13,8 @@ import java.util.OptionalLong;
  * acknowledged.
  */
 final class SendBuffer {
-    /** Payload size. */
-    private final PathMtuProber prober;
+    /** Maximum number of payload bytes in one DATA. Assumed to get through on any path. */
+    private static final int PAYLOAD_SIZE = 1200;
 
     /** Retransmission timeout. */
     private final long retransmitNanos;
@@ -38,7 +39,6 @@ final class SendBuffer {
 
     /** Creates a buffer with the first position. */
     SendBuffer(StreamConfig config, long start) {
-        prober = new PathMtuProber(config.maxPayloadSize());
         retransmitNanos = config.retransmitTimeout().toNanos();
         acked = start;
         next = start;
@@ -48,25 +48,8 @@ final class SendBuffer {
     /** Splits the data and queues it for sending. */
     void write(ByteBuffer data, long nowNanos) {
         while (data.hasRemaining()) {
-            if (prober.canProbe(data.remaining())) {
-                writeProbe(take(data, prober.probeSize()), nowNanos);
-            } else {
-                send(append(data), nowNanos);
-            }
+            send(append(data), nowNanos);
         }
-    }
-
-    /**
-     * Queues a DATAANDPROBE for sending. Its data is added to the segments waiting for an ACK,
-     * split into the size used to retransmit it if it is dropped.
-     */
-    private void writeProbe(ByteBuffer payload, long nowNanos) {
-        Segment probe = new Segment(next, payload.duplicate(), true);
-        while (payload.hasRemaining()) {
-            startTimeout(append(payload), nowNanos);
-        }
-        outgoing.add(probe);
-        prober.sent(probe);
     }
 
     /**
@@ -74,8 +57,8 @@ final class SendBuffer {
      * for an ACK.
      */
     private Segment append(ByteBuffer data) {
-        int size = Math.min(data.remaining(), prober.confirmedSize());
-        Segment segment = new Segment(next, take(data, size), false);
+        int size = Math.min(data.remaining(), PAYLOAD_SIZE);
+        Segment segment = new Segment(next, take(data, size));
         next += size;
         unacked.add(segment);
         return segment;
@@ -83,9 +66,10 @@ final class SendBuffer {
 
     /** Takes the given number of bytes from the start of the data. */
     private static ByteBuffer take(ByteBuffer data, int size) {
-        ByteBuffer taken = data.slice(data.position(), size);
-        data.position(data.position() + size);
-        return taken;
+        ByteBuffer taken = data.duplicate();
+        taken.limit(taken.position() + size);
+        data.position(taken.limit());
+        return taken.slice();
     }
 
     /**
@@ -99,7 +83,6 @@ final class SendBuffer {
             return false;
         }
         boolean progressed = position > acked;
-        prober.acknowledge(position);
         releaseBefore(position);
         if (gap) {
             fastRetransmit(nowNanos);
@@ -120,22 +103,13 @@ final class SendBuffer {
         }
     }
 
-    /**
-     * Retransmits the first missing segment without waiting, only once per position. If it was in a
-     * probe, retransmits the whole contents of the probe.
-     */
+    /** Retransmits the first missing segment without waiting, only once per position. */
     private void fastRetransmit(long nowNanos) {
         if (unacked.isEmpty() || acked <= lastFastRetransmit) {
             return;
         }
-        long end = prober.loseAt(acked).orElse(unacked.peek()).end();
-        for (Segment segment : unacked) {
-            if (segment.start() >= end) {
-                return;
-            }
-            send(segment, nowNanos);
-            lastFastRetransmit = segment.start();
-        }
+        send(unacked.peek(), nowNanos);
+        lastFastRetransmit = unacked.peek().start();
     }
 
     /**
@@ -146,40 +120,40 @@ final class SendBuffer {
         if (!hasExpired(nowNanos)) {
             return;
         }
-        retransmit(unacked.getFirst(), nowNanos);
+        send(unacked.getFirst(), nowNanos);
         while (hasExpired(nowNanos)) {
-            retransmit(bySentTime.getFirst(), nowNanos);
+            send(leastRecentlySent(), nowNanos);
         }
     }
 
     /** Returns whether any segment is past the retransmission timeout. */
     private boolean hasExpired(long nowNanos) {
         return !bySentTime.isEmpty()
-                && nowNanos - bySentTime.getFirst().sentAtNanos() >= retransmitNanos;
+                && nowNanos - leastRecentlySent().sentAtNanos() >= retransmitNanos;
     }
 
-    /** Retransmits the segment. Ends probing if it is inside the probe. */
-    private void retransmit(Segment segment, long nowNanos) {
-        prober.loseAt(segment.start());
-        send(segment, nowNanos);
+    /** Returns the segment that was sent the longest time ago. There must be one. */
+    private Segment leastRecentlySent() {
+        return bySentTime.iterator().next();
     }
 
     /** Queues the segment for sending and restarts its retransmission timeout. */
     private void send(Segment segment, long nowNanos) {
-        startTimeout(segment, nowNanos);
-        outgoing.add(segment);
-    }
-
-    /** Restarts the retransmission timeout of the segment. */
-    private void startTimeout(Segment segment, long nowNanos) {
         segment.markSent(nowNanos);
         bySentTime.remove(segment);
         bySentTime.add(segment);
+        outgoing.add(segment);
     }
 
     /** Takes out one segment waiting to be sent. */
     Optional<Segment> poll() {
-        return outgoing.isEmpty() ? Optional.empty() : Optional.of(outgoing.removeFirst());
+        Iterator<Segment> waiting = outgoing.iterator();
+        if (!waiting.hasNext()) {
+            return Optional.empty();
+        }
+        Segment first = waiting.next();
+        waiting.remove();
+        return Optional.of(first);
     }
 
     /** Cancels everything waiting to be sent. */
@@ -191,7 +165,7 @@ final class SendBuffer {
     OptionalLong retransmitAt() {
         return bySentTime.isEmpty()
                 ? OptionalLong.empty()
-                : OptionalLong.of(bySentTime.getFirst().sentAtNanos() + retransmitNanos);
+                : OptionalLong.of(leastRecentlySent().sentAtNanos() + retransmitNanos);
     }
 
     /** Returns the number of bytes waiting for an ACK. */

@@ -40,7 +40,8 @@ final class Deadline {
     /** Returns the earliest time. */
     static OptionalLong earliest(OptionalLong... candidates) {
         return Stream.of(candidates)
-                .flatMapToLong(OptionalLong::stream)
+                .filter(OptionalLong::isPresent)
+                .mapToLong(OptionalLong::getAsLong)
                 .reduce((a, b) -> a - b <= 0 ? a : b);
     }
 }

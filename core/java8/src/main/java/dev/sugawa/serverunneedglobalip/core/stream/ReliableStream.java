@@ -72,15 +72,7 @@ public final class ReliableStream {
         if (finished()) {
             return;
         }
-        switch (packet) {
-            case Packet.Hello hello -> {}
-            case Packet.Data data -> {
-                receiveAcknum(data.acknum(), data.gap(), nowNanos);
-                receiveData(data, nowNanos);
-            }
-            case Packet.Ack ack -> receiveAcknum(ack.acknum(), ack.gap(), nowNanos);
-            case Packet.Fin fin -> receiveFin(fin, nowNanos);
-        }
+        packet.accept(new Receipt(nowNanos));
         completeIfClosed();
     }
 
@@ -185,7 +177,6 @@ public final class ReliableStream {
         return new Packet.Data(
                 StreamPosition.toSeqnum(segment.start()),
                 receiver.acknum(),
-                segment.isProbe(),
                 receiver.hasGap(),
                 segment.payload());
     }
@@ -252,5 +243,39 @@ public final class ReliableStream {
      */
     public boolean stalled() {
         return closeState.isStalled();
+    }
+
+    /** Processes each packet type received at the given time. */
+    private final class Receipt implements Packet.Visitor<Void> {
+        /** Time of the receipt. */
+        private final long nowNanos;
+
+        Receipt(long nowNanos) {
+            this.nowNanos = nowNanos;
+        }
+
+        @Override
+        public Void visitHello(Packet.Hello hello) {
+            return null;
+        }
+
+        @Override
+        public Void visitData(Packet.Data data) {
+            receiveAcknum(data.acknum(), data.gap(), nowNanos);
+            receiveData(data, nowNanos);
+            return null;
+        }
+
+        @Override
+        public Void visitAck(Packet.Ack ack) {
+            receiveAcknum(ack.acknum(), ack.gap(), nowNanos);
+            return null;
+        }
+
+        @Override
+        public Void visitFin(Packet.Fin fin) {
+            receiveFin(fin, nowNanos);
+            return null;
+        }
     }
 }

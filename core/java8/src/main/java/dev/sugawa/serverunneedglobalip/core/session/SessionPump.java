@@ -84,7 +84,7 @@ final class SessionPump {
     private boolean sendBatch() {
         for (int i = 0; i < BATCH_SIZE; i++) {
             Optional<Packet> packet = stream.pollPacket();
-            if (packet.isEmpty()) {
+            if (!packet.isPresent()) {
                 return false;
             }
             send(packet.get());
@@ -108,11 +108,11 @@ final class SessionPump {
         }
         OptionalLong deadline = stream.nextDeadlineNanos();
         nextDeadline =
-                deadline.isEmpty()
-                        ? null
-                        : timer.schedule(
+                deadline.isPresent()
+                        ? timer.schedule(
                                 this::run,
                                 deadline.getAsLong() - System.nanoTime(),
-                                TimeUnit.NANOSECONDS);
+                                TimeUnit.NANOSECONDS)
+                        : null;
     }
 }

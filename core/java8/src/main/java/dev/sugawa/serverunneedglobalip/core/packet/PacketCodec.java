@@ -20,7 +20,7 @@ public final class PacketCodec {
     /** cmd of FIN. */
     private static final int CMD_FIN = 3;
 
-    /** PROBE flag. */
+    /** PROBE flag of DATA. Accepted from peers that probe the Path MTU, but never sent. */
     private static final int FLAG_PROBE = 0x01;
 
     /** GAP flag. */
@@ -47,13 +47,9 @@ public final class PacketCodec {
      * @return new buffer. The position is 0 and the limit is the length
      */
     public static ByteBuffer encode(Packet packet) {
-        return switch (packet) {
-            case Packet.Hello h -> header(HELLO_SIZE, CMD_HELLO, 0).flip();
-            case Packet.Data d -> encodeData(d);
-            case Packet.Ack a ->
-                    header(ACK_SIZE, CMD_ACK, a.gap() ? FLAG_GAP : 0).putInt(a.acknum()).flip();
-            case Packet.Fin f -> header(FIN_SIZE, CMD_FIN, 0).putInt(f.seqnum()).flip();
-        };
+        ByteBuffer encoded = packet.accept(new Encoder());
+        encoded.flip();
+        return encoded;
     }
 
     /**
@@ -73,29 +69,23 @@ public final class PacketCodec {
         }
         int flags = in.get() & 0xff;
         int cmd = in.get() & 0xff;
-        return switch (cmd) {
-            case CMD_HELLO -> decodeHello(in, flags);
-            case CMD_DATA -> decodeData(in, flags);
-            case CMD_ACK -> decodeAck(in, flags);
-            case CMD_FIN -> decodeFin(in, flags);
-            default -> throw new InvalidPacketException("unknown cmd: " + cmd);
-        };
+        switch (cmd) {
+            case CMD_HELLO:
+                return decodeHello(in, flags);
+            case CMD_DATA:
+                return decodeData(in, flags);
+            case CMD_ACK:
+                return decodeAck(in, flags);
+            case CMD_FIN:
+                return decodeFin(in, flags);
+            default:
+                throw new InvalidPacketException("unknown cmd: " + cmd);
+        }
     }
 
     /** Creates a buffer with the header written. */
     private static ByteBuffer header(int size, int cmd, int flags) {
         return ByteBuffer.allocate(size).putShort(MAGIC).put((byte) flags).put((byte) cmd);
-    }
-
-    /** Writes DATA. */
-    private static ByteBuffer encodeData(Packet.Data data) {
-        int flags = (data.probe() ? FLAG_PROBE : 0) | (data.gap() ? FLAG_GAP : 0);
-        ByteBuffer payload = data.payload().duplicate();
-        return header(DATA_HEADER_SIZE + payload.remaining(), CMD_DATA, flags)
-                .putInt(data.seqnum())
-                .putInt(data.acknum())
-                .put(payload)
-                .flip();
     }
 
     /** Reads HELLO. */
@@ -113,8 +103,7 @@ public final class PacketCodec {
         }
         int seqnum = in.getInt();
         int acknum = in.getInt();
-        return new Packet.Data(
-                seqnum, acknum, (flags & FLAG_PROBE) != 0, (flags & FLAG_GAP) != 0, in.slice());
+        return new Packet.Data(seqnum, acknum, (flags & FLAG_GAP) != 0, in.slice());
     }
 
     /** Reads ACK. */
@@ -143,6 +132,38 @@ public final class PacketCodec {
             throws InvalidPacketException {
         if (in.remaining() != size) {
             throw new InvalidPacketException("bad length");
+        }
+    }
+
+    /** Writes each packet type. The position is left at the end. */
+    private static final class Encoder implements Packet.Visitor<ByteBuffer> {
+        @Override
+        public ByteBuffer visitHello(Packet.Hello hello) {
+            return header(HELLO_SIZE, CMD_HELLO, 0);
+        }
+
+        @Override
+        public ByteBuffer visitData(Packet.Data data) {
+            ByteBuffer payload = data.payload().duplicate();
+            return header(DATA_HEADER_SIZE + payload.remaining(), CMD_DATA, gapFlag(data.gap()))
+                    .putInt(data.seqnum())
+                    .putInt(data.acknum())
+                    .put(payload);
+        }
+
+        @Override
+        public ByteBuffer visitAck(Packet.Ack ack) {
+            return header(ACK_SIZE, CMD_ACK, gapFlag(ack.gap())).putInt(ack.acknum());
+        }
+
+        @Override
+        public ByteBuffer visitFin(Packet.Fin fin) {
+            return header(FIN_SIZE, CMD_FIN, 0).putInt(fin.seqnum());
+        }
+
+        /** Returns the GAP flag if there is a gap. */
+        private static int gapFlag(boolean gap) {
+            return gap ? FLAG_GAP : 0;
         }
     }
 }

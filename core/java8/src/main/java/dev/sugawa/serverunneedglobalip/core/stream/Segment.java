@@ -2,7 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 
 import java.nio.ByteBuffer;
 
-/** Range sent in one DATA or DATAANDPROBE. */
+/** Range sent in one DATA. */
 final class Segment {
     /** Start position. */
     private long start;
@@ -10,17 +10,13 @@ final class Segment {
     /** Data to send. */
     private final ByteBuffer payload;
 
-    /** Whether to send it as a DATAANDPROBE. */
-    private final boolean probe;
-
     /** Time it was last sent. */
     private long sentAtNanos;
 
     /** Creates a range. */
-    Segment(long start, ByteBuffer payload, boolean probe) {
+    Segment(long start, ByteBuffer payload) {
         this.start = start;
         this.payload = payload;
-        this.probe = probe;
     }
 
     /** Returns the start position. */
@@ -31,16 +27,6 @@ final class Segment {
     /** Returns the position after the end. */
     long end() {
         return start + payload.remaining();
-    }
-
-    /** Returns whether the range contains the position. */
-    boolean contains(long position) {
-        return start <= position && position < end();
-    }
-
-    /** Returns whether to send it as a DATAANDPROBE. */
-    boolean isProbe() {
-        return probe;
     }
 
     /** Returns a duplicate of the data to send. */

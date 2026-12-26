@@ -2,20 +2,30 @@ package dev.sugawa.serverunneedglobalip.core.stream;
 
 import java.time.Duration;
 
-/**
- * Stream settings.
- *
- * @param retransmitTimeout retransmission timeout
- * @param ackDelay delay from receiving DATA to sending an ACK
- * @param maxPayloadSize maximum number of payload bytes in DATA. The Path MTU is not probed if this
- *     is 1200 or less
- */
-public record StreamConfig(Duration retransmitTimeout, Duration ackDelay, int maxPayloadSize) {
+/** Stream settings. */
+public final class StreamConfig {
+    /** Retransmission timeout. */
+    private final Duration retransmitTimeout;
 
-    /** Rejects values with which retransmission or splitting of data would never end. */
-    public StreamConfig {
-        if (!retransmitTimeout.isPositive() || ackDelay.isNegative() || maxPayloadSize < 1) {
-            throw new IllegalArgumentException("retransmitTimeout, ackDelay or maxPayloadSize");
+    /** Delay from receiving DATA to sending an ACK. */
+    private final Duration ackDelay;
+
+    /** Rejects values with which retransmission would never end. */
+    public StreamConfig(Duration retransmitTimeout, Duration ackDelay) {
+        if (retransmitTimeout.isNegative() || retransmitTimeout.isZero() || ackDelay.isNegative()) {
+            throw new IllegalArgumentException("retransmitTimeout or ackDelay");
         }
+        this.retransmitTimeout = retransmitTimeout;
+        this.ackDelay = ackDelay;
+    }
+
+    /** Returns the retransmission timeout. */
+    public Duration retransmitTimeout() {
+        return retransmitTimeout;
+    }
+
+    /** Returns the delay from receiving DATA to sending an ACK. */
+    public Duration ackDelay() {
+        return ackDelay;
     }
 }

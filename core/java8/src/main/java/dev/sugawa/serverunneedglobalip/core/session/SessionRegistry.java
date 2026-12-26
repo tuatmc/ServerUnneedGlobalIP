@@ -3,6 +3,7 @@ package dev.sugawa.serverunneedglobalip.core.session;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -70,7 +71,7 @@ final class SessionRegistry {
 
     /** Returns the remaining sessions. */
     List<Session> all() {
-        return List.copyOf(sessions.values());
+        return new ArrayList<>(sessions.values());
     }
 
     /**

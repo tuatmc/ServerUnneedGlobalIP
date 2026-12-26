@@ -125,8 +125,11 @@ final class ReceiveBuffer {
      * in memory.
      */
     private static ByteBuffer copyFrom(ByteBuffer payload, int offset) {
-        ByteBuffer rest = payload.position(payload.position() + offset);
-        return ByteBuffer.allocate(rest.remaining()).put(rest).flip();
+        payload.position(payload.position() + offset);
+        ByteBuffer copy = ByteBuffer.allocate(payload.remaining());
+        copy.put(payload);
+        copy.flip();
+        return copy;
     }
 
     /** Takes out one piece of contiguous data. */

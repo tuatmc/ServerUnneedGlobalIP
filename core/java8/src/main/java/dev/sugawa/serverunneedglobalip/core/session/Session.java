@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.session;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.packet.Packet;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.io.Closeable;
@@ -123,7 +124,7 @@ public final class Session {
     /** Closes the attached TCP connection to end the threads blocked on reading or writing. */
     void closeTcp() {
         Optional<Closeable> tcp = stream.attached();
-        if (tcp.isEmpty()) {
+        if (!tcp.isPresent()) {
             return;
         }
         try {
@@ -156,7 +157,7 @@ public final class Session {
      * waits for other sessions to end.
      */
     private void releaseInNewThread() {
-        Thread.ofPlatform().name("sug-session-release").daemon().start(this::release);
+        DaemonThreads.start("sug-session-release", this::release);
     }
 
     /** Logs a warning if some data was not delivered. */

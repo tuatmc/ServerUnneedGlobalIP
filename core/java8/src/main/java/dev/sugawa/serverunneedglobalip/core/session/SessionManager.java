@@ -1,11 +1,11 @@
 package dev.sugawa.serverunneedglobalip.core.session;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.packet.InvalidPacketException;
 import dev.sugawa.serverunneedglobalip.core.packet.PacketCodec;
 import dev.sugawa.serverunneedglobalip.core.stream.ReliableStream;
 import dev.sugawa.serverunneedglobalip.core.stream.StreamConfig;
 import dev.sugawa.serverunneedglobalip.core.udp.DatagramHandler;
-import dev.sugawa.serverunneedglobalip.core.udp.LocalRoute;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.io.Closeable;
 import java.io.IOException;
@@ -18,15 +18,6 @@ import java.util.concurrent.TimeUnit;
 
 /** Manages all sessions that use one UDP port. */
 public final class SessionManager implements DatagramHandler, Closeable {
-    /** Payload size used without probing, which is assumed to get through on any route. */
-    private static final int SAFE_PAYLOAD_SIZE = 1200;
-
-    /** Upper limit of the assumed MTU. */
-    private static final int MAX_MTU = 1500;
-
-    /** Total size of the IP, UDP and sug headers. */
-    private static final int HEADER_SIZE = 40;
-
     /**
      * Maximum wait in {@link #close} as a multiple of the retransmission timeout. EOF takes 1, the
      * disconnection takes 5, and the rest is for writing to TCP.
@@ -58,7 +49,7 @@ public final class SessionManager implements DatagramHandler, Closeable {
         ScheduledThreadPoolExecutor timer =
                 new ScheduledThreadPoolExecutor(
                         1,
-                        Thread.ofPlatform().name("sug-session-timer").daemon().factory(),
+                        DaemonThreads.factory("sug-session-timer"),
                         new ThreadPoolExecutor.DiscardPolicy());
         timer.setRemoveOnCancelPolicy(true);
         timer.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
@@ -69,7 +60,7 @@ public final class SessionManager implements DatagramHandler, Closeable {
     @Override
     public boolean handle(InetSocketAddress from, ByteBuffer data) {
         Optional<Session> session = registry.find(from);
-        if (session.isEmpty()) {
+        if (!session.isPresent()) {
             return false;
         }
         try {
@@ -98,21 +89,13 @@ public final class SessionManager implements DatagramHandler, Closeable {
     }
 
     /** Creates a session that is not established yet. */
-    private Session createSession(InetSocketAddress peer, Role role) throws IOException {
-        StreamConfig streamConfig =
-                new StreamConfig(
-                        config.retransmitTimeout(), config.ackDelay(), maxPayloadSize(peer));
+    private Session createSession(InetSocketAddress peer, Role role) {
+        StreamConfig streamConfig = new StreamConfig(config.retransmitTimeout(), config.ackDelay());
         HelloHandshake handshake =
                 new HelloHandshake(
                         role, config.helloTimeout(), config.helloCount(), System.nanoTime());
         SessionStream stream = new SessionStream(handshake, new ReliableStream(streamConfig));
         return new Session(peer, stream, registry, endpoint, timer);
-    }
-
-    /** Returns the maximum payload size that can be sent on the route to the peer. */
-    private int maxPayloadSize(InetSocketAddress peer) throws IOException {
-        int mtu = Math.min(LocalRoute.to(peer).mtu(), MAX_MTU);
-        return endpoint.dontFragment() ? mtu - HEADER_SIZE : SAFE_PAYLOAD_SIZE;
     }
 
     /**

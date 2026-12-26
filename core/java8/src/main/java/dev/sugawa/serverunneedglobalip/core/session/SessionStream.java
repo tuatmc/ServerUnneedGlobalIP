@@ -105,7 +105,7 @@ final class SessionStream {
                 return Optional.of(new Packet.Hello());
             }
             Optional<Packet> packet = stream.pollPacket();
-            if (packet.isEmpty() && stream.finished() && !flushed) {
+            if (!packet.isPresent() && stream.finished() && !flushed) {
                 flushed = true;
                 changed.signalAll();
             }
@@ -150,7 +150,7 @@ final class SessionStream {
     Optional<ByteBuffer> read() {
         return locked(() -> {
             Optional<ByteBuffer> data = stream.pollData();
-            while (data.isEmpty() && !flushed) {
+            while (!data.isPresent() && !flushed) {
                 changed.awaitUninterruptibly();
                 data = stream.pollData();
             }
