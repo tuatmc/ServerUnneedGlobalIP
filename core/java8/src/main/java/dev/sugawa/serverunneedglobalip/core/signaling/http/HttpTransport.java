@@ -3,85 +3,100 @@ package dev.sugawa.serverunneedglobalip.core.signaling.http;
 import dev.sugawa.serverunneedglobalip.core.signaling.ResponseTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.Closeable;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
  * Transport that sends requests with limits on the body size and on the time including the body.
- * Can be aborted from another thread.
+ * Does not follow redirects. Can be aborted from another thread.
  */
-final class HttpTransport implements Closeable {
+public final class HttpTransport implements Closeable {
     /**
      * Maximum size of a response body. Fits even a serverinfo with the largest status Minecraft can
      * return (32767 characters).
      */
     static final int MAX_BODY_BYTES = 128 * 1024;
 
-    /** HTTP client. Does not follow redirects. */
-    private final HttpClient http;
-
     /** Exchanges that have not finished. */
-    private final Set<CompletableFuture<?>> running = ConcurrentHashMap.newKeySet();
+    private final Set<ClientExchange> running = ConcurrentHashMap.newKeySet();
 
     /** Whether this is closed. */
     private volatile boolean closed;
-
-    HttpTransport(HttpClient http) {
-        this.http = http;
-    }
 
     /**
      * Sends the request and waits until the response ends.
      *
      * @throws ResponseTimeoutException if the response does not end within {@code timeout}
      */
-    Reply send(HttpRequest request, Duration timeout) throws SignalingException {
-        CompletableFuture<HttpResponse<String>> exchange =
-                http.sendAsync(request, info -> new LimitedBody(MAX_BODY_BYTES));
+    Reply send(ClientRequest request, Duration timeout) throws SignalingException {
+        ClientExchange exchange = new ClientExchange(request, timeout);
         running.add(exchange);
         if (closed) {
-            exchange.cancel(true);
+            exchange.close();
         }
         try {
-            HttpResponse<String> response = exchange.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
-            return new Reply(response.statusCode(), response.body());
+            return exchange.run();
         } catch (TimeoutException e) {
             throw new ResponseTimeoutException("No response from the server");
         } catch (ExecutionException e) {
-            throw new SignalingException(
-                    "Could not communicate with the server: " + e.getCause(), e.getCause());
+            throw failure(e.getCause());
         } catch (CancellationException e) {
             throw new SignalingException("Communication with the server was canceled", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SignalingException("Communication with the server was interrupted", e);
         } finally {
-            exchange.cancel(true);
+            exchange.close();
             running.remove(exchange);
         }
+    }
+
+    /** Creates the exception for a failure. The socket has the same time limit as the exchange. */
+    private static SignalingException failure(Throwable cause) {
+        return isTimeout(cause)
+                ? new ResponseTimeoutException("No response from the server")
+                : new SignalingException("Could not communicate with the server: " + cause, cause);
+    }
+
+    /** Looks at the causes too, because Java 8 wraps the failure of a request to a proxy. */
+    private static boolean isTimeout(Throwable failure) {
+        return failure instanceof SocketTimeoutException
+                || failure != null && isTimeout(failure.getCause());
     }
 
     /** Aborts running exchanges. */
     @Override
     public void close() {
         closed = true;
-        running.forEach(exchange -> exchange.cancel(true));
+        running.forEach(ClientExchange::close);
     }
 
-    /**
-     * Response.
-     *
-     * @param status status code
-     * @param body body
-     */
-    record Reply(int status, String body) {}
+    /** Response. */
+    static final class Reply {
+        /** Status code. */
+        private final int status;
+
+        /** Body. */
+        private final String body;
+
+        Reply(int status, String body) {
+            this.status = status;
+            this.body = body;
+        }
+
+        /** Returns the status code. */
+        int status() {
+            return status;
+        }
+
+        /** Returns the body. */
+        String body() {
+            return body;
+        }
+    }
 }

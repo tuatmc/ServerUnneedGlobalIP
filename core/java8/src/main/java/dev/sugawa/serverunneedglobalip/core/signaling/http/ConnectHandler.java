@@ -3,9 +3,11 @@ package dev.sugawa.serverunneedglobalip.core.signaling.http;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,7 +54,7 @@ final class ConnectHandler implements HttpHandler {
     /** Answers one request. */
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        try (exchange) {
+        try {
             if (!HttpReplies.accepts(exchange, PATH, "POST")) {
                 return;
             }
@@ -63,6 +65,8 @@ final class ConnectHandler implements HttpHandler {
                 return;
             }
             handleBody(exchange);
+        } finally {
+            exchange.close();
         }
     }
 
@@ -74,19 +78,34 @@ final class ConnectHandler implements HttpHandler {
 
     /** Checks the body and sends the outcome. */
     private void handleBody(HttpExchange exchange) throws IOException {
-        byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
+        byte[] body = readBody(exchange.getRequestBody());
         if (body.length > MAX_BODY_BYTES) {
             HttpReplies.sendError(exchange, HttpReplies.CONTENT_TOO_LARGE, "request too large");
             return;
         }
         Optional<InetSocketAddress> client =
                 ConnectJson.read(ConnectJson.CLIENT, new String(body, StandardCharsets.UTF_8));
-        if (client.isEmpty()) {
+        if (!client.isPresent()) {
             HttpReplies.sendError(exchange, HttpReplies.BAD_REQUEST, "invalid client address");
             return;
         }
         HandlerThreads.extendCurrent(responseTimeout.plus(REPLY_MARGIN));
-        reply(exchange, process(client.get()));
+        HttpConnectRequest.Outcome outcome = process(client.get());
+        HttpReplies.send(exchange, outcome.status(), outcome.body());
+    }
+
+    /** Reads the body until it ends or exceeds the limit by one byte. */
+    private static byte[] readBody(InputStream in) throws IOException {
+        byte[] body = new byte[MAX_BODY_BYTES + 1];
+        int size = 0;
+        while (size < body.length) {
+            int read = in.read(body, size, body.length - size);
+            if (read < 0) {
+                return Arrays.copyOf(body, size);
+            }
+            size += read;
+        }
+        return body;
     }
 
     /** Passes the request on and waits for the outcome. */
@@ -102,23 +121,6 @@ final class ConnectHandler implements HttpHandler {
             return request.await(responseTimeout);
         } finally {
             waiting.remove(request);
-        }
-    }
-
-    /** Sends the outcome. */
-    private static void reply(HttpExchange exchange, HttpConnectRequest.Outcome outcome)
-            throws IOException {
-        switch (outcome) {
-            case HttpConnectRequest.Responded responded ->
-                    HttpReplies.send(
-                            exchange,
-                            HttpReplies.OK,
-                            ConnectJson.write(ConnectJson.SERVER, responded.server()));
-            case HttpConnectRequest.Refused refused ->
-                    HttpReplies.sendError(exchange, HttpReplies.TOO_MANY_REQUESTS, "server busy");
-            case HttpConnectRequest.Failed failed ->
-                    HttpReplies.sendError(
-                            exchange, HttpReplies.SERVICE_UNAVAILABLE, "server could not respond");
         }
     }
 }

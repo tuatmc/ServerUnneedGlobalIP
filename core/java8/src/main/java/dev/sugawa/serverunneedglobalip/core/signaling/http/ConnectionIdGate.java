@@ -24,8 +24,10 @@ final class ConnectionIdGate extends Filter {
             chain.doFilter(exchange);
             return;
         }
-        try (exchange) {
+        try {
             HttpReplies.sendNotFound(exchange);
+        } finally {
+            exchange.close();
         }
     }
 

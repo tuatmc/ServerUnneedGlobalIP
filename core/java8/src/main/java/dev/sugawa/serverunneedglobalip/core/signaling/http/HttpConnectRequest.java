@@ -13,21 +13,6 @@ import java.util.concurrent.TimeoutException;
  * waiting HTTP response.
  */
 public final class HttpConnectRequest {
-    /** Outcome of the request. */
-    sealed interface Outcome {}
-
-    /** Server address to return. */
-    record Responded(InetSocketAddress server) implements Outcome {}
-
-    /**
-     * Refusal because the server is busy, the request is a duplicate, or the address is
-     * unreachable.
-     */
-    record Refused() implements Outcome {}
-
-    /** Failure before a reply, or a passed deadline. */
-    record Failed() implements Outcome {}
-
     /** Address reported by the client itself. */
     private final InetSocketAddress client;
 
@@ -77,5 +62,65 @@ public final class HttpConnectRequest {
             fail();
         }
         return outcome.join();
+    }
+
+    /** Outcome of the request, as the HTTP response to send. */
+    abstract static class Outcome {
+        private Outcome() {}
+
+        /** Returns the status code. */
+        abstract int status();
+
+        /** Returns the JSON body. */
+        abstract String body();
+    }
+
+    /** Server address to return. */
+    private static final class Responded extends Outcome {
+        /** Address. */
+        private final InetSocketAddress server;
+
+        Responded(InetSocketAddress server) {
+            this.server = server;
+        }
+
+        @Override
+        int status() {
+            return HttpReplies.OK;
+        }
+
+        @Override
+        String body() {
+            return ConnectJson.write(ConnectJson.SERVER, server);
+        }
+    }
+
+    /**
+     * Refusal because the server is busy, the request is a duplicate, or the address is
+     * unreachable.
+     */
+    private static final class Refused extends Outcome {
+        @Override
+        int status() {
+            return HttpReplies.TOO_MANY_REQUESTS;
+        }
+
+        @Override
+        String body() {
+            return HttpReplies.errorBody("server busy");
+        }
+    }
+
+    /** Failure before a reply, or a passed deadline. */
+    private static final class Failed extends Outcome {
+        @Override
+        int status() {
+            return HttpReplies.SERVICE_UNAVAILABLE;
+        }
+
+        @Override
+        String body() {
+            return HttpReplies.errorBody("server could not respond");
+        }
     }
 }

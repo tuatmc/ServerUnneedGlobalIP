@@ -30,7 +30,7 @@ final class ConnectJson {
     /** Reads the address. The port may be a number. Returns empty if it cannot be read. */
     static Optional<InetSocketAddress> read(String role, String body) {
         try {
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+            JsonObject json = new JsonParser().parse(body).getAsJsonObject();
             String ip = json.get(role + "_ip").getAsString();
             String port = json.get(role + "_port").getAsString();
             return Ipv4Endpoint.parse(ip + ":" + port);

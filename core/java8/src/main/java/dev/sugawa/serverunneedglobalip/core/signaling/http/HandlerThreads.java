@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import java.io.Closeable;
 import java.time.Duration;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -15,8 +16,8 @@ import java.util.concurrent.TimeUnit;
  * the thread when the limit passes.
  *
  * <p>The JDK listener reads requests from a blocking {@code SocketChannel}, so an interrupt closes
- * only that connection. These threads never touch the UDP channel. The JDK also closes the
- * connection when the queue exceeds its limit.
+ * only that connection. These threads never touch the UDP channel. The connection is also closed
+ * when the queue exceeds its limit.
  */
 final class HandlerThreads implements Executor, Closeable {
     /** Request being processed. */
@@ -27,8 +28,7 @@ final class HandlerThreads implements Executor, Closeable {
 
     /** Timer that interrupts requests that ran out of time. */
     private final ScheduledThreadPoolExecutor timer =
-            new ScheduledThreadPoolExecutor(
-                    1, Thread.ofPlatform().name("sug-http-timer").daemon().factory());
+            new ScheduledThreadPoolExecutor(1, DaemonThreads.factory("sug-http-timer"));
 
     /** Time one request may use a thread. */
     private final Duration limit;
@@ -41,7 +41,8 @@ final class HandlerThreads implements Executor, Closeable {
                         0,
                         TimeUnit.NANOSECONDS,
                         new ArrayBlockingQueue<>(queued),
-                        Thread.ofPlatform().name("sug-http-", 0).daemon().factory());
+                        DaemonThreads.numberedFactory("sug-http-"),
+                        (exchange, rejecting) -> runInterrupted(exchange));
         this.limit = limit;
         timer.setRemoveOnCancelPolicy(true);
     }
@@ -58,12 +59,22 @@ final class HandlerThreads implements Executor, Closeable {
     }
 
     /**
-     * Processes the exchange within the time limit. Throws an exception if the queue is full, and
-     * the JDK closes the connection.
+     * Processes the exchange within the time limit. If the queue is full or this is closed, the
+     * connection is closed instead.
      */
     @Override
     public void execute(Runnable exchange) {
         pool.execute(() -> runWithinLimit(exchange));
+    }
+
+    /**
+     * Runs the exchange on the calling thread with the interrupt status set, so that its first read
+     * closes the connection. The JDK of Java 8 does not close it after an exception from {@link
+     * #execute}.
+     */
+    private static void runInterrupted(Runnable exchange) {
+        Thread.currentThread().interrupt();
+        exchange.run();
     }
 
     /** Stops accepting new requests. Does not wait for requests being processed. */

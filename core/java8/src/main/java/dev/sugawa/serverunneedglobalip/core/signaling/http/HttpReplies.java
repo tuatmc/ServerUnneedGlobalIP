@@ -52,9 +52,14 @@ final class HttpReplies {
 
     /** Sends {@code {"error":"<message>"}}. */
     static void sendError(HttpExchange exchange, int status, String message) throws IOException {
+        send(exchange, status, errorBody(message));
+    }
+
+    /** Returns {@code {"error":"<message>"}}. */
+    static String errorBody(String message) {
         JsonObject json = new JsonObject();
         json.addProperty("error", message);
-        send(exchange, status, json.toString());
+        return json.toString();
     }
 
     /** Sends JSON. Keeps tunnels and browsers from caching it. */

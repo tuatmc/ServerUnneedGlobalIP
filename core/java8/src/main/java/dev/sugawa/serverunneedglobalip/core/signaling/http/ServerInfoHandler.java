@@ -35,11 +35,13 @@ final class ServerInfoHandler implements HttpHandler {
     /** Answers one request. */
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        try (exchange) {
+        try {
             if (HttpReplies.accepts(exchange, PATH, "GET")) {
                 ServerInfo info = new ServerInfo(addresses, status.get());
                 HttpReplies.send(exchange, HttpReplies.OK, ServerInfoJson.encode(info));
             }
+        } finally {
+            exchange.close();
         }
     }
 }

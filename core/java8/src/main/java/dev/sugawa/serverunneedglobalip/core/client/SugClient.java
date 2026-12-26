@@ -5,11 +5,12 @@ import dev.sugawa.serverunneedglobalip.core.config.ConfigManager;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigProvider;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpClientSignaling;
+import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpTransport;
 import java.io.Closeable;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.net.http.HttpClient;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,7 +28,7 @@ public final class SugClient implements Closeable {
     private final Function<String, URI> httpBaseUri;
 
     /** Communication with the servers. */
-    private final HttpClient http = HttpClient.newHttpClient();
+    private final HttpTransport transport = new HttpTransport();
 
     /** Queries for the server list. */
     private final ServerListing listing = new ServerListing(System::nanoTime);
@@ -85,9 +86,8 @@ public final class SugClient implements Closeable {
      */
     public InetSocketAddress connect(TargetServer server, Runnable onNatChecked)
             throws SugException, IOException {
-        try (HttpClientSignaling signaling = openSignaling(server)) {
-            return openConnection().connect(signaling, onNatChecked);
-        }
+        HttpClientSignaling signaling = signaling(server);
+        return openConnection().connect(signaling, onNatChecked);
     }
 
     /** Aborts running operations and blocks until the remaining data of the connections is sent. */
@@ -96,17 +96,15 @@ public final class SugClient implements Closeable {
         List<ClientConnection> remaining;
         synchronized (this) {
             closed = true;
-            remaining = List.copyOf(connections);
+            remaining = new ArrayList<>(connections);
         }
-        http.shutdownNow();
+        transport.close();
         remaining.forEach(ClientConnection::close);
     }
 
     /** Fetches the latest server info. */
     private ServerInfo fetchServerInfo(TargetServer server) throws SugException {
-        try (HttpClientSignaling signaling = openSignaling(server)) {
-            return signaling.fetchServerInfo();
-        }
+        return signaling(server).fetchServerInfo();
     }
 
     /** Checks whether the NAT supports hole punching. Throws an exception if it does not. */
@@ -117,9 +115,9 @@ public final class SugClient implements Closeable {
     }
 
     /** Prepares the communication with the server. */
-    private HttpClientSignaling openSignaling(TargetServer server) {
+    private HttpClientSignaling signaling(TargetServer server) {
         URI baseUri = httpBaseUri.apply(HttpServerAddress.host(server.host()));
-        return new HttpClientSignaling(http, baseUri, server.connectionId());
+        return new HttpClientSignaling(transport, baseUri, server.connectionId());
     }
 
     /** Returns the URL for requests to the real tunnel. */

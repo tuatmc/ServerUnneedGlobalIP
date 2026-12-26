@@ -13,7 +13,7 @@ public final class ServerInfoJson {
     /** Reads the body. JSON that is nested too deeply is also treated as unreadable. */
     public static ServerInfo decode(String body) throws SignalingException {
         try {
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+            JsonObject json = new JsonParser().parse(body).getAsJsonObject();
             return new ServerInfo(
                     new ServerAddresses(
                             readEndpoint(json, "server"), readEndpoint(json, "server_lan")),
@@ -28,13 +28,13 @@ public final class ServerInfoJson {
         JsonObject json = new JsonObject();
         json.addProperty("server", Ipv4Endpoint.format(info.addresses().global()));
         json.addProperty("server_lan", Ipv4Endpoint.format(info.addresses().lan()));
-        info.status().ifPresent(status -> json.add("status", JsonParser.parseString(status)));
+        info.status().ifPresent(status -> json.add("status", new JsonParser().parse(status)));
         return json.toString();
     }
 
     /** Reads a required address. */
     private static InetSocketAddress readEndpoint(JsonObject json, String key) {
-        return Ipv4Endpoint.parse(json.get(key).getAsString()).orElseThrow();
+        return Ipv4Endpoint.parse(json.get(key).getAsString()).get();
     }
 
     /**

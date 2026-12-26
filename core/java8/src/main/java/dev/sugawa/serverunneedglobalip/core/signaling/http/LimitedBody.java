@@ -1,77 +1,106 @@
 package dev.sugawa.serverunneedglobalip.core.signaling.http;
 
 import java.io.ByteArrayOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
-import java.net.http.HttpResponse.BodySubscriber;
-import java.nio.ByteBuffer;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
-import java.util.concurrent.Flow;
 
 /**
- * Subscriber that receives a body up to a limit as a UTF-8 string. Aborts and fails when the limit
- * is exceeded. The limit is needed because servers that do not use this signaling are queried too.
+ * Reader of a response body as a UTF-8 string. Fails when the limit is exceeded. The limit is
+ * needed because servers that do not use this signaling are queried too.
  */
-final class LimitedBody implements BodySubscriber<String> {
+final class LimitedBody {
+    /** Maximum length of the line with the size of a chunk. */
+    private static final int MAX_SIZE_LINE_BYTES = 1024;
+
+    /** Maximum number of bytes to read at once from a body of unknown length. */
+    private static final int BUFFER_BYTES = 8 * 1024;
+
+    /** Response, from the start of the body. */
+    private final InputStream in;
+
     /** Maximum body size. */
     private final int maxBytes;
 
     /** Body received so far. */
     private final ByteArrayOutputStream received = new ByteArrayOutputStream();
 
-    /** Result of the body. */
-    private final CompletableFuture<String> body = new CompletableFuture<>();
-
-    /** Subscription to cancel when aborting. */
-    private Flow.Subscription subscription;
-
-    LimitedBody(int maxBytes) {
+    LimitedBody(InputStream in, int maxBytes) {
+        this.in = in;
         this.maxBytes = maxBytes;
     }
 
-    /** Returns the result of the body. */
-    @Override
-    public CompletionStage<String> getBody() {
-        return body;
+    /** Reads a body of known length. */
+    String readFixed(long length) throws IOException {
+        append(length);
+        return text();
     }
 
-    /** Requests everything. Aborted later if the limit is exceeded. */
-    @Override
-    public void onSubscribe(Flow.Subscription subscription) {
-        this.subscription = subscription;
-        subscription.request(Long.MAX_VALUE);
+    /** Reads a chunked body. Ignores what follows the last chunk. */
+    String readChunked() throws IOException {
+        for (long size = readChunkSize(); size > 0; size = readChunkSize()) {
+            append(size);
+            if (!HttpLine.read(in, MAX_SIZE_LINE_BYTES).isEmpty()) {
+                throw new IOException("A chunk of the response is longer than its size");
+            }
+        }
+        return text();
     }
 
-    /** Appends the received part. */
-    @Override
-    public void onNext(List<ByteBuffer> buffers) {
-        for (ByteBuffer buffer : buffers) {
-            if (body.isDone()) {
-                return;
+    /** Reads until the server closes the connection. */
+    String readUntilEnd() throws IOException {
+        byte[] buffer = new byte[BUFFER_BYTES];
+        for (int size = in.read(buffer); size >= 0; size = in.read(buffer)) {
+            requireWithinLimit(size);
+            received.write(buffer, 0, size);
+        }
+        return text();
+    }
+
+    /** Reads the size of the next chunk. */
+    private long readChunkSize() throws IOException {
+        String size = HttpLine.read(in, MAX_SIZE_LINE_BYTES).split(";", 2)[0].trim();
+        return parseSize(size, 16);
+    }
+
+    /** Parses a size in the given radix. */
+    static long parseSize(String text, int radix) throws IOException {
+        try {
+            long size = Long.parseLong(text, radix);
+            if (size >= 0) {
+                return size;
             }
-            if (received.size() + buffer.remaining() > maxBytes) {
-                subscription.cancel();
-                body.completeExceptionally(
-                        new IOException("The response body exceeds " + maxBytes + " bytes"));
-                return;
+        } catch (NumberFormatException e) {
+            // Reported below in the same way as a negative size
+        }
+        throw new IOException("The response has an invalid size");
+    }
+
+    /** Appends the given number of bytes. */
+    private void append(long length) throws IOException {
+        requireWithinLimit(length);
+        byte[] bytes = new byte[(int) length];
+        int size = 0;
+        while (size < bytes.length) {
+            int read = in.read(bytes, size, bytes.length - size);
+            if (read < 0) {
+                throw new EOFException("The response body ended early");
             }
-            byte[] bytes = new byte[buffer.remaining()];
-            buffer.get(bytes);
-            received.writeBytes(bytes);
+            size += read;
+        }
+        received.write(bytes, 0, size);
+    }
+
+    /** Fails if the given number of additional bytes exceeds the limit. */
+    private void requireWithinLimit(long length) throws IOException {
+        if (length > maxBytes - received.size()) {
+            throw new IOException("The response body exceeds " + maxBytes + " bytes");
         }
     }
 
-    /** Reports that the body was cut off. */
-    @Override
-    public void onError(Throwable error) {
-        body.completeExceptionally(error);
-    }
-
-    /** Reports the end of the body. */
-    @Override
-    public void onComplete() {
-        body.complete(received.toString(StandardCharsets.UTF_8));
+    /** Returns the body as a string. */
+    private String text() {
+        return new String(received.toByteArray(), StandardCharsets.UTF_8);
     }
 }

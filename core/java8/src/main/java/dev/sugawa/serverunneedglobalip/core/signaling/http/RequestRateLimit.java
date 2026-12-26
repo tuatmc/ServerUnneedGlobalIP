@@ -56,7 +56,7 @@ final class RequestRateLimit {
     synchronized long secondsUntilNext() {
         refill();
         long waitNanos = available > 0 ? 0 : refilledAt + intervalNanos - nanoClock.getAsLong();
-        return Math.ceilDiv(waitNanos, Duration.ofSeconds(1).toNanos());
+        return -Math.floorDiv(-waitNanos, Duration.ofSeconds(1).toNanos());
     }
 
     /** Restores capacity for the elapsed time. */
