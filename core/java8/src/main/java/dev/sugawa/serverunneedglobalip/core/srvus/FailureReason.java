@@ -19,9 +19,9 @@ final class FailureReason {
 
     /** Returns the text of the cause, or of the exception itself if there is no cause. */
     static String of(Exception failure) {
-        if (failure instanceof JSchSessionDisconnectException disconnect) {
+        if (failure instanceof JSchSessionDisconnectException) {
             return "srv.us refused the connection (SSH reason code: "
-                    + disconnect.getReasonCode()
+                    + ((JSchSessionDisconnectException) failure).getReasonCode()
                     + ")";
         }
         Throwable cause = failure.getCause() == null ? failure : failure.getCause();

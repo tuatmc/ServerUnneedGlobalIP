@@ -181,8 +181,14 @@ public final class SugServer implements Closeable {
     private void publish(ServerConfig server, InetSocketAddress listening)
             throws SugException, IOException {
         switch (server.mode()) {
-            case SRV_US -> signaling.add(srvUsMode.start(server.srvUs(), listening.getPort()));
-            case HTTP -> listener.onHttpModeStarted(listening);
+            case SRV_US:
+                signaling.add(srvUsMode.start(server.srvUs(), listening.getPort()));
+                break;
+            case HTTP:
+                listener.onHttpModeStarted(listening);
+                break;
+            default:
+                throw new AssertionError(server.mode());
         }
     }
 

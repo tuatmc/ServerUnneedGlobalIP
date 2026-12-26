@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -73,7 +74,7 @@ final class HttpSockets implements SocketFactory, Closeable {
         List<Socket> remaining;
         synchronized (this) {
             closed = true;
-            remaining = List.copyOf(sockets);
+            remaining = new ArrayList<>(sockets);
         }
         remaining.forEach(SshConnection::closeQuietly);
     }

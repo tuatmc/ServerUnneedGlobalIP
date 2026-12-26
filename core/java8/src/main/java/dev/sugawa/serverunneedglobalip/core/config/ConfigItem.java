@@ -1,5 +1,7 @@
 package dev.sugawa.serverunneedglobalip.core.config;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -163,22 +165,23 @@ public final class ConfigItem<T> {
 
     /** All items. */
     private static final List<ConfigItem<?>> ALL =
-            List.of(
-                    STUN1,
-                    STUN2,
-                    CHECK_TIMEOUT,
-                    HELLO_TIMEOUT,
-                    HELLO_COUNT,
-                    RETRANSMIT_TIMEOUT,
-                    ACK_DELAY,
-                    SERVER_IP,
-                    SERVERINFO_INTERVAL,
-                    SUG_PORT,
-                    HTTP_PORT,
-                    MODE,
-                    KEY,
-                    GITHUBLAB_USER,
-                    GENERATE_KEY_TYPE);
+            Collections.unmodifiableList(
+                    Arrays.asList(
+                            STUN1,
+                            STUN2,
+                            CHECK_TIMEOUT,
+                            HELLO_TIMEOUT,
+                            HELLO_COUNT,
+                            RETRANSMIT_TIMEOUT,
+                            ACK_DELAY,
+                            SERVER_IP,
+                            SERVERINFO_INTERVAL,
+                            SUG_PORT,
+                            HTTP_PORT,
+                            MODE,
+                            KEY,
+                            GITHUBLAB_USER,
+                            GENERATE_KEY_TYPE));
 
     /** Name in the file. */
     private final String name;

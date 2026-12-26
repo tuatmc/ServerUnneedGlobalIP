@@ -42,14 +42,14 @@ final class StunClient implements DatagramHandler {
     @Override
     public boolean handle(InetSocketAddress from, ByteBuffer data) {
         Optional<StunResponse> response = StunCodec.decodeResponse(data);
-        if (response.isEmpty()) {
+        if (!response.isPresent()) {
             return false;
         }
         Query query = queries.get(response.get().transactionId());
-        if (query == null || !query.server().equals(from)) {
+        if (query == null || !query.server.equals(from)) {
             return false;
         }
-        query.responses().offer(response.get());
+        query.responses.offer(response.get());
         return true;
     }
 
@@ -57,7 +57,7 @@ final class StunClient implements DatagramHandler {
     InetSocketAddress query(InetSocketAddress server, long deadlineNanos)
             throws StunConnectionFaildException, InterruptedException {
         TransactionId id = TransactionId.random();
-        Query query = new Query(server, new ArrayBlockingQueue<>(1));
+        Query query = new Query(server);
         queries.put(id, query);
         try {
             return exchange(query, StunCodec.encodeRequest(id), deadlineNanos)
@@ -77,29 +77,33 @@ final class StunClient implements DatagramHandler {
         long remaining = deadlineNanos - System.nanoTime();
         while (remaining > 0) {
             try {
-                endpoint.send(request.duplicate(), query.server());
+                endpoint.send(request.duplicate(), query.server);
             } catch (ClosedChannelException e) {
                 throw new StunConnectionFaildException("The UDP socket is closed", e);
             } catch (IOException e) {
-                LOGGER.warn("Failed to send the STUN request: {}", query.server(), e);
+                LOGGER.warn("Failed to send the STUN request: {}", query.server, e);
             }
             StunResponse response =
-                    query.responses().poll(Math.min(interval, remaining), TimeUnit.NANOSECONDS);
+                    query.responses.poll(Math.min(interval, remaining), TimeUnit.NANOSECONDS);
             if (response != null) {
                 return response;
             }
             interval *= 2;
             remaining = deadlineNanos - System.nanoTime();
         }
-        throw new StunConnectionFaildException(
-                "No response from the STUN server: " + query.server());
+        throw new StunConnectionFaildException("No response from the STUN server: " + query.server);
     }
 
-    /**
-     * Query waiting for a response.
-     *
-     * @param server queried server
-     * @param responses received response. Holds only the first one
-     */
-    private record Query(InetSocketAddress server, BlockingQueue<StunResponse> responses) {}
+    /** Query waiting for a response. */
+    private static final class Query {
+        /** Queried server. */
+        private final InetSocketAddress server;
+
+        /** Received response. Holds only the first one. */
+        private final BlockingQueue<StunResponse> responses = new ArrayBlockingQueue<>(1);
+
+        Query(InetSocketAddress server) {
+            this.server = server;
+        }
+    }
 }

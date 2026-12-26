@@ -4,7 +4,10 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -43,37 +46,41 @@ final class StunCodec {
      * RFC 3489.
      */
     private static final Set<Integer> KNOWN_REQUIRED_ATTRIBUTES =
-            Set.of(
-                    0x0000,
-                    0x0001,
-                    0x0002,
-                    0x0003,
-                    0x0004,
-                    0x0005,
-                    0x0006,
-                    0x0007,
-                    0x0008,
-                    0x0009,
-                    0x000A,
-                    0x000B,
-                    0x0014,
-                    0x0015,
-                    0x001C,
-                    0x001D,
-                    0x001E,
-                    XOR_MAPPED_ADDRESS);
+            Collections.unmodifiableSet(
+                    new HashSet<>(
+                            Arrays.asList(
+                                    0x0000,
+                                    0x0001,
+                                    0x0002,
+                                    0x0003,
+                                    0x0004,
+                                    0x0005,
+                                    0x0006,
+                                    0x0007,
+                                    0x0008,
+                                    0x0009,
+                                    0x000A,
+                                    0x000B,
+                                    0x0014,
+                                    0x0015,
+                                    0x001C,
+                                    0x001D,
+                                    0x001E,
+                                    XOR_MAPPED_ADDRESS)));
 
     private StunCodec() {}
 
     /** Creates a Binding request without attributes. */
     static ByteBuffer encodeRequest(TransactionId id) {
-        return ByteBuffer.allocate(HEADER_SIZE)
-                .putShort(BINDING_REQUEST)
-                .putShort((short) 0)
-                .putInt(MAGIC_COOKIE)
-                .putInt(id.high())
-                .putLong(id.low())
-                .flip();
+        ByteBuffer request =
+                ByteBuffer.allocate(HEADER_SIZE)
+                        .putShort(BINDING_REQUEST)
+                        .putShort((short) 0)
+                        .putInt(MAGIC_COOKIE)
+                        .putInt(id.high())
+                        .putLong(id.low());
+        request.flip();
+        return request;
     }
 
     /** Reads a Binding response. Returns empty if it is not a response or is broken. */
@@ -86,7 +93,8 @@ final class StunCodec {
         if (message.getShort(0) == BINDING_ERROR) {
             return Optional.of(new StunResponse(id, Optional.empty()));
         }
-        return readAttributes(message.position(HEADER_SIZE).slice())
+        message.position(HEADER_SIZE);
+        return readAttributes(message)
                 .map(attributes -> new StunResponse(id, mappedAddress(attributes)));
     }
 
@@ -112,10 +120,17 @@ final class StunCodec {
             if (paddedLength > body.remaining()) {
                 return Optional.empty();
             }
-            attributes.putIfAbsent(type, body.slice(body.position(), length));
+            attributes.putIfAbsent(type, firstBytes(body, length));
             body.position(body.position() + paddedLength);
         }
         return Optional.of(attributes);
+    }
+
+    /** Returns the given number of bytes from the position, without moving the position. */
+    private static ByteBuffer firstBytes(ByteBuffer data, int size) {
+        ByteBuffer range = data.duplicate();
+        range.limit(range.position() + size);
+        return range.slice();
     }
 
     /**

@@ -10,19 +10,30 @@ import dev.sugawa.serverunneedglobalip.core.srvus.SshKeyStore;
 import java.io.Closeable;
 import java.nio.file.Path;
 
-/**
- * Work done only in SRV_US mode. Prepares the key and exposes the HTTP listener through srv.us.
- *
- * @param gameDirectory Minecraft game directory
- * @param config config to write the path of the generated key to
- * @param opener how to start the tunnel
- * @param listener receives the notifications
- */
-record SrvUsMode(
-        Path gameDirectory,
-        ConfigProvider config,
-        TunnelOpener opener,
-        SugServerListener listener) {
+/** Work done only in SRV_US mode. Prepares the key and exposes the HTTP listener through srv.us. */
+final class SrvUsMode {
+    /** Minecraft game directory. */
+    private final Path gameDirectory;
+
+    /** Config to write the path of the generated key to. */
+    private final ConfigProvider config;
+
+    /** How to start the tunnel. */
+    private final TunnelOpener opener;
+
+    /** Receives the notifications. */
+    private final SugServerListener listener;
+
+    SrvUsMode(
+            Path gameDirectory,
+            ConfigProvider config,
+            TunnelOpener opener,
+            SugServerListener listener) {
+        this.gameDirectory = gameDirectory;
+        this.config = config;
+        this.opener = opener;
+        this.listener = listener;
+    }
 
     /**
      * Generates the key if there is none, and starts the tunnel. Does not wait until it is

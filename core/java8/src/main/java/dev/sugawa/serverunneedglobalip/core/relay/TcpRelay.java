@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.relay;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,12 +47,8 @@ final class TcpRelay {
             throw new IOException("The session is already disconnected");
         }
         TcpRelay relay = new TcpRelay(session, socket);
-        Thread reader =
-                Thread.ofPlatform().name("sug-tcp-read").daemon().start(relay::readUntilClosed);
-        Thread.ofPlatform()
-                .name("sug-tcp-write")
-                .daemon()
-                .start(() -> relay.writeUntilClosed(reader));
+        Thread reader = DaemonThreads.start("sug-tcp-read", relay::readUntilClosed);
+        DaemonThreads.start("sug-tcp-write", () -> relay.writeUntilClosed(reader));
     }
 
     /**
@@ -77,11 +74,8 @@ final class TcpRelay {
      * session.
      */
     private void writeUntilClosed(Thread reader) {
-        try (socket) {
-            socket.setTcpNoDelay(true);
-            writeAll(socket.getOutputStream());
-            socket.shutdownOutput();
-            reader.join(LINGER);
+        try {
+            writeAndClose(reader);
         } catch (IOException e) {
             LOGGER.debug("Stopped writing to TCP: {}", session.peer(), e);
             discardUntilClosed();
@@ -89,6 +83,21 @@ final class TcpRelay {
             Thread.currentThread().interrupt();
         } finally {
             session.release();
+        }
+    }
+
+    /**
+     * Writes until the session is disconnected and waits for the reader. TCP is closed when this
+     * returns, also on failure.
+     */
+    private void writeAndClose(Thread reader) throws IOException, InterruptedException {
+        try {
+            socket.setTcpNoDelay(true);
+            writeAll(socket.getOutputStream());
+            socket.shutdownOutput();
+            reader.join(LINGER.toMillis());
+        } finally {
+            socket.close();
         }
     }
 

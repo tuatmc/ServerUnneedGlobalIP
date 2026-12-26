@@ -8,14 +8,22 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 
-/**
- * Creates the current addresses to return in the server info.
- *
- * @param serverIp configured LAN IP address. Detected automatically if empty
- * @param stunServer external destination used to find the LAN IP address
- * @param minecraftPort TCP port that Minecraft listens on
- */
-record ServerAddressesFactory(String serverIp, String stunServer, int minecraftPort) {
+/** Creates the current addresses to return in the server info. */
+final class ServerAddressesFactory {
+    /** Configured LAN IP address. Detected automatically if empty. */
+    private final String serverIp;
+
+    /** External destination used to find the LAN IP address. */
+    private final String stunServer;
+
+    /** TCP port that Minecraft listens on. */
+    private final int minecraftPort;
+
+    ServerAddressesFactory(String serverIp, String stunServer, int minecraftPort) {
+        this.serverIp = serverIp;
+        this.stunServer = stunServer;
+        this.minecraftPort = minecraftPort;
+    }
 
     /** Creates the addresses with the current LAN address. */
     ServerAddresses create(InetSocketAddress global) throws SugException, IOException {
@@ -29,7 +37,7 @@ record ServerAddressesFactory(String serverIp, String stunServer, int minecraftP
      */
     private InetAddress lanAddress() throws SugException, IOException {
         return serverIp.isEmpty()
-                ? LocalRoute.to(StunServerResolver.resolve(stunServer)).address()
+                ? LocalRoute.to(StunServerResolver.resolve(stunServer))
                 : InetAddress.getByName(serverIp);
     }
 }

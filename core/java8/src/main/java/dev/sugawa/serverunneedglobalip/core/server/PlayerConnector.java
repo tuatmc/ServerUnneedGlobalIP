@@ -12,16 +12,27 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.Optional;
 
-/**
- * Connects Minecraft and a player who sent a connect request.
- *
- * @param nat source of the global address
- * @param sessions where sessions are created
- * @param minecraftPort TCP port that Minecraft listens on
- * @param addresses where the player's actual IP is registered
- */
-record PlayerConnector(
-        NatChecker nat, SessionManager sessions, int minecraftPort, PlayerAddresses addresses) {
+/** Connects Minecraft and a player who sent a connect request. */
+final class PlayerConnector {
+    /** Source of the global address. */
+    private final NatChecker nat;
+
+    /** Where sessions are created. */
+    private final SessionManager sessions;
+
+    /** TCP port that Minecraft listens on. */
+    private final int minecraftPort;
+
+    /** Where the player's actual IP is registered. */
+    private final PlayerAddresses addresses;
+
+    PlayerConnector(
+            NatChecker nat, SessionManager sessions, int minecraftPort, PlayerAddresses addresses) {
+        this.nat = nat;
+        this.sessions = sessions;
+        this.minecraftPort = minecraftPort;
+        this.addresses = addresses;
+    }
 
     /**
      * Responds with the current global address and connects by hole punching. Empty for a client on

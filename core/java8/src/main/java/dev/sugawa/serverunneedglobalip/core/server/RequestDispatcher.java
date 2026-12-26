@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.server;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpConnectRequest;
@@ -74,7 +75,7 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
                             "Ignored the request because there are too many connection requests"));
             return;
         }
-        Thread.ofPlatform().name("sug-request").daemon().start(() -> process(request));
+        DaemonThreads.start("sug-request", () -> process(request));
     }
 
     /**
@@ -103,9 +104,11 @@ final class RequestDispatcher implements Consumer<HttpConnectRequest> {
         InetSocketAddress client = request.client();
         try {
             Optional<Session> session = connector.connect(request);
-            session.ifPresentOrElse(
-                    connected -> connected.onClose(() -> clients.remove(client)),
-                    () -> clients.remove(client));
+            if (session.isPresent()) {
+                session.get().onClose(() -> clients.remove(client));
+            } else {
+                clients.remove(client);
+            }
             return session;
         } catch (SugException | IOException | RuntimeException e) {
             clients.remove(client);

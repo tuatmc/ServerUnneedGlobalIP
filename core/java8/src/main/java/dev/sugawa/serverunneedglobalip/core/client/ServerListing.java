@@ -63,12 +63,21 @@ final class ServerListing {
         try {
             return info.get();
         } catch (ExecutionException e) {
-            switch (e.getCause()) {
-                case SugException cause -> throw cause;
-                case IOException cause -> throw cause;
-                case RuntimeException cause -> throw cause;
-                default -> throw new IllegalStateException(e.getCause());
-            }
+            throwIfExpected(e.getCause());
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    /** Throws the cause as it is, unless it is of a type that fetching does not throw. */
+    private static void throwIfExpected(Throwable cause) throws SugException, IOException {
+        if (cause instanceof SugException) {
+            throw (SugException) cause;
+        }
+        if (cause instanceof IOException) {
+            throw (IOException) cause;
+        }
+        if (cause instanceof RuntimeException) {
+            throw (RuntimeException) cause;
         }
     }
 
@@ -78,7 +87,8 @@ final class ServerListing {
             check.get();
             return Optional.empty();
         } catch (ExecutionException e) {
-            return Optional.of(e.getCause() instanceof Exception cause ? cause : e);
+            Throwable cause = e.getCause();
+            return Optional.of(cause instanceof Exception ? (Exception) cause : e);
         }
     }
 }

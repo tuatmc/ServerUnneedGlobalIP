@@ -6,7 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Output of the srv.us shell. Reads only the line with the exposed addresses and discards the rest.
@@ -36,7 +38,7 @@ final class ShellOutput extends OutputStream {
         }
         received++;
         if (value == '\n') {
-            SrvUsAddresses.parse(line.toString(StandardCharsets.ISO_8859_1))
+            SrvUsAddresses.parse(new String(line.toByteArray(), StandardCharsets.ISO_8859_1))
                     .ifPresent(found -> addresses.complete(Optional.of(found)));
             line.reset();
         } else {
@@ -56,10 +58,31 @@ final class ShellOutput extends OutputStream {
 
     /** Waits up to {@code timeout} until the addresses are received. */
     SrvUsAddresses awaitAddresses(Duration timeout) throws SrvUsException {
+        completeAfter(timeout);
         return addresses
-                .completeOnTimeout(Optional.empty(), timeout.toNanos(), TimeUnit.NANOSECONDS)
                 .join()
                 .orElseThrow(() -> new SrvUsException("Did not receive the address from srv.us"));
+    }
+
+    /**
+     * Waits until the addresses are decided, and decides that there are none after {@code timeout}.
+     * jsch may interrupt this thread late, so interrupts do not end the wait.
+     */
+    private void completeAfter(Duration timeout) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        boolean interrupted = false;
+        while (!addresses.isDone()) {
+            try {
+                addresses.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+            } catch (InterruptedException e) {
+                interrupted = true;
+            } catch (TimeoutException | ExecutionException e) {
+                addresses.complete(Optional.empty());
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** Waits until this is closed. */

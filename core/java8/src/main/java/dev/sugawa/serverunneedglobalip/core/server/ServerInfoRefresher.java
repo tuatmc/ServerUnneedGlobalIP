@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.server;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import java.io.Closeable;
 import java.io.IOException;
@@ -33,7 +34,7 @@ final class ServerInfoRefresher implements Closeable {
     private static ScheduledThreadPoolExecutor createTimer() {
         return new ScheduledThreadPoolExecutor(
                 1,
-                Thread.ofPlatform().name("sug-serverinfo-timer").daemon().factory(),
+                DaemonThreads.factory("sug-serverinfo-timer"),
                 new ThreadPoolExecutor.DiscardPolicy());
     }
 

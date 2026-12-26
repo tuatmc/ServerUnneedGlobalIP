@@ -92,7 +92,8 @@ final class HostKeys {
     /** Returns whether the key is written in the file. jsch does not report a failure to save. */
     private boolean isSaved(HostKey key) {
         try {
-            return Files.readString(file, StandardCharsets.ISO_8859_1).contains(key.getKey());
+            return new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1)
+                    .contains(key.getKey());
         } catch (IOException e) {
             return false;
         }

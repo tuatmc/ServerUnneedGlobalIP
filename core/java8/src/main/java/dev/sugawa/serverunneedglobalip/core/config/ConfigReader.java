@@ -3,6 +3,8 @@ package dev.sugawa.serverunneedglobalip.core.config;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -13,16 +15,7 @@ final class ConfigReader {
     private static final Pattern DURATION = Pattern.compile("(\\d+)(ms|s|m|h)");
 
     /** Units of time. */
-    private static final Map<String, ChronoUnit> UNITS =
-            Map.of(
-                    "ms",
-                    ChronoUnit.MILLIS,
-                    "s",
-                    ChronoUnit.SECONDS,
-                    "m",
-                    ChronoUnit.MINUTES,
-                    "h",
-                    ChronoUnit.HOURS);
+    private static final Map<String, ChronoUnit> UNITS = units();
 
     /** Format of host:port. */
     private static final Pattern HOST_PORT = Pattern.compile("(\\S+):(\\d+)");
@@ -38,6 +31,16 @@ final class ConfigReader {
 
     ConfigReader(ConfigProvider provider) {
         this.provider = provider;
+    }
+
+    /** Creates the map of the units. */
+    private static Map<String, ChronoUnit> units() {
+        Map<String, ChronoUnit> units = new HashMap<>();
+        units.put("ms", ChronoUnit.MILLIS);
+        units.put("s", ChronoUnit.SECONDS);
+        units.put("m", ChronoUnit.MINUTES);
+        units.put("h", ChronoUnit.HOURS);
+        return Collections.unmodifiableMap(units);
     }
 
     /** Returns the value, or the default if it is not set. */

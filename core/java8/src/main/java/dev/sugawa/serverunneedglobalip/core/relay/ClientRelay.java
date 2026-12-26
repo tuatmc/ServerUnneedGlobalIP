@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.relay;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -30,10 +31,7 @@ public final class ClientRelay {
         }
         InetSocketAddress address = (InetSocketAddress) listener.getLocalSocketAddress();
         session.onClose(() -> close(listener));
-        Thread.ofPlatform()
-                .name("sug-tcp-accept")
-                .daemon()
-                .start(() -> acceptOne(session, listener));
+        DaemonThreads.start("sug-tcp-accept", () -> acceptOne(session, listener));
         return address;
     }
 
@@ -42,8 +40,12 @@ public final class ClientRelay {
      * disconnected first.
      */
     private static void acceptOne(Session session, ServerSocket listener) {
-        try (listener) {
-            TcpRelay.start(session, listener.accept());
+        try {
+            try {
+                TcpRelay.start(session, listener.accept());
+            } finally {
+                listener.close();
+            }
         } catch (IOException e) {
             session.finish();
         }

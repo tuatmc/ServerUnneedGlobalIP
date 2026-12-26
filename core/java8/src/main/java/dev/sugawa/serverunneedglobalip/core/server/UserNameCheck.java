@@ -7,12 +7,23 @@ import dev.sugawa.serverunneedglobalip.core.srvus.SrvUsListener;
 /**
  * Passes notifications through. If no address with the user name was assigned, reports it after the
  * server is exposed.
- *
- * @param listener receives the notifications
- * @param user GITHUBLAB_USER in the config
- * @param key KEY in the config
  */
-record UserNameCheck(SugServerListener listener, String user, String key) implements SrvUsListener {
+final class UserNameCheck implements SrvUsListener {
+    /** Receives the notifications. */
+    private final SugServerListener listener;
+
+    /** GITHUBLAB_USER in the config. */
+    private final String user;
+
+    /** KEY in the config. */
+    private final String key;
+
+    UserNameCheck(SugServerListener listener, String user, String key) {
+        this.listener = listener;
+        this.user = user;
+        this.key = key;
+    }
+
     /** Reports that the server is exposed, then checks the addresses. */
     @Override
     public void onPublished(SrvUsAddresses addresses) {

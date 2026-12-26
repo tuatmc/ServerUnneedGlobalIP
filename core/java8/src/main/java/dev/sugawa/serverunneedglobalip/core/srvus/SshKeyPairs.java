@@ -21,11 +21,16 @@ final class SshKeyPairs {
     /** Generates a key. */
     static KeyPair generate(SshKeyType type) throws JSchException {
         JSch jsch = new JSch();
-        return switch (type) {
-            case ED25519 -> KeyPair.genKeyPair(jsch, KeyPair.ED25519);
-            case ECDSA -> KeyPair.genKeyPair(jsch, KeyPair.ECDSA, ECDSA_BITS);
-            case RSA -> KeyPair.genKeyPair(jsch, KeyPair.RSA, RSA_BITS);
-        };
+        switch (type) {
+            case ED25519:
+                return KeyPair.genKeyPair(jsch, KeyPair.ED25519);
+            case ECDSA:
+                return KeyPair.genKeyPair(jsch, KeyPair.ECDSA, ECDSA_BITS);
+            case RSA:
+                return KeyPair.genKeyPair(jsch, KeyPair.RSA, RSA_BITS);
+            default:
+                throw new AssertionError(type);
+        }
     }
 
     /** Derives the public key from the private key. */
@@ -64,11 +69,11 @@ final class SshKeyPairs {
      * encrypted key whose contents cannot be read may be unknown.
      */
     private static boolean isSupported(KeyPair pair) {
+        int type = pair.getKeyType();
         return pair.isEncrypted()
-                || switch (pair.getKeyType()) {
-                    case KeyPair.ED25519, KeyPair.ECDSA, KeyPair.RSA -> true;
-                    default -> false;
-                };
+                || type == KeyPair.ED25519
+                || type == KeyPair.ECDSA
+                || type == KeyPair.RSA;
     }
 
     /** Creates the exception with the reason the key cannot be read and what to do. */

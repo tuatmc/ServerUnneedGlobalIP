@@ -81,7 +81,7 @@ final class SshKeyFile {
 
     /** Checks that the public key file matches the private key. Does not compare the comment. */
     void requireSamePublicKey(String publicKey) throws SshKeyException {
-        String[] fields = readPublicKeyFile().strip().split("\\s+");
+        String[] fields = readPublicKeyFile().trim().split("\\s+");
         if (fields.length < 2 || !publicKey.equals(fields[0] + " " + fields[1])) {
             throw new SshKeyException(
                     "The public key file "
@@ -99,7 +99,8 @@ final class SshKeyFile {
     void writePublicKey(String publicKey) {
         Path temporary = withSuffix(publicFile, ".tmp");
         try {
-            Files.writeString(temporary, publicKey + " " + COMMENT + "\n");
+            String content = publicKey + " " + COMMENT + "\n";
+            Files.write(temporary, content.getBytes(StandardCharsets.UTF_8));
             flushToDisk(temporary);
             Files.move(temporary, publicFile);
         } catch (IOException e) {
@@ -137,7 +138,7 @@ final class SshKeyFile {
     /** Reads the file whatever the character encoding of the comment is. */
     private String readPublicKeyFile() throws SshKeyException {
         try {
-            return Files.readString(publicFile, StandardCharsets.ISO_8859_1);
+            return new String(Files.readAllBytes(publicFile), StandardCharsets.ISO_8859_1);
         } catch (IOException e) {
             throw unreadable(publicFile, e);
         }

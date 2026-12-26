@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.srvus;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import java.io.Closeable;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -22,8 +23,7 @@ public final class SrvUsTunnel implements Closeable {
     private final SrvUsListener listener;
 
     /** Thread that connects and reconnects. */
-    private final Thread thread =
-            Thread.ofPlatform().name("sug-srvus").daemon().unstarted(this::run);
+    private final Thread thread = DaemonThreads.create("sug-srvus", this::run);
 
     /** Latch that reaches 0 when closed. */
     private final CountDownLatch closed = new CountDownLatch(1);

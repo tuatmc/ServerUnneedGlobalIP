@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.stun;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -70,7 +71,7 @@ public final class NatChecker {
         FutureTask<InetSocketAddress> query =
                 new FutureTask<>(
                         () -> client.query(StunServerResolver.resolve(server), deadlineNanos));
-        Thread.ofPlatform().name("sug-stun-" + server).daemon().start(query);
+        DaemonThreads.start("sug-stun-" + server, query);
         return query;
     }
 

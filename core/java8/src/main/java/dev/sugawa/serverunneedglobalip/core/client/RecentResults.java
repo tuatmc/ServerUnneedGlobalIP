@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.client;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,7 +43,7 @@ final class RecentResults<K, V> {
             return recent.result;
         }
         Lookup<V> started = new Lookup<>(action, nanoClock);
-        Thread.ofPlatform().name(threadName).daemon().start(started.result);
+        DaemonThreads.start(threadName, started.result);
         lookups.put(key, started);
         return started.result;
     }
