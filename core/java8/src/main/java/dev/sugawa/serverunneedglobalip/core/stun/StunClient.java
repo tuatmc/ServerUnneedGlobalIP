@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.stun;
 
+import dev.sugawa.serverunneedglobalip.core.LogText;
 import dev.sugawa.serverunneedglobalip.core.udp.DatagramHandler;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.io.IOException;
@@ -13,8 +14,8 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Client that sends Binding requests and matches the responses by transaction ID. Several queries
@@ -22,7 +23,7 @@ import org.slf4j.LoggerFactory;
  */
 final class StunClient implements DatagramHandler {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(StunClient.class);
+    private static final Logger LOGGER = LogManager.getLogger(StunClient.class);
 
     /** Socket used to send requests. */
     private final UdpEndpoint endpoint;
@@ -81,7 +82,7 @@ final class StunClient implements DatagramHandler {
             } catch (ClosedChannelException e) {
                 throw new StunConnectionFaildException("The UDP socket is closed", e);
             } catch (IOException e) {
-                LOGGER.warn("Failed to send the STUN request: {}", query.server, e);
+                LOGGER.warn("Failed to send the STUN request: {}", LogText.of(query.server), e);
             }
             StunResponse response =
                     query.responses.poll(Math.min(interval, remaining), TimeUnit.NANOSECONDS);

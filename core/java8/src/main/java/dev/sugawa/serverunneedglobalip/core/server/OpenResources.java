@@ -4,13 +4,13 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /** Closes opened resources in the reverse order of opening. */
 final class OpenResources implements Closeable {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(OpenResources.class);
+    private static final Logger LOGGER = LogManager.getLogger(OpenResources.class);
 
     /** Open resources. The first one is the last one opened. */
     private final Deque<Closeable> resources = new ArrayDeque<>();

@@ -7,12 +7,12 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 dependencies {
     compileOnly(libs.gson.java8)
     compileOnly(libs.jsch)
-    compileOnly(libs.slf4j.java8)
+    compileOnly(libs.log4j.java8)
     testImplementation(platform(libs.junit.java8))
     testImplementation(libs.gson.java8)
     testImplementation(libs.jsch)
     testImplementation(libs.junit.jupiter)
-    testImplementation(libs.slf4j.java8)
+    testImplementation(libs.log4j.java8)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
