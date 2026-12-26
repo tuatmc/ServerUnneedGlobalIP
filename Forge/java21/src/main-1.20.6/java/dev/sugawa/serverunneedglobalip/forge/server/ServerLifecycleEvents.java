@@ -8,7 +8,7 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 
 /**
- * Events for the start and stop of the server. Forge for 1.21.1 registers them on the common
+ * Events for the start and stop of the server. Forge up to 1.21.5 registers them on the common
  * EVENT_BUS.
  */
 final class ServerLifecycleEvents {
