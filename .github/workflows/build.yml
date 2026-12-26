@@ -57,9 +57,19 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+      - run: |
+          echo "JDK8=$JAVA_HOME_8_X64" >> "$GITHUB_ENV"
+          echo "JDK17=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      # Sets JAVA_HOME, so it comes after the other JDKs
       - id: gradle
         uses: ./.github/actions/setup-gradle
-      - run: ./gradlew --no-daemon -p core test
+      - run: ./gradlew --no-daemon -p core test testOnJava17
       - if: steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

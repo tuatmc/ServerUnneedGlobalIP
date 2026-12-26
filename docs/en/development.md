@@ -20,6 +20,7 @@ mise run test
 ```
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
+  - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 only run the tests of `core/java8`
 - Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.3`)
 - `mise run build` builds everything if nothing is specified
   - If a version is specified, only that version is built, without the format and lint checks
@@ -46,14 +47,17 @@ mise run test
 | `core/java21/src/main` | Code that does not touch Minecraft |
 | `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Code and resources that touch Minecraft but not the runtime. `minecraftClient` is for the client |
 | `core/java21/src/minecraft-<version>`, `core/java21/src/minecraftClient-<version>` | The parts of the above that differ between Minecraft versions. Every version has the same class names |
+| `core/java8/src/main` | The same code for Java 8. No module uses it yet |
 | `<runtime>/src` | Code and resources that touch the runtime and do not differ between versions. `client` is for the client |
 | `<runtime>/<version>/src` | Code that touches the runtime and differs between versions |
 
 - Split code that differs between versions into small classes, and put a copy in each version even if some versions have the same contents
   - For mixins, put only those with different argument types or counts in each version
 - Build settings common to the runtimes, such as reading the shared directories above, are in `gradle/mod.gradle.kts`
-- Write shared code with Java 21 syntax
+- Write shared code with Java 21 syntax. In `core/java8`, use only the syntax and API of Java 8
+  - Fix bugs of the core in both `core/java21` and `core/java8`
 - Put tests of shared code in `Fabric/src/test`. They run only in the newest Fabric module, so that they do not run more than once
+- The tests of `core/java8` run on Java 8 (`test`) and Java 17 (`testOnJava17`). `mise run build` runs both, and `mise run test` only the first
 - The format and lint checks run only once, in `core` and the runtime modules. The runtime modules handle the files in the version directories
 - The versions of Minecraft, Fabric API, Fabric Loader, Forge and NeoForge are written in `gradle/libs.versions.toml` for each Minecraft version
   - The Minecraft version used for the build is `<runtime>-minecraft-mc<version>`, and is raised for each runtime. On NeoForge, it is determined by the NeoForge version

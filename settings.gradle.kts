@@ -8,6 +8,7 @@ pluginManagement {
 
 rootProject.name = "ServerUnneedGlobalIP"
 
+include(":core:java8")
 include(":core:java21")
 include(":Fabric:26.4")
 include(":Fabric:26.3")

@@ -20,6 +20,7 @@ mise run test
 ```
 
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
+  - JDK 25でGradleを動かし,JDK 21でcoreをコンパイルする.JDK 8と17は`core/java8`のテストの実行だけに使う
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
 - `mise run build`は,指定がなければすべてをビルドする
   - 指定するとそのバージョンだけをビルドし,整形と検査はしない
@@ -46,14 +47,17 @@ mise run test
 | `core/java21/src/main` | Minecraftに触れないコード |
 | `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
 | `core/java21/src/minecraft-<バージョン>`, `core/java21/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `core/java8/src/main` | 同じ内容のJava 8用のコード.まだどのモジュールも使わない |
 | `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース.`client`はクライアント用 |
 | `<ランタイム>/<バージョン>/src` | バージョンで違う,ランタイムに触れるコード |
 
 - バージョンで違うコードは小さいクラスに分け,中身が同じバージョンがあってもそれぞれに置く
   - mixinは,引数の型や数が違うものだけを各バージョンに置く
 - 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
-- 共有するコードはJava 21の構文で書く
+- 共有するコードはJava 21の構文で書く.`core/java8`ではJava 8の構文とAPIだけを使う
+  - coreのバグは`core/java21`と`core/java8`の両方で直す
 - 共有するコードのテストは`Fabric/src/test`に置き,重複して実行しないように最新のFabricのモジュールだけで実行する
+- `core/java8`のテストはJava 8 (`test`) とJava 17 (`testOnJava17`) で実行する.`mise run build`は両方を,`mise run test`は前者だけを実行する
 - 整形と検査は,`core`とランタイムのモジュールで1回だけ行う.バージョンのディレクトリのファイルはランタイムのモジュールで行う
 - Minecraft,Fabric API,Fabric Loader,Forge,NeoForgeのバージョンは,`gradle/libs.versions.toml`にMinecraftごとに書く
   - ビルドに使うMinecraftは`<ランタイム>-minecraft-mc<バージョン>`で,ランタイムごとに上げる.NeoForgeでは,NeoForgeのバージョンで決まる
