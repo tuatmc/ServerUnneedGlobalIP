@@ -593,6 +593,7 @@ sequenceDiagram
 - PayloadサイズはPath MTUにちょうど収まるようにする
   - Payloadサイズ1200バイトから始め,DATAANDPROBEで把握する
   - DFビットを立てて送る (経路の途中で分割されると把握できないため)
+  - Java 8用のcoreは,DATAANDPROBEを使わず,DFビットも立てずに,常に1200バイト以下で送る.DATAANDPROBEの受信はできる
 
 ```
 0                   2                   4

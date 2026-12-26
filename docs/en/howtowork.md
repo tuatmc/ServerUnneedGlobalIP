@@ -593,6 +593,7 @@ sequenceDiagram
 - The payload size is chosen to fit exactly in the Path MTU
   - It starts with a payload of 1200 bytes, and DATAANDPROBE is used to find the size
   - It is sent with the DF bit set (because the size cannot be found if packets are fragmented along the route)
+  - The core for Java 8 always sends at most 1200 bytes, without DATAANDPROBE and without setting the DF bit, but it accepts DATAANDPROBE
 
 ```
 0                   2                   4
