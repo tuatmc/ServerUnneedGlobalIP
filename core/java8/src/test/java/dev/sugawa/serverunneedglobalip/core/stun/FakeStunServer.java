@@ -1,11 +1,13 @@
 package dev.sugawa.serverunneedglobalip.core.stun;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,7 +33,7 @@ public final class FakeStunServer implements AutoCloseable {
     private FakeStunServer(BiFunction<InetSocketAddress, ByteBuffer, List<ByteBuffer>> responder)
             throws IOException {
         this.responder = responder;
-        Thread.ofPlatform().daemon().start(this::serve);
+        DaemonThreads.start("fake-stun", this::serve);
     }
 
     /**
@@ -40,7 +42,7 @@ public final class FakeStunServer implements AutoCloseable {
      */
     public static FakeStunServer behind(UnaryOperator<InetSocketAddress> nat) throws IOException {
         return new FakeStunServer(
-                (client, request) -> List.of(success(request, nat.apply(client))));
+                (client, request) -> Arrays.asList(success(request, nat.apply(client))));
     }
 
     /** Creates a response that returns the address in XOR-MAPPED-ADDRESS. */
@@ -49,11 +51,19 @@ public final class FakeStunServer implements AutoCloseable {
         int address = ByteBuffer.wrap(mapped.getAddress().getAddress()).getInt();
         return ByteBuffer.allocate(32)
                 .putInt(0x0101000c)
-                .put(request.slice(4, 16))
+                .put(cookieAndTransactionId(request))
                 .putInt(0x00200008)
                 .putShort((short) 1)
                 .putShort((short) (mapped.getPort() ^ cookie >>> 16))
                 .putInt(address ^ cookie);
+    }
+
+    /** Returns the part of the request that a response repeats. */
+    static ByteBuffer cookieAndTransactionId(ByteBuffer request) {
+        ByteBuffer repeated = request.duplicate();
+        repeated.position(4);
+        repeated.limit(20);
+        return repeated;
     }
 
     /** Address in the form used in the config. */

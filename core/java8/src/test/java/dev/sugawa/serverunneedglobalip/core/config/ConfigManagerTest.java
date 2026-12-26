@@ -35,7 +35,9 @@ class ConfigManagerTest {
         assertEquals(Duration.ofMinutes(10), server.serverinfoInterval());
         assertEquals(8080, server.sugPort());
         assertEquals(SignalingMode.SRV_US, server.mode());
-        assertEquals(new SrvUsConfig("", "", SshKeyType.ED25519), server.srvUs());
+        assertEquals("", server.srvUs().key());
+        assertEquals("", server.srvUs().user());
+        assertEquals(SshKeyType.ED25519, server.srvUs().typeToGenerate());
     }
 
     @ParameterizedTest

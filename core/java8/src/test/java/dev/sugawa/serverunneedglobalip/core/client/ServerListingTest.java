@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
@@ -50,7 +51,7 @@ class ServerListingTest {
 
         now.incrementAndGet();
         ListedServer listed = listing.list(SERVER, () -> INFO, failingCheck);
-        assertEquals(new ListedServer(INFO, Optional.of(natFailure)), listed);
+        assertListed(Optional.of(natFailure), listed);
     }
 
     @Test
@@ -75,8 +76,8 @@ class ServerListingTest {
                                 () -> listing.list(SERVER, fetch, check)));
         FutureTask<ListedServer> remaining =
                 new FutureTask<>(() -> listing.list(SERVER, fetch, check));
-        Thread interruptedThread = Thread.ofPlatform().daemon().start(interrupted);
-        Thread.ofPlatform().daemon().start(remaining);
+        Thread interruptedThread = DaemonThreads.start("test-interrupted", interrupted);
+        DaemonThreads.start("test-remaining", remaining);
         interruptedThread.interrupt();
         interrupted.get();
 
@@ -90,7 +91,7 @@ class ServerListingTest {
                         },
                         check));
         release.countDown();
-        assertEquals(new ListedServer(INFO, Optional.empty()), remaining.get());
+        assertListed(Optional.empty(), remaining.get());
         assertEquals(1, fetches.get());
         assertEquals(1, checks.get());
     }
@@ -112,9 +113,13 @@ class ServerListingTest {
                                 },
                                 check));
         assertEquals(0, checks.get());
-        assertEquals(
-                new ListedServer(INFO, Optional.empty()), listing.list(WITH_ID, () -> INFO, check));
+        assertListed(Optional.empty(), listing.list(WITH_ID, () -> INFO, check));
         assertEquals(1, checks.get());
+    }
+
+    private static void assertListed(Optional<Exception> natFailure, ListedServer listed) {
+        assertSame(INFO, listed.info());
+        assertEquals(natFailure, listed.natFailure());
     }
 
     private Exception failureOf(

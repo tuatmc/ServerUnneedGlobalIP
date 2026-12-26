@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
+import java.util.Arrays;
+import java.util.concurrent.FutureTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,7 +26,8 @@ class ShellOutputTest {
         write("\r\n1: https://later.srv.us/\n");
 
         SrvUsAddresses addresses = output.awaitAddresses(Duration.ZERO);
-        assertEquals(List.of("me.gh.srv.us", "me-1.gl.srv.us", "abc.srv.us"), addresses.hosts());
+        assertEquals(
+                Arrays.asList("me.gh.srv.us", "me-1.gl.srv.us", "abc.srv.us"), addresses.hosts());
         assertTrue(addresses.hasUserName());
     }
 
@@ -32,20 +36,36 @@ class ShellOutputTest {
         write("1: https://a\u001b[31m.srv.us/, https://x.srv.us.example/, https://abc.srv.us/\n");
 
         SrvUsAddresses addresses = output.awaitAddresses(Duration.ZERO);
-        assertEquals(List.of("abc.srv.us"), addresses.hosts());
+        assertEquals(Arrays.asList("abc.srv.us"), addresses.hosts());
         assertFalse(addresses.hasUserName());
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, ShellOutput.MAX_BYTES})
     void failsWithoutUsableHost(int precedingBytes) throws Exception {
-        write("x".repeat(precedingBytes));
+        write(TestData.repeat("x", precedingBytes));
         write("\n1: https://-a.srv.us/, http://abc.srv.us/, https://abc.srv.us/path\n");
         if (precedingBytes > 0) {
             write("1: https://abc.srv.us/\n");
         }
 
         assertThrows(SrvUsException.class, () -> output.awaitAddresses(Duration.ZERO));
+    }
+
+    @Test
+    void interruptDoesNotEndWait() throws Exception {
+        FutureTask<Void> writing =
+                new FutureTask<>(() -> {
+                    Thread.sleep(50);
+                    write("1: https://abc.srv.us/\n");
+                    return null;
+                });
+        DaemonThreads.start("test-writer", writing);
+        Thread.currentThread().interrupt();
+
+        SrvUsAddresses addresses = output.awaitAddresses(Duration.ofSeconds(4));
+        assertTrue(Thread.interrupted());
+        assertEquals(Arrays.asList("abc.srv.us"), addresses.hosts());
     }
 
     private void write(String text) throws IOException {

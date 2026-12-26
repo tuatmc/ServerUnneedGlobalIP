@@ -3,7 +3,9 @@ package dev.sugawa.serverunneedglobalip.core.srvus;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -17,9 +19,9 @@ class ReconnectPolicyTest {
                 Stream.iterate(Duration.ZERO, delay -> POLICY.nextDelay(delay, Duration.ZERO))
                         .skip(1)
                         .limit(7)
-                        .map(Duration::toSeconds)
-                        .toList();
-        assertEquals(List.of(1L, 2L, 4L, 8L, 16L, 30L, 30L), delays);
+                        .map(Duration::getSeconds)
+                        .collect(Collectors.toList());
+        assertEquals(Arrays.asList(1L, 2L, 4L, 8L, 16L, 30L, 30L), delays);
 
         Duration longest = Duration.ofSeconds(30);
         assertEquals(longest, POLICY.nextDelay(longest, Duration.ofSeconds(29)));

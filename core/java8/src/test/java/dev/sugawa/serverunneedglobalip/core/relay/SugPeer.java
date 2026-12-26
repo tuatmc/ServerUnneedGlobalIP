@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.relay;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import dev.sugawa.serverunneedglobalip.core.session.Role;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import dev.sugawa.serverunneedglobalip.core.session.SessionConfig;
@@ -39,7 +40,7 @@ final class SugPeer implements AutoCloseable {
     static Link link(SugPeer server, SugPeer client) throws Exception {
         FutureTask<Session> serverSide =
                 new FutureTask<>(() -> server.manager.connect(client.address, Role.SERVER));
-        Thread.ofPlatform().daemon().start(serverSide);
+        DaemonThreads.start("test-connect", serverSide);
         Session clientSide = client.manager.connect(server.address, Role.CLIENT);
         return new Link(serverSide.get(), clientSide);
     }
@@ -50,5 +51,13 @@ final class SugPeer implements AutoCloseable {
     }
 
     /** Both sides of an established connection. */
-    record Link(Session server, Session client) {}
+    static final class Link {
+        final Session server;
+        final Session client;
+
+        Link(Session server, Session client) {
+            this.server = server;
+            this.client = client;
+        }
+    }
 }

@@ -3,13 +3,13 @@ package dev.sugawa.serverunneedglobalip.core.stun;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.time.Duration;
-import java.util.HexFormat;
-import java.util.List;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
@@ -33,14 +33,14 @@ class NatCheckerTest {
         try (FakeStunServer lossy =
                         new FakeStunServer(request ->
                                 requests.getAndIncrement() == 0
-                                        ? List.of()
-                                        : List.of(
+                                        ? Arrays.asList()
+                                        : Arrays.asList(
                                                 wrongTransaction(request),
                                                 wrongLength(request),
                                                 truncatedAttribute(request),
                                                 success(request, SOFTWARE + LEGACY + MAPPED)));
                 FakeStunServer normal =
-                        new FakeStunServer(request -> List.of(success(request, MAPPED)));
+                        new FakeStunServer(request -> Arrays.asList(success(request, MAPPED)));
                 UdpEndpoint endpoint = UdpEndpoint.open(0)) {
             NatChecker checker = checker(endpoint, lossy, normal, Duration.ofSeconds(3));
 
@@ -53,9 +53,9 @@ class NatCheckerTest {
     @Test
     void rejectsDifferentPortsAsSymmetricNat() throws Exception {
         try (FakeStunServer first =
-                        new FakeStunServer(request -> List.of(success(request, MAPPED)));
+                        new FakeStunServer(request -> Arrays.asList(success(request, MAPPED)));
                 FakeStunServer second =
-                        new FakeStunServer(request -> List.of(success(request, OTHER_PORT)));
+                        new FakeStunServer(request -> Arrays.asList(success(request, OTHER_PORT)));
                 UdpEndpoint endpoint = UdpEndpoint.open(0)) {
             NatChecker checker = checker(endpoint, first, second, Duration.ofSeconds(3));
 
@@ -66,8 +66,8 @@ class NatCheckerTest {
     @Test
     void failsWhenOneServerDoesNotAnswer() throws Exception {
         try (FakeStunServer normal =
-                        new FakeStunServer(request -> List.of(success(request, MAPPED)));
-                FakeStunServer silent = new FakeStunServer(request -> List.of());
+                        new FakeStunServer(request -> Arrays.asList(success(request, MAPPED)));
+                FakeStunServer silent = new FakeStunServer(request -> Arrays.asList());
                 UdpEndpoint endpoint = UdpEndpoint.open(0)) {
             NatChecker checker = checker(endpoint, normal, silent, Duration.ofMillis(50));
 
@@ -78,9 +78,9 @@ class NatCheckerTest {
     @Test
     void failsWhenAnswerHasNoXorMappedAddress() throws Exception {
         try (FakeStunServer normal =
-                        new FakeStunServer(request -> List.of(success(request, MAPPED)));
+                        new FakeStunServer(request -> Arrays.asList(success(request, MAPPED)));
                 FakeStunServer legacy =
-                        new FakeStunServer(request -> List.of(success(request, LEGACY)));
+                        new FakeStunServer(request -> Arrays.asList(success(request, LEGACY)));
                 UdpEndpoint endpoint = UdpEndpoint.open(0)) {
             NatChecker checker = checker(endpoint, normal, legacy, Duration.ofSeconds(3));
 
@@ -98,11 +98,11 @@ class NatCheckerTest {
 
     /** Creates a success response that matches the request. */
     private static ByteBuffer success(ByteBuffer request, String attributes) {
-        byte[] body = HexFormat.of().parseHex(attributes);
+        byte[] body = TestData.fromHex(attributes);
         return ByteBuffer.allocate(20 + body.length)
                 .putShort((short) 0x0101)
                 .putShort((short) body.length)
-                .put(request.slice(4, 16))
+                .put(FakeStunServer.cookieAndTransactionId(request))
                 .put(body);
     }
 

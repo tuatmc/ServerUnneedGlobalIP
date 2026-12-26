@@ -2,10 +2,11 @@ package dev.sugawa.serverunneedglobalip.core.server;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import dev.sugawa.serverunneedglobalip.core.client.ListedServer;
 import dev.sugawa.serverunneedglobalip.core.client.SugClient;
 import dev.sugawa.serverunneedglobalip.core.client.TargetServer;
@@ -13,7 +14,9 @@ import dev.sugawa.serverunneedglobalip.core.client.TestSugClients;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerAddresses;
 import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
+import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfoJson;
 import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpClientSignaling;
+import dev.sugawa.serverunneedglobalip.core.signaling.http.HttpTransport;
 import dev.sugawa.serverunneedglobalip.core.stun.FakeStunServer;
 import dev.sugawa.serverunneedglobalip.core.stun.StunConnectionFaildException;
 import dev.sugawa.serverunneedglobalip.core.stun.UnSupportedNATException;
@@ -24,9 +27,8 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -43,7 +45,7 @@ import org.junit.jupiter.api.condition.OS;
 class HttpModeTest {
     private static final TargetServer TARGET =
             new TargetServer("example.trycloudflare.com", Optional.empty());
-    private static final byte[] MESSAGE = "Server closed".repeat(1000).getBytes();
+    private static final byte[] MESSAGE = TestData.repeat("Server closed", 1000).getBytes();
 
     /** Port that nothing listens on. */
     private static final String SILENT_STUN = "127.0.0.1:1";
@@ -72,7 +74,6 @@ class HttpModeTest {
     @AfterEach
     void leavesNoThreads() throws InterruptedException {
         assertThreadsEnd("sug-");
-        assertThreadsEnd("HttpClient-");
     }
 
     @Test
@@ -84,21 +85,20 @@ class HttpModeTest {
             server.start();
             try (SugClient client = client()) {
                 InetSocketAddress lan = (InetSocketAddress) minecraft.getLocalSocketAddress();
-                assertEquals(
-                        new ListedServer(
-                                new ServerInfo(
-                                        new ServerAddresses(nat.serverGlobal(), lan), status(1)),
-                                Optional.empty()),
-                        client.list(TARGET));
+                ServerInfo expected =
+                        new ServerInfo(new ServerAddresses(nat.serverGlobal(), lan), status(1));
+                ListedServer listed = client.list(TARGET);
+                assertEquals(ServerInfoJson.encode(expected), ServerInfoJson.encode(listed.info()));
+                assertEquals(Optional.empty(), listed.natFailure());
                 List<Thread> notified = new ArrayList<>();
                 InetSocketAddress destination =
                         client.connect(TARGET, () -> notified.add(Thread.currentThread()));
-                assertEquals(List.of(Thread.currentThread()), notified);
+                assertEquals(Arrays.asList(Thread.currentThread()), notified);
                 relayUntilClosed(server, destination, nat.clientGlobal().getAddress());
             }
             assertThreadsEnd("sug-");
         }
-        assertEquals(List.of(), List.copyOf(listener.failedClients));
+        assertEquals(Arrays.asList(), new ArrayList<>(listener.failedClients));
     }
 
     @Test
@@ -132,7 +132,7 @@ class HttpModeTest {
                         client.connect(TARGET, () -> {}));
             }
             assertThreadsEnd("sug-request");
-            assertEquals(List.of(), List.copyOf(listener.failedClients));
+            assertEquals(Arrays.asList(), new ArrayList<>(listener.failedClients));
         }
     }
 
@@ -141,10 +141,10 @@ class HttpModeTest {
         config.with(ConfigItem.SERVERINFO_INTERVAL, "20ms");
         AtomicInteger port = new AtomicInteger(1);
         try (SugServer server = server();
-                HttpClient http = HttpClient.newHttpClient()) {
+                HttpTransport transport = new HttpTransport()) {
             server.start();
             HttpClientSignaling signaling =
-                    new HttpClientSignaling(http, tunnel(), Optional.empty());
+                    new HttpClientSignaling(transport, tunnel(), Optional.empty());
             assertEquals(status(1), signaling.fetchServerInfo().status());
             assertEquals(status(2), signaling.fetchServerInfo().status());
 
@@ -162,7 +162,7 @@ class HttpModeTest {
     void reportsStunFailureOnEitherSide() throws Exception {
         config.with(ConfigItem.CHECK_TIMEOUT, "50ms").with(ConfigItem.STUN2, SILENT_STUN);
         assertThrows(StunConnectionFaildException.class, server()::start);
-        assertEquals(List.of(), List.copyOf(listener.httpListening));
+        assertEquals(Arrays.asList(), new ArrayList<>(listener.httpListening));
         assertThreadsEnd("sug-");
 
         config.with(ConfigItem.STUN2, stun.address());
@@ -196,7 +196,7 @@ class HttpModeTest {
                 };
         closedDuring[0] = server();
         assertThrows(StunConnectionFaildException.class, closedDuring[0]::start);
-        assertEquals(List.of(), List.copyOf(listener.httpListening));
+        assertEquals(Arrays.asList(), new ArrayList<>(listener.httpListening));
     }
 
     /**
@@ -216,11 +216,12 @@ class HttpModeTest {
                         server.playerAddresses()
                                 .find((InetSocketAddress) onServer.getRemoteSocketAddress()));
                 player.getOutputStream().write(MESSAGE);
-                assertArrayEquals(MESSAGE, onServer.getInputStream().readNBytes(MESSAGE.length));
+                assertArrayEquals(
+                        MESSAGE, TestData.read(onServer.getInputStream(), MESSAGE.length));
                 onServer.getOutputStream().write(MESSAGE);
             }
             server.close();
-            assertArrayEquals(MESSAGE, player.getInputStream().readAllBytes());
+            assertArrayEquals(MESSAGE, TestData.readAll(player.getInputStream()));
         }
     }
 
@@ -274,7 +275,8 @@ class HttpModeTest {
     private void assertThreadsEnd(String prefix) throws InterruptedException {
         for (Thread thread : Thread.getAllStackTraces().keySet()) {
             if (!threadsBefore.contains(thread) && thread.getName().startsWith(prefix)) {
-                assertTrue(thread.join(Duration.ofSeconds(2)), thread::getName);
+                thread.join(2000);
+                assertFalse(thread.isAlive(), thread::getName);
             }
         }
     }

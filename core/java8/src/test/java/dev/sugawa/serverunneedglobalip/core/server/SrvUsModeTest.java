@@ -15,6 +15,8 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
@@ -24,9 +26,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Tests that the default mode reuses the key and reports the exposed address. */
 class SrvUsModeTest {
-    private static final String KEY = "./config/ServerUnneedGlobalIP/ed25519";
-    private static final List<String> HASH_ONLY = List.of("hash.srv.us");
-    private static final List<String> WITH_USER = List.of("user.gh.srv.us", "hash.srv.us");
+    private static final String KEY = "./config/ServerUnneedGlobalIP/ecdsa";
+    private static final List<String> HASH_ONLY = Arrays.asList("hash.srv.us");
+    private static final List<String> WITH_USER = Arrays.asList("user.gh.srv.us", "hash.srv.us");
 
     @TempDir Path gameDirectory;
     @AutoClose private final FakeStunServer stun = FakeStunServer.behind(UnaryOperator.identity());
@@ -35,7 +37,8 @@ class SrvUsModeTest {
     private final TestConfig config =
             new TestConfig()
                     .with(ConfigItem.STUN1, stun.address())
-                    .with(ConfigItem.STUN2, stun.address());
+                    .with(ConfigItem.STUN2, stun.address())
+                    .with(ConfigItem.GENERATE_KEY_TYPE, "ECDSA");
 
     SrvUsModeTest() throws IOException {
         try (ServerSocket tcp = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
@@ -58,7 +61,8 @@ class SrvUsModeTest {
             server.start();
             assertEquals(firstKey, tunnel.key.publicKey());
         }
-        assertEquals(List.of("published: " + HASH_ONLY), List.copyOf(listener.srvUsEvents));
+        assertEquals(
+                Arrays.asList("published: " + HASH_ONLY), new ArrayList<>(listener.srvUsEvents));
     }
 
     @Test
@@ -71,12 +75,12 @@ class SrvUsModeTest {
             tunnel.listener.onPublished(new SrvUsAddresses(WITH_USER));
         }
         assertEquals(
-                List.of(
+                Arrays.asList(
                         "key not saved: " + KEY,
                         "published: " + HASH_ONLY,
                         "user name missing: user " + KEY,
                         "published: " + WITH_USER),
-                List.copyOf(listener.srvUsEvents));
+                new ArrayList<>(listener.srvUsEvents));
     }
 
     private SugServer server() throws IOException {

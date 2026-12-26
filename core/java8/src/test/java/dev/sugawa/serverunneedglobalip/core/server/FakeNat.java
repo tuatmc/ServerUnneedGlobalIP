@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.server;
 
+import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -22,8 +23,8 @@ final class FakeNat implements AutoCloseable {
     /** The port is read for each packet, so it can be chosen after the sockets are open. */
     FakeNat(IntSupplier serverPort) throws IOException {
         this.serverPort = serverPort;
-        Thread.ofPlatform().daemon().start(this::forwardToServer);
-        Thread.ofPlatform().daemon().start(this::forwardToClient);
+        DaemonThreads.start("fake-nat-server", this::forwardToServer);
+        DaemonThreads.start("fake-nat-client", this::forwardToClient);
     }
 
     /** Converts the source of a STUN request to the external address. */

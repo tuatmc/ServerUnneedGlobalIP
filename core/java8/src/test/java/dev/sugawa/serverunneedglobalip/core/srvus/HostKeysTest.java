@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jcraft.jsch.JSch;
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import dev.sugawa.serverunneedglobalip.core.config.SshKeyType;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,8 +20,8 @@ class HostKeysTest {
         Path file = directory.resolve("new/known_hosts");
         assertFalse(HostKeys.load(new JSch(), file).isKnown());
 
-        SshKey key = new SshKeyStore(directory).prepare("", SshKeyType.ED25519);
-        Files.writeString(file, "srv.us " + key.publicKey() + "\n");
+        SshKey key = new SshKeyStore(directory).prepare("", SshKeyType.ECDSA);
+        TestData.writeText(file, "srv.us " + key.publicKey() + "\n");
         assertTrue(HostKeys.load(new JSch(), file).isKnown());
     }
 

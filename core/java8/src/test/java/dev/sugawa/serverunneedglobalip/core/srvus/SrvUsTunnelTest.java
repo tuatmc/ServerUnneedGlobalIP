@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.time.Duration;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -17,9 +18,9 @@ import org.junit.jupiter.api.Test;
  * Tests that the tunnel reconnects after a disconnect, but not after a stop or a host key mismatch.
  */
 class SrvUsTunnelTest {
-    private static final SrvUsAddresses FIRST = new SrvUsAddresses(List.of("first.srv.us"));
+    private static final SrvUsAddresses FIRST = new SrvUsAddresses(Arrays.asList("first.srv.us"));
 
-    private static final SrvUsAddresses SECOND = new SrvUsAddresses(List.of("second.srv.us"));
+    private static final SrvUsAddresses SECOND = new SrvUsAddresses(Arrays.asList("second.srv.us"));
 
     /** Recorded notifications. */
     private final BlockingQueue<String> events = new LinkedBlockingQueue<>();
@@ -86,7 +87,7 @@ class SrvUsTunnelTest {
         connection.thread.join();
         assertEquals(1, connections.get());
         assertFalse(connection.isOpen());
-        assertEquals(List.of(), List.copyOf(events));
+        assertEquals(Arrays.asList(), new ArrayList<>(events));
     }
 
     /** Connection whose result the test decides. */

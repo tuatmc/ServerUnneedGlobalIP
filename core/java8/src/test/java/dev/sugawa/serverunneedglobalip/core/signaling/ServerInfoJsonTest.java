@@ -3,6 +3,7 @@ package dev.sugawa.serverunneedglobalip.core.signaling;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import java.net.InetSocketAddress;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -17,11 +18,11 @@ class ServerInfoJsonTest {
         ServerInfo withoutStatus =
                 new ServerInfo(new ServerAddresses(SERVER, SERVER), Optional.empty());
         for (String status : new String[] {"null", "\"text\"", "[1]"}) {
-            assertEquals(
-                    withoutStatus,
-                    ServerInfoJson.decode("{" + ADDRESSES + ",\"status\":" + status + "}"));
+            ServerInfo decoded =
+                    ServerInfoJson.decode("{" + ADDRESSES + ",\"status\":" + status + "}");
+            assertEquals(ServerInfoJson.encode(withoutStatus), ServerInfoJson.encode(decoded));
         }
-        String tooDeep = "[".repeat(50_000) + "]".repeat(50_000);
+        String tooDeep = TestData.repeat("[", 50_000) + TestData.repeat("]", 50_000);
         for (String body :
                 new String[] {
                     "",
@@ -41,6 +42,8 @@ class ServerInfoJsonTest {
                         + "\"players\":{\"max\":20,\"online\":1},\"unknown\":[1.50,null]}";
         ServerInfo info = new ServerInfo(new ServerAddresses(SERVER, SERVER), Optional.of(status));
 
-        assertEquals(info, ServerInfoJson.decode(ServerInfoJson.encode(info)));
+        ServerInfo decoded = ServerInfoJson.decode(ServerInfoJson.encode(info));
+        assertEquals(Optional.of(status), decoded.status());
+        assertEquals(ServerInfoJson.encode(info), ServerInfoJson.encode(decoded));
     }
 }

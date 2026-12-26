@@ -1,14 +1,13 @@
 package dev.sugawa.serverunneedglobalip.core.udp;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.ByteBuffer;
-import java.time.Duration;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import org.junit.jupiter.api.AutoClose;
@@ -64,7 +63,8 @@ class UdpEndpointTest {
 
         endpoint.close();
 
-        assertTrue(thread.join(Duration.ofSeconds(2)));
+        thread.join(2000);
+        assertFalse(thread.isAlive());
     }
 
     /** Sends one packet to the endpoint. */

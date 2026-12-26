@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.KeyPair;
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import dev.sugawa.serverunneedglobalip.core.config.SshKeyType;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -16,10 +17,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.EnabledForJreRange;
+import org.junit.jupiter.api.condition.JRE;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * Tests that keys are not lost and unusable keys are rejected. Key contents are not compared with
@@ -38,15 +45,25 @@ class SshKeyStoreTest {
         defaultDirectory = gameDirectory.resolve("config/ServerUnneedGlobalIP");
     }
 
-    @Test
-    void reusesGeneratedKey() throws Exception {
-        SshKey generated = store.prepare("", SshKeyType.ED25519);
+    @ParameterizedTest
+    @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "ED25519")
+    @Timeout(30)
+    void reusesGeneratedKey(SshKeyType type) throws Exception {
+        String path = "./config/ServerUnneedGlobalIP/" + type.name().toLowerCase(Locale.ROOT);
+        SshKey generated = store.prepare("", type);
 
-        assertEquals(Optional.of("./config/ServerUnneedGlobalIP/ed25519"), generated.keyToSave());
-        assertSameKey(generated, store.prepare("", SshKeyType.ED25519));
-        SshKey configured = store.prepare(generated.keyToSave().get(), SshKeyType.RSA);
+        assertEquals(Optional.of(path), generated.keyToSave());
+        assertSameKey(generated, store.prepare("", type));
+        SshKey configured = store.prepare(path, SshKeyType.ED25519);
         assertSameKey(generated, configured);
         assertEquals(Optional.empty(), configured.keyToSave());
+    }
+
+    /** Java 8 has no ED25519. */
+    @Test
+    @EnabledForJreRange(min = JRE.JAVA_15)
+    void reusesGeneratedEd25519Key() throws Exception {
+        reusesGeneratedKey(SshKeyType.ED25519);
     }
 
     @Test
@@ -54,8 +71,8 @@ class SshKeyStoreTest {
         Files.createDirectories(defaultDirectory);
         Path privateFile = defaultDirectory.resolve("ecdsa");
         Path publicFile = defaultDirectory.resolve("ecdsa.pub");
-        Files.writeString(publicFile, "ecdsa-sha2-nistp256 b2xk");
-        Files.writeString(defaultDirectory.resolve("ecdsa.tmp"), "broken");
+        TestData.writeText(publicFile, "ecdsa-sha2-nistp256 b2xk");
+        TestData.writeText(defaultDirectory.resolve("ecdsa.tmp"), "broken");
 
         SshKey generated = store.prepare("", SshKeyType.ECDSA);
         if (Files.getFileStore(privateFile).supportsFileAttributeView("posix")) {
@@ -66,16 +83,17 @@ class SshKeyStoreTest {
 
         Files.delete(publicFile);
         assertSameKey(generated, store.prepare("", SshKeyType.ECDSA));
-        assertTrue(Files.readString(publicFile).startsWith(generated.publicKey() + " "));
+        assertTrue(TestData.readText(publicFile).startsWith(generated.publicKey() + " "));
     }
 
     @Test
     void keepsUnreadableDefaultKey() throws Exception {
         Files.createDirectories(defaultDirectory);
-        Path file = Files.writeString(defaultDirectory.resolve("ed25519"), "broken");
+        Path file = defaultDirectory.resolve("ed25519");
+        TestData.writeText(file, "broken");
 
         assertRejected("", "cannot be read");
-        assertEquals("broken", Files.readString(file));
+        assertEquals("broken", TestData.readText(file));
     }
 
     @Test
@@ -95,7 +113,7 @@ class SshKeyStoreTest {
         SshKey key = store.prepare("id", SshKeyType.ED25519);
         assertFalse(Files.exists(publicFile));
 
-        Files.writeString(publicFile, key.publicKey() + " comment\r\n");
+        TestData.writeText(publicFile, key.publicKey() + " comment\r\n");
         assertSameKey(key, store.prepare("id", SshKeyType.ED25519));
 
         generate().writePublicKey(publicFile.toString(), "comment");

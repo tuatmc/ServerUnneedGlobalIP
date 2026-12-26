@@ -4,17 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 class HttpServerAddressTest {
     @Test
     void triesHttpOnlyForHostNamesWithoutPort() {
-        for (String address : List.of("abc.trycloudflare.com", "x-1.ngrok-free.app", "a.b.")) {
+        for (String address :
+                Arrays.asList("abc.trycloudflare.com", "x-1.ngrok-free.app", "a.b.")) {
             assertTrue(SugClient.mayBeHttpServer(address), address);
         }
         for (String address :
-                List.of(
+                Arrays.asList(
                         "example.com:25565",
                         "203.0.113.1",
                         "localhost",

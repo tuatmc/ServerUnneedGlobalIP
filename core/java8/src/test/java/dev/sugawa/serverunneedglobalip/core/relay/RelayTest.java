@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.sugawa.serverunneedglobalip.core.TestData;
 import dev.sugawa.serverunneedglobalip.core.session.HelloTimeoutException;
 import dev.sugawa.serverunneedglobalip.core.session.Role;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
@@ -57,7 +58,7 @@ class RelayTest {
             assertDelivers(relayed.player, relayed.onServer);
             assertDelivers(relayed.onServer, relayed.player);
 
-            CountDownLatch closed = closedLatch(relayed.link.server(), relayed.link.client());
+            CountDownLatch closed = closedLatch(relayed.link.server, relayed.link.client);
             relayed.player.close();
             assertEquals(-1, relayed.onServer.getInputStream().read());
             relayed.onServer.close();
@@ -71,15 +72,15 @@ class RelayTest {
         try (SugPeer server = new SugPeer(CONFIG);
                 SugPeer client = new SugPeer(CONFIG)) {
             SugPeer.Link link = SugPeer.link(server, client);
-            ServerRelay.start(link.server(), minecraft.getLocalPort(), addresses);
-            InetSocketAddress destination = ClientRelay.start(link.client());
+            ServerRelay.start(link.server, minecraft.getLocalPort(), addresses);
+            InetSocketAddress destination = ClientRelay.start(link.client);
             try (Socket onServer = minecraft.accept()) {
                 onServer.getOutputStream().write(MESSAGE);
             }
             server.manager.close();
 
             try (Socket player = connect(destination)) {
-                assertArrayEquals(MESSAGE, player.getInputStream().readAllBytes());
+                assertArrayEquals(MESSAGE, TestData.readAll(player.getInputStream()));
             }
         }
     }
@@ -108,7 +109,7 @@ class RelayTest {
         try (SugPeer server = new SugPeer(config);
                 SugPeer client = new SugPeer(config)) {
             CountDownLatch tcpClosed = new CountDownLatch(1);
-            SugPeer.link(server, client).server().attach(tcpClosed::countDown);
+            SugPeer.link(server, client).server.attach(tcpClosed::countDown);
             server.manager.close();
             assertEquals(0, tcpClosed.getCount());
         }
@@ -121,14 +122,13 @@ class RelayTest {
                 SugPeer waitingClient = new SugPeer(CONFIG)) {
             SugPeer.Link failing = SugPeer.link(server, failingClient);
             SugPeer.Link waiting = SugPeer.link(server, waitingClient);
-            failing.server().onClose(server.manager::close);
-            CountDownLatch closed =
-                    closedLatch(failing.server(), failing.client(), waiting.server());
+            failing.server.onClose(server.manager::close);
+            CountDownLatch closed = closedLatch(failing.server, failing.client, waiting.server);
 
             assertThrows(
                     IOException.class,
-                    () -> ServerRelay.start(failing.server(), UNUSED_PORT, addresses));
-            try (Socket player = connect(ClientRelay.start(failing.client()))) {
+                    () -> ServerRelay.start(failing.server, UNUSED_PORT, addresses));
+            try (Socket player = connect(ClientRelay.start(failing.client))) {
                 assertEquals(-1, player.getInputStream().read());
             }
             closed.await();
@@ -164,9 +164,9 @@ class RelayTest {
     /** Connects both sides and links the player to Minecraft. */
     private Relayed relay(SugPeer server, SugPeer client) throws Exception {
         SugPeer.Link link = SugPeer.link(server, client);
-        ServerRelay.start(link.server(), minecraft.getLocalPort(), addresses);
+        ServerRelay.start(link.server, minecraft.getLocalPort(), addresses);
         Socket onServer = withTimeout(minecraft.accept());
-        return new Relayed(link, connect(ClientRelay.start(link.client())), onServer);
+        return new Relayed(link, connect(ClientRelay.start(link.client)), onServer);
     }
 
     private static Socket connect(InetSocketAddress destination) throws IOException {
@@ -181,7 +181,7 @@ class RelayTest {
 
     private static void assertDelivers(Socket from, Socket to) throws IOException {
         from.getOutputStream().write(MESSAGE);
-        assertArrayEquals(MESSAGE, to.getInputStream().readNBytes(MESSAGE.length));
+        assertArrayEquals(MESSAGE, TestData.read(to.getInputStream(), MESSAGE.length));
     }
 
     /** Reaches zero when all sessions are discarded. */
@@ -194,8 +194,17 @@ class RelayTest {
     }
 
     /** State connected from the player to the Minecraft server. */
-    private record Relayed(SugPeer.Link link, Socket player, Socket onServer)
-            implements AutoCloseable {
+    private static final class Relayed implements AutoCloseable {
+        private final SugPeer.Link link;
+        private final Socket player;
+        private final Socket onServer;
+
+        Relayed(SugPeer.Link link, Socket player, Socket onServer) {
+            this.link = link;
+            this.player = player;
+            this.onServer = onServer;
+        }
+
         @Override
         public void close() throws IOException {
             player.close();

@@ -6,30 +6,20 @@ import java.nio.ByteBuffer;
 import java.util.PriorityQueue;
 import java.util.Random;
 
-/**
- * Two ends joined by a path that loses, reorders and duplicates packets, and drops large payloads.
- */
+/** Two ends joined by a path that loses, reorders and duplicates packets. */
 final class LossyLink {
     private static final long MILLIS = 1_000_000;
 
     private final Random random;
     private final double loss;
-    private final int pathPayloadLimit;
     private final PriorityQueue<Delivery> inFlight = new PriorityQueue<>();
     final End a;
     final End b;
     long now;
 
-    LossyLink(
-            long seed,
-            double loss,
-            int pathPayloadLimit,
-            StreamConfig config,
-            int firstSeqnum,
-            long startNanos) {
+    LossyLink(long seed, double loss, StreamConfig config, int firstSeqnum, long startNanos) {
         random = new Random(seed);
         this.loss = loss;
-        this.pathPayloadLimit = pathPayloadLimit;
         a = new End(config, firstSeqnum);
         b = new End(config, firstSeqnum);
         now = startNanos;
@@ -62,7 +52,17 @@ final class LossyLink {
         return x - y <= 0 ? x : y;
     }
 
-    private record Delivery(long at, End to, Packet packet) implements Comparable<Delivery> {
+    private static final class Delivery implements Comparable<Delivery> {
+        private final long at;
+        private final End to;
+        private final Packet packet;
+
+        Delivery(long at, End to, Packet packet) {
+            this.at = at;
+            this.to = to;
+            this.packet = packet;
+        }
+
         @Override
         public int compareTo(Delivery other) {
             return Long.signum(at - other.at);
@@ -72,8 +72,6 @@ final class LossyLink {
     final class End {
         final ReliableStream stream;
         final ByteArrayOutputStream received = new ByteArrayOutputStream();
-        int largestData;
-        int probesSent;
 
         End(StreamConfig config, int firstSeqnum) {
             stream = new ReliableStream(config, firstSeqnum);
@@ -86,26 +84,13 @@ final class LossyLink {
 
         private void sendAll(Packet first, End peer) {
             for (Packet p = first; p != null; p = stream.pollPacket().orElse(null)) {
-                count(p);
                 for (int copies = random.nextInt(10) == 0 ? 2 : 1; copies > 0; copies--) {
-                    if (random.nextDouble() >= loss && payloadSize(p) <= pathPayloadLimit) {
+                    if (random.nextDouble() >= loss) {
                         long delay = (20 + random.nextInt(20)) * MILLIS;
                         inFlight.add(new Delivery(now + delay, peer, p));
                     }
                 }
             }
-        }
-
-        private void count(Packet packet) {
-            if (packet instanceof Packet.Data data && data.probe()) {
-                probesSent++;
-            } else {
-                largestData = Math.max(largestData, payloadSize(packet));
-            }
-        }
-
-        private static int payloadSize(Packet packet) {
-            return packet instanceof Packet.Data data ? data.payload().remaining() : 0;
         }
 
         private void collectAll(ByteBuffer first) {
