@@ -1,76 +1,70 @@
 #!/usr/bin/env python3
-"""Make one loader support a new Minecraft.
+"""Make one loader support a new Minecraft, and print a description.
 
-Adds a module for a series that has none, otherwise raises the version the module is built with.
+Inside the range of a module, this raises only the newest versions to check. After the last range, it also widens the
+range. With --new-module, it adds a module instead, for when the jar cannot support the new Minecraft.
 
-Usage: ./scripts/minecraft/update.py Fabric 26.5
-Prints the changed module directory on line 1 and a description on line 2.
+Usage: ./scripts/minecraft/update.py <Fabric|Forge|NeoForge> <Minecraft version> [--new-module]
 """
 
 import sys
 
 from loaders import find_loader
+from modules import RUNTIMES, drop_after, modules, parse, raised
 from mojang import pack_formats, releases
-from repository import (
-    CATALOG,
-    RUNTIMES,
-    build_minecraft,
-    catalog_key,
-    is_patchable,
-    module_name,
-    newest_module,
-    parse,
-    series_module,
-    series_of,
-    substitute,
-)
 from scaffold import add_module
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in RUNTIMES:
-        sys.exit(f"Usage: update.py <{'|'.join(RUNTIMES)}> <Minecraft version>")
-    runtime, minecraft = sys.argv[1:]
+    runtime, minecraft, *options = sys.argv[1:] if len(sys.argv) > 2 else [None, None]
+    if runtime not in RUNTIMES or options not in ([], ["--new-module"]):
+        sys.exit(__doc__)
     loader = find_loader(runtime, minecraft)
     if minecraft not in releases() or loader is None:
         sys.exit(f"{runtime} does not support Minecraft release {minecraft}")
 
-    module = module_name(runtime, minecraft)
-    if series_module(minecraft, runtime):
-        upgrade_module(runtime, module, minecraft, loader)
-        summary = f"Build the {runtime} {module} module with Minecraft {minecraft}."
-    else:
-        check_addable(runtime, module, minecraft)
-        summary = f"Add the {runtime} {module} module, copied from the {newest_module(runtime)} module."
-        add_module(runtime, module, minecraft, loader)
-    print(f"{runtime}/{module}\n{summary} {loader.description}")
+    module = find_module(runtime, minecraft)
+    summary = (split if options else extend)(module, minecraft, loader)
+    print(f"{summary} {loader.description}")
 
 
-def check_addable(runtime, module, minecraft):
-    if parse(series_of(minecraft)) < parse(series_of(newest_module(runtime))):
-        sys.exit(f"Cannot add a series older than {runtime} {newest_module(runtime)}: {minecraft}")
-    if parse(minecraft) < parse(module):
-        sys.exit(f"The module of another loader supports only {module} and later: {minecraft}")
+def find_module(runtime, minecraft):
+    """Return the module whose range contains the Minecraft or can be widened to it."""
+    older = [module for module in modules(runtime) if parse(module.name) <= parse(minecraft)]
+    if not older or older[-1].newest_minecraft is None:
+        sys.exit(f"No {runtime} module has an open range before {minecraft}")
+    module = older[-1]
+    if parse(minecraft) <= parse(module.newest_minecraft):
+        sys.exit(f"{module.directory} is already checked with {module.newest_minecraft}. Undo that before adding a module")
+    return module
 
 
-def upgrade_module(runtime, module, minecraft, loader):
-    """Keep the module name and the minimum version."""
-    if not is_patchable(module):
-        sys.exit(f"The {module} module does not support patch releases")
-    current = build_minecraft(runtime, module)
-    if parse(minecraft) <= parse(current):
-        sys.exit(f"The {runtime} {module} module is already built with {current}")
-    for name, version in loader.catalog.items():
-        key = f"{name}-{catalog_key(module)}"
-        substitute(CATALOG, rf'^{key} = ".+"$', f'{key} = "{version}"')
-    if runtime == "Forge":
-        raise_pack_format(module, minecraft)
+def extend(module, minecraft, loader):
+    is_in_range = parse(minecraft) < parse(module.end)
+    if not is_in_range:
+        widen(module, minecraft)
+    module.write(**loader.newest)
+    return f"{'Check' if is_in_range else 'Widen the range of'} {module.directory} with Minecraft {minecraft}."
 
 
-def raise_pack_format(module, minecraft):
-    """Change only the max number so that earlier patch releases can still read it."""
-    _, data = pack_formats(minecraft)
-    substitute(f"Forge/{module}/src/main/resources/pack.mcmeta", r'"max_format": \d+', f'"max_format": {data}')
+def widen(module, minecraft):
+    change_range(module, drop_after(minecraft))
+    if module.runtime == "Forge":
+        _, data = pack_formats(minecraft)
+        module.set_pack_formats(max_format=data)
+
+
+def split(module, minecraft, loader):
+    """Leave the module as it is, unless its range contains the Minecraft."""
+    if parse(minecraft) < parse(module.end):
+        change_range(module, minecraft)
+    add_module(module, minecraft, loader)
+    return f"Add {module.runtime}/{minecraft}, copied from {module.directory}."
+
+
+def change_range(module, end):
+    """Change where the range ends. This changes the jar, so raise its version too."""
+    module.write(minecraftRange=f"[{module.name},{end})", version=raised(module.properties["version"], 2))
 
 
 if __name__ == "__main__":
