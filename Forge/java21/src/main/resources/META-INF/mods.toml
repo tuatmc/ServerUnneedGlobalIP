@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[${loader},)"
+license = "MIT"
+
+[[mods]]
+modId = "serverunneedglobalip"
+version = "${version}"
+displayName = "ServerUnneedGlobalIP"
+authors = "tuatmc"
+description = "Host a Minecraft server without a global IP or port forwarding."
+# Not required on the server or on the client
+displayTest = "IGNORE_SERVER_VERSION"
+
+[[dependencies.serverunneedglobalip]]
+modId = "forge"
+mandatory = true
+versionRange = "${forge}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.serverunneedglobalip]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

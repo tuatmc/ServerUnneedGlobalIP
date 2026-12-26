@@ -9,8 +9,8 @@ on:
         description: Commit to check
         type: string
         required: true
-      module:
-        description: Modules to build, separated by spaces, such as Fabric/26.4
+      modules:
+        description: Modules to build, in the form that scripts/minecraft/changed.py prints
         type: string
         required: true
 
@@ -30,23 +30,12 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - if: github.base_ref == 'main' && github.head_ref == 'dev'
-        name: Show whether the version is already released
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$(sed -n 's/^version=//p' gradle.properties)"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            echo "::notice file=gradle.properties::$tag is already released. Merging this updates its jars. Change the version if the code of the mod changed."
-          else
-            echo "::notice file=gradle.properties::$tag is not released yet."
-          fi
       - uses: ./.github/actions/setup-gradle
       - run: ./gradlew :{core,Fabric,Forge,NeoForge}:{spotlessCheck,checkstyle}
 
-  # A PR that changes only loader version lines builds just those modules
+  # A PR builds only the modules it can change
   changes:
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
@@ -58,13 +47,22 @@ jobs:
           persist-credentials: false
       # Compare the PR merge commit with its first parent (the base), so changes of main merged into the PR do not count
       - id: list
-        run: echo "modules=$(./scripts/ci/modules.sh HEAD^1 HEAD)" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          modules=$(./scripts/minecraft/changed.py HEAD^1 HEAD)
+          echo "modules=$modules" | tee -a "$GITHUB_OUTPUT"
+      - if: github.base_ref == 'main'
+        name: Show the jars that change without a new version
+        run: |
+          modules=$(./scripts/minecraft/changed.py --unraised HEAD^1 HEAD)
+          for module in $modules; do
+            echo "::notice file=$module/gradle.properties::The jar of $module can change, but its version stays. Raise the version if the mod changed."
+          done
 
   build:
     needs: changes
     # Also build when changes does not run (called from new-minecraft.yml)
-    if: ${{ !cancelled() && needs.changes.result != 'failure' && (inputs.ref || github.base_ref == 'main') }}
+    if: ${{ !cancelled() && needs.changes.result != 'failure' }}
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ inputs.ref }}
-      module: ${{ inputs.module || needs.changes.outputs.modules }}
+      modules: ${{ inputs.modules || needs.changes.outputs.modules }}

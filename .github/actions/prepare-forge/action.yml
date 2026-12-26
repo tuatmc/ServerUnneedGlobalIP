@@ -1,24 +1,21 @@
 name: Prepare Forge
-description: Restore the decompiled and recompiled Minecraft for Forge, or create and cache it
+description: Restore the decompiled and recompiled Minecraft that the jar is built with, or create it
 inputs:
   minecraft:
-    description: Minecraft version
+    description: Oldest Minecraft version of the module
     required: true
 runs:
   using: composite
   steps:
+    # Use only what decides the versions of the build, so that new loaders do not create new caches
     - id: key
       run: |
-        version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" gradle/libs.versions.toml; }
-        forge=$(version "forge-mc${MINECRAFT//./}")
-        {
-          echo "key=forge-$MINECRAFT-$forge-$(version forge-gradle)"
-          echo "previous=forge-$MINECRAFT-${forge%%.*}."
-        } >> "$GITHUB_OUTPUT"
+        declared=$(sed -nE 's/^(minecraft|loader)Range=.([^],)]*).*/\1=\2/p; /^oldestBuildable/p' "Forge/$MINECRAFT/gradle.properties" | sha256sum)
+        forge_gradle=$(sed -n 's/^forge-gradle = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
+        echo "key=forge-$MINECRAFT-${declared:0:16}-$forge_gradle" >> "$GITHUB_OUTPUT"
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
-    # When the Forge version goes up, reuse the decompiled output of the previous one. Another major is for another Minecraft
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -26,17 +23,13 @@ runs:
           ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*
           !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
         key: ${{ steps.key.outputs.key }}
-        restore-keys: ${{ steps.key.outputs.previous }}
     - if: steps.cache.outputs.cache-hit != 'true'
-      name: Drop the results for the previous Forge version and prepare this one
-      run: |
-        rm -rf ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/forge/net
-        ./gradlew ":Forge:$MINECRAFT:help"
+      run: ./gradlew ":Forge:$MINECRAFT:help"
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
-    # Others cannot read a pull request's cache, so do not save it for the frequent Renovate ones
-    - if: steps.cache.outputs.cache-hit != 'true' && !startsWith(github.head_ref, 'renovate/')
+    # Others cannot read the cache of a pull request, and it would push those of main out of the limit
+    - if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |

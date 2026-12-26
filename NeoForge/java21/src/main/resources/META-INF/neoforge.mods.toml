@@ -1,0 +1,31 @@
+# Only old versions require these two
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "serverunneedglobalip"
+version = "${version}"
+displayName = "ServerUnneedGlobalIP"
+authors = "tuatmc"
+description = "Host a Minecraft server without a global IP or port forwarding."
+
+[[mixins]]
+config = "serverunneedglobalip.mixins.json"
+
+[[mixins]]
+config = "serverunneedglobalip.client.mixins.json"
+
+[[dependencies.serverunneedglobalip]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.serverunneedglobalip]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

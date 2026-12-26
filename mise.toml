@@ -11,24 +11,34 @@ run = './gradlew -p core testClasses'
 run_windows = '.\gradlew.bat -p core testClasses'
 
 [tasks.client]
-usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
-run = './gradlew ":${usage_target?}:runClient"'
-run_windows = '.\gradlew.bat ":%usage_target%:runClient"'
+usage = '''
+arg "<target>" help="runtime:version (e.g. Fabric:26.2)"
+arg "[end]" help="oldest or newest version of its range" default="oldest"
+'''
+run = './gradlew ":${usage_target?}:runClient" "-Pend=${usage_end?}"'
+run_windows = '.\gradlew.bat ":%usage_target%:runClient" "-Pend=%usage_end%"'
 
 [tasks.server]
-usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
-run = './gradlew ":${usage_target?}:runServer"'
-run_windows = '.\gradlew.bat ":%usage_target%:runServer"'
+usage = '''
+arg "<target>" help="runtime:version (e.g. Fabric:26.2)"
+arg "[end]" help="oldest or newest version of its range" default="oldest"
+'''
+run = './gradlew ":${usage_target?}:runServer" "-Pend=${usage_end?}"'
+run_windows = '.\gradlew.bat ":%usage_target%:runServer" "-Pend=%usage_end%"'
 
 [tasks.format]
 run = './gradlew spotlessApply'
 run_windows = '.\gradlew.bat spotlessApply'
 
 [tasks.build]
-usage = 'arg "[target]" help="runtime:version (e.g. Fabric:26.3). All if omitted"'
+usage = 'arg "[target]" help="runtime:version (e.g. Fabric:26.2). All if omitted"'
 run = './gradlew "${usage_target:+:$usage_target:}build"'
 run_windows = 'if defined usage_target (.\gradlew.bat ":%usage_target%:build") else (.\gradlew.bat build)'
 
 [tasks.test]
-run = './gradlew test'
-run_windows = '.\gradlew.bat test'
+run = './gradlew -p core test'
+run_windows = '.\gradlew.bat -p core test'
+
+[tasks.raise]
+run = './scripts/minecraft/raise.py'
+run_windows = 'python scripts\minecraft\raise.py'

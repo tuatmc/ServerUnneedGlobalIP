@@ -6,17 +6,9 @@ on:
       ref:
         description: Commit to build instead of the one that triggered the workflow
         type: string
-      module:
-        description: Modules to build, separated by spaces, such as Fabric/26.4. All modules if omitted
-        type: string
-      upload-jars:
-        type: boolean
-        default: false
-    outputs:
-      version:
-        value: ${{ jobs.modules.outputs.version }}
       modules:
-        value: ${{ jobs.modules.outputs.modules }}
+        description: Modules to build, in the form that scripts/minecraft/changed.py prints. All modules if omitted
+        type: string
 
 permissions:
   contents: read
@@ -30,7 +22,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      version: ${{ steps.list.outputs.version }}
       modules: ${{ steps.list.outputs.modules }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,15 +30,10 @@ jobs:
           persist-credentials: false
       - id: list
         env:
-          MODULE: ${{ inputs.module }}
+          MODULES: ${{ inputs.modules }}
         run: |
-          {
-            grep '^version=' gradle.properties
-            printf 'modules='
-            dirname -- {Fabric,Forge,NeoForge}/*/build.gradle.kts | jq -Rnc --arg module "$MODULE" '
-              ($module | split(" ") | map(select(. != ""))) as $wanted
-              | [inputs | select($wanted == [] or IN($wanted[])) / "/" | {runtime: .[0], minecraft: .[1]}]'
-          } | tee -a "$GITHUB_OUTPUT"
+          modules=${MODULES:-$(./scripts/minecraft/changed.py --all)}
+          echo "modules=$modules" | tee -a "$GITHUB_OUTPUT"
 
   core:
     runs-on: ubuntu-26.04
@@ -78,13 +64,17 @@ jobs:
 
   jar:
     needs: modules
+    if: needs.modules.outputs.modules != '[]'
     name: ${{ matrix.runtime }}:${{ matrix.minecraft }}
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.modules.outputs.modules) }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+      MINECRAFT: ${{ matrix.minecraft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,14 +85,24 @@ jobs:
         uses: ./.github/actions/prepare-forge
         with:
           minecraft: ${{ matrix.minecraft }}
-      - run: ./gradlew ":$RUNTIME:$MINECRAFT:build"
-        env:
-          RUNTIME: ${{ matrix.runtime }}
-          MINECRAFT: ${{ matrix.minecraft }}
-      - if: inputs.upload-jars
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Build with the oldest versions
+        run: ./gradlew ":$RUNTIME:$MINECRAFT:build"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jar-${{ matrix.runtime }}-${{ matrix.minecraft }}
           path: ${{ matrix.runtime }}/${{ matrix.minecraft }}/build/libs/*.jar
           if-no-files-found: error
-          retention-days: 1
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 1 }}
+      # On Forge, compiling again deletes the classes of the build, so compare with a copy
+      - name: Compile with the newest versions and compare the classes
+        run: |
+          build=$RUNTIME/$MINECRAFT/build
+          cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
+          ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
+          differing=$(diff -rq --exclude=test "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ' || true)
+          if [ -n "$differing" ]; then
+            echo "::notice::The classes differ between the ends of the range, so the jar may fail with the newest versions: $differing"
+          fi
+        env:
+          TASK: ${{ matrix.runtime == 'Fabric' && 'clientClasses' || 'classes' }}
+          CLASSES: ${{ matrix.runtime == 'Forge' && 'sourceSets' || 'classes' }}

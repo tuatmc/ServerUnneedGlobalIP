@@ -86,15 +86,15 @@ fun Project.enableMixins() {
 }
 
 fun Project.fillModsToml() {
-    val minimumLoader = extra["minimumLoader"] as String
+    val loaderRange = property("loaderRange") as String
+    val properties =
+        mapOf(
+            "version" to version,
+            "minecraft" to property("minecraftRange"),
+            "forge" to loaderRange,
+            "loader" to loaderRange.drop(1).substringBefore("."),
+        )
     tasks.named<ProcessResources>("processResources") {
-        val properties =
-            mapOf(
-                "version" to project.version,
-                "minecraft" to compatibleVersions(project.name),
-                "forge" to minimumLoader,
-                "loader" to minimumLoader.substringBefore("."),
-            )
         inputs.properties(properties)
         filesMatching("META-INF/mods.toml") { expand(properties) }
         addMixinMinVersion()
@@ -103,22 +103,18 @@ fun Project.fillModsToml() {
 
 /**
  * Mixin on Forge reports an error if no version is specified. The shared files stay unchanged because they also go into
- * the jars of the other runtimes.
+ * the jars of the other runtimes. Early Forge for 1.20.6 has a Mixin that does not know JAVA_21.
  */
 fun ProcessResources.addMixinMinVersion() {
     val anchor = "\"required\": true,"
-    filesMatching("*.mixins.json") { filter { it.replace(anchor, "$anchor \"minVersion\": \"0.8\",") } }
+    val level = (project.findProperty("mixinLevel") ?: "JAVA_21") as String
+    filesMatching("*.mixins.json") {
+        filter { it.replace(anchor, "$anchor \"minVersion\": \"0.8\",").replace("JAVA_21", level) }
+    }
     doLast {
         val output = (this as ProcessResources).destinationDir
         output.listFiles { file -> file.name.endsWith(".mixins.json") }!!.forEach {
             check("\"minVersion\"" in it.readText()) { "Could not add minVersion to ${it.name}: $anchor not found" }
         }
     }
-}
-
-/** Returns the same range as for NeoForge. 1.21.x versions are incompatible even if only the last number differs. */
-fun compatibleVersions(minecraft: String): String {
-    if (minecraft.startsWith("1.")) return "[$minecraft]"
-    val (year, drop) = minecraft.split(".").map(String::toInt)
-    return "[$minecraft,$year.${drop + 1})"
 }
