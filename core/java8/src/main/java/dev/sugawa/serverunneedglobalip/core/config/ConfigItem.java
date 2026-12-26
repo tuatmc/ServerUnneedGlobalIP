@@ -140,7 +140,7 @@ public final class ConfigItem<T> {
                             + " (created if there is none) and have its path written here."
                             + " Relative paths start from the server directory."
                             + " Use / as the separator."
-                            + " Example: ./config/ServerUnneedGlobalIP/ed25519");
+                            + " Example: ./config/ServerUnneedGlobalIP/ecdsa");
 
     /** GitHub or GitLab user name where the public key of KEY is registered. */
     public static final ConfigItem<String> GITHUBLAB_USER =
@@ -159,9 +159,9 @@ public final class ConfigItem<T> {
                     "GENERATE_KEY_TYPE",
                     ConfigType.SERVER,
                     String.class,
-                    "ED25519",
+                    "ECDSA",
                     "Type of the key to use when KEY is empty (created if there is none)."
-                            + " ED25519, ECDSA or RSA");
+                            + " ED25519, ECDSA or RSA. ED25519 needs Java 15 or later");
 
     /** All items. */
     private static final List<ConfigItem<?>> ALL =
