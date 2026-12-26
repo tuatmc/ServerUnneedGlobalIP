@@ -6,9 +6,6 @@ val runtime = project.parent!!
 val core = property("core") as String
 val end = Ends.valueOf(providers.gradleProperty("end").getOrElse("oldest").uppercase())
 
-/** Modules that #232 and #233 still add. Their variants of the shared Minecraft code already exist. */
-val plannedModules = listOf("1.19", "1.19.3")
-
 extra["minecraft"] = versionAt("minecraft", end)
 extra["loader"] = versionAt("loader", end)
 if (hasProperty("fabricApiRange")) extra["fabricApi"] = versionAt("fabricApi", end)
@@ -67,7 +64,7 @@ fun checkVariants() {
 }
 
 fun checkVariants(source: String, readers: Collection<Project>) {
-    val versions = readers.filter { it.property("core") == core }.map { it.name } + plannedModules
+    val versions = readers.filter { it.property("core") == core }.map { it.name }
     val unknown = foldersIn(source).filter { "-" in it && it.substringAfter("-") !in versions }
     check(unknown.isEmpty()) { "$source: no module is named after the variant ${unknown.joinToString()}" }
 }

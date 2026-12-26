@@ -65,7 +65,7 @@ mise run raise <a|b|c> <target>...
 - 共有するコードはJava 21の構文で書く.`core/java8`ではJava 8の構文とAPIだけを使う
   - バージョンの付くフォルダは,モジュールの最も古いMinecraftのJava用にコンパイルする.1.17より前は8,1.17は16,1.18からは17.mixinの`compatibilityLevel`と`fabric.mod.json`の`java`も同じ値になる
   - `core/java8`のFabricのモジュールでは,クライアントのソースセットを分けない.Loomが1.18より前のMinecraftを分けられないため
-  - バージョンの付くフォルダは,どれかのローダーに要るところだけに作る.モジュールがまだ無いものは`gradle/mod.gradle.kts`の`plannedModules`に書いてある
+  - バージョンの付くフォルダは,どれかのローダーに要るところだけに作る
   - coreのバグは`core/java21`と`core/java8`の両方で直す
 - 共有するコードのテストは`Fabric/<core>/src/test`に置き,重複して実行しないように,そのcoreを使う最新のFabricのモジュールだけで実行する
 - `core/java8`のテストはJava 8 (`test`) とJava 17 (`testOnJava17`) で実行する.`mise run build`は両方を,`mise run test`は前者だけを実行する

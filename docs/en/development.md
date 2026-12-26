@@ -65,7 +65,7 @@ mise run raise <a|b|c> <target>...
 - Write shared code with Java 21 syntax. In `core/java8`, use only the syntax and API of Java 8
   - The folders with a version are compiled for the Java of the oldest Minecraft of the module: 8 before 1.17, 16 for 1.17 and 17 from 1.18. `compatibilityLevel` of the mixins and `java` in `fabric.mod.json` get the same number
   - Fabric modules of `core/java8` have no separate source set for the client, because Loom cannot split Minecraft before 1.18
-  - Each variant exists only where a loader needs it. `plannedModules` in `gradle/mod.gradle.kts` lists those whose module does not exist yet
+  - Each variant exists only where a loader needs it
   - Fix bugs of the core in both `core/java21` and `core/java8`
 - Put tests of shared code in `Fabric/<core>/src/test`. They run only in the newest Fabric module of that core, so that they do not run more than once
 - The tests of `core/java8` run on Java 8 (`test`) and Java 17 (`testOnJava17`). `mise run build` runs both, and `mise run test` only the first
