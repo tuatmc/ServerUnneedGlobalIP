@@ -26,13 +26,17 @@ final class ServerListing {
     /** Single key, because all servers share the result of the NAT check. */
     private static final String NAT_KEY = "nat";
 
+    /** Source of the current time. */
+    private final LongSupplier nanoClock;
+
     /** Server info of each server. */
-    private final RecentResults<TargetServer, ServerInfo> infos;
+    private final RecentResults<TargetServer, Answer> infos;
 
     /** Result of the NAT check. */
     private final RecentResults<String, InetSocketAddress> natChecks;
 
     ServerListing(LongSupplier nanoClock) {
+        this.nanoClock = nanoClock;
         infos = new RecentResults<>("sug-list-serverinfo", REUSE, nanoClock);
         natChecks = new RecentResults<>("sug-list-nat", REUSE, nanoClock);
     }
@@ -46,8 +50,9 @@ final class ServerListing {
             Callable<InetSocketAddress> checkNat)
             throws SugException, IOException {
         try {
-            ServerInfo info = resultOf(infos.get(server, fetchInfo));
-            return new ListedServer(info, failureOf(natChecks.get(NAT_KEY, checkNat)));
+            Answer answer = resultOf(infos.get(server, () -> measure(fetchInfo)));
+            Optional<Exception> natFailure = failureOf(natChecks.get(NAT_KEY, checkNat));
+            return new ListedServer(answer.info, answer.time, natFailure);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             InterruptedIOException interrupted =
@@ -57,11 +62,18 @@ final class ServerListing {
         }
     }
 
+    /** Fetches the server info and measures how long it takes. */
+    private Answer measure(Callable<ServerInfo> fetchInfo) throws Exception {
+        long start = nanoClock.getAsLong();
+        ServerInfo info = fetchInfo.call();
+        return new Answer(info, Duration.ofNanos(nanoClock.getAsLong() - start));
+    }
+
     /** Waits for the result. If it failed, throws that exception. */
-    private static ServerInfo resultOf(Future<ServerInfo> info)
+    private static Answer resultOf(Future<Answer> answer)
             throws SugException, IOException, InterruptedException {
         try {
-            return info.get();
+            return answer.get();
         } catch (ExecutionException e) {
             throwIfExpected(e.getCause());
             throw new IllegalStateException(e.getCause());
@@ -89,6 +101,20 @@ final class ServerListing {
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             return Optional.of(cause instanceof Exception ? (Exception) cause : e);
+        }
+    }
+
+    /** Fetched server info. */
+    private static final class Answer {
+        /** Server info. */
+        private final ServerInfo info;
+
+        /** Time from the request to the answer. */
+        private final Duration time;
+
+        Answer(ServerInfo info, Duration time) {
+            this.info = info;
+            this.time = time;
         }
     }
 }
