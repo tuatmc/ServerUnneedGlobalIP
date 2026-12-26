@@ -14,9 +14,29 @@ def parse(version):
     return tuple(int(number) for number in version.split("."))
 
 
+def raised(version, index):
+    """Raise one number of a version and set the lower ones to 0."""
+    numbers = parse(version)
+    return ".".join(map(str, [*numbers[:index], numbers[index] + 1, *[0] * (len(numbers) - index - 1)]))
+
+
+def drop_after(minecraft):
+    """Return the drop after the one of a Minecraft: 26.5 for 26.4 and 26.4.1."""
+    year, drop, *_ = parse(minecraft)
+    return f"{year}.{drop + 1}"
+
+
 def read(text):
     """Return the properties of a gradle.properties file."""
     return dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
+
+
+def substitute(file, pattern, replacement):
+    """Replace exactly one match. Any other count means the file changed its form, so stop."""
+    text, replaced = re.subn(pattern, replacement, file.read_text(), flags=re.MULTILINE)
+    if replaced != 1:
+        raise SystemExit(f"{file}: {replaced} matches of {pattern} instead of 1")
+    file.write_text(text)
 
 
 @dataclass(frozen=True)
@@ -38,14 +58,26 @@ class Module:
     def properties(self):
         return read(self.declaration.read_text())
 
+    @property
+    def newest_minecraft(self):
+        """The newest Minecraft that is checked, or None if the range is closed."""
+        return self.properties.get("newestMinecraft")
+
+    @property
+    def end(self):
+        """The Minecraft at which an open range ends. It is not in the range."""
+        return self.properties["minecraftRange"].strip("[)").split(",")[-1]
+
     def write(self, **values):
         """Replace the values of existing properties."""
-        text = self.declaration.read_text()
         for name, value in values.items():
-            text, replaced = re.subn(rf"^{name}=.*$", f"{name}={value}", text, flags=re.MULTILINE)
-            if replaced != 1:
-                raise SystemExit(f"{self.directory}: {replaced} lines of {name} instead of 1")
-        self.declaration.write_text(text)
+            substitute(self.declaration, rf"^{name}=.*$", f"{name}={value}")
+
+    def set_pack_formats(self, **formats):
+        """Replace numbers such as max_format. Only Forge has the file."""
+        for name, number in formats.items():
+            file = ROOT / self.directory / "src/main/resources/pack.mcmeta"
+            substitute(file, rf'"{name}": \d+', f'"{name}": {number}')
 
 
 def modules(runtime=None):

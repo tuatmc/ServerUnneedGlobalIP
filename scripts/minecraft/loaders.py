@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 from download import download_json, maven_versions
-from repository import parse
+from modules import parse
 
 FABRIC_META = "https://meta.fabricmc.net/v2/versions"
 FABRIC_API = "https://api.modrinth.com/v2/project/fabric-api/version?include_changelog=false&game_versions=%5B%22{}%22%5D"
@@ -14,10 +14,9 @@ NEOFORGE = "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-me
 
 @dataclass(frozen=True)
 class Loader:
-    """A loader version. catalog holds the names and versions used in libs.versions.toml."""
+    """A loader version. newest holds the properties that a module declares for it."""
 
-    version: str
-    catalog: dict[str, str]
+    newest: dict[str, str]
     description: str
 
 
@@ -32,8 +31,8 @@ def _fabric(minecraft):
     if api is None or not any(game["version"] == minecraft and game["stable"] for game in games):
         return None
     loader = next(loader["version"] for loader in download_json(f"{FABRIC_META}/loader") if loader["stable"])
-    catalog = {"fabric-api": api, "fabric-loader": loader, "fabric-minecraft": minecraft}
-    return Loader(loader, catalog, f"Fabric Loader {loader}, Fabric API {api}")
+    newest = {"newestMinecraft": minecraft, "newestLoader": loader, "newestFabricApi": api}
+    return Loader(newest, f"Fabric Loader {loader}, Fabric API {api}")
 
 
 def _fabric_api(minecraft):
@@ -45,13 +44,8 @@ def _fabric_api(minecraft):
 
 
 def _forge(minecraft):
-    promotions = download_json(FORGE)["promos"]
-    recommended = promotions.get(f"{minecraft}-recommended")
-    version = recommended or promotions.get(f"{minecraft}-latest")
-    if version is None:
-        return None
-    status = "recommended version" if recommended else "not a recommended version"
-    return Loader(version, {"forge": version, "forge-minecraft": minecraft}, f"Forge {version} ({status})")
+    version = download_json(FORGE)["promos"].get(f"{minecraft}-latest")
+    return version and Loader({"newestMinecraft": minecraft, "newestLoader": version}, f"Forge {version}")
 
 
 def _neoforge(minecraft):
@@ -60,4 +54,4 @@ def _neoforge(minecraft):
     versions = [v for v in maven_versions(NEOFORGE) if re.fullmatch(re.escape(prefix) + r"\.\d+(-beta)?", v)]
     releases = [v for v in versions if not v.endswith("-beta")]
     newest = max(releases or versions, key=lambda v: parse(v.removesuffix("-beta")), default=None)
-    return newest and Loader(newest, {"neoforge": newest}, f"NeoForge {newest}")
+    return newest and Loader({"newestMinecraft": minecraft, "newestLoader": newest}, f"NeoForge {newest}")

@@ -8,7 +8,7 @@ Examples: raise.py c java21       (every jar of core/java21, after a fix in it)
 
 import sys
 
-from modules import modules, parse
+from modules import modules, raised
 
 
 def main():
@@ -29,11 +29,6 @@ def find(targets):
     if unknown:
         sys.exit(f"Unknown: {', '.join(sorted(unknown))}")
     return [module for module, own in names.items() if own & targets]
-
-
-def raised(version, index):
-    numbers = parse(version)
-    return ".".join(map(str, [*numbers[:index], numbers[index] + 1, *[0] * (len(numbers) - index - 1)]))
 
 
 if __name__ == "__main__":

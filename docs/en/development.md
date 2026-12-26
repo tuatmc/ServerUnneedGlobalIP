@@ -99,7 +99,7 @@ newestLoader=64.1.8
 ## Versions and jar names
 
 - The name of a jar is `serverunneedglobalip-<module>-<version>-<runtime>.jar`. Example: `serverunneedglobalip-26.2-2.0.0-neoforge.jar`
-- Each jar has its own version `a.b.c`, which a person decides
+- Each jar has its own version `a.b.c`, which a person decides. Only `new-minecraft.yml` raises `c` by itself, when it widens the range of a jar
   - `a`: the core was rewritten. It starts at 1 for `core/java8` and at 2 for `core/java21`
   - `b`: a new feature
   - `c`: a bug fix or a compatibility fix
@@ -126,38 +126,48 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 
 ## Adding a new Minecraft version
 
-- When a loader supports a new official release, GitHub Actions (`.github/workflows/new-minecraft.yml`) opens a PR for that loader only, from the branch `minecraft/<runtime>/<version>` to `main`
+- First check whether the existing jar works with it. Add a module only if it does not
+  - Never choose code by the version at run time. The compiler and linters cannot check such code
+- When a loader supports a new official release, GitHub Actions (`.github/workflows/new-minecraft.yml`) does this check. It opens a PR for that loader only, from the branch `minecraft/<runtime>/<version>` to `main`
   - What counts as support, and the loader version used, depend on the loader
     - Fabric: Fabric supports the release and a Fabric API for it is out. The newest stable Fabric Loader is used, never a beta
-    - Forge: a Forge for the release is out. The recommended version is used, or the latest one if there is none
+    - Forge: a Forge for the release is out. The latest version is used
     - NeoForge: a NeoForge for the release is out. The newest official release is used, or the newest beta if there is none
   - It checks every 6 hours. It can also be run by hand. Snapshots and loaders for snapshots are not covered
-  - If the format and lint checks, the core tests and the build of that jar succeed, it is merged into `main` automatically and Release is run. If they fail, the draft PR remains
+- The PR changes only the `gradle.properties` of one module, and on Forge also its `pack.mcmeta`
+
+| Release | Change | Jar |
+| --- | --- | --- |
+| In the range of a module (26.4.2 for `[26.4,26.5)`) | Raises the `newest...` keys | Stays the same |
+| After the last range (26.5 for `[26.4,26.5)`) | Widens the range of the newest module so that it ends at the drop after the release (`[26.4,26.6)`), raises the `newest...` keys and `c` of `version`. On Forge, also raises `max_format` | Needs a new release |
+
+- If the format and lint checks, the core tests and the build of that module with the oldest and the newest versions succeed, it is merged into `main` automatically and Release is run. If they fail, the draft PR remains
   - Even if `main` advances in the meantime, it is merged without building again unless there is a conflict. Everything is built in the Release after the merge
   - PRs whose target is no longer `main`, and PRs that got more commits, are not merged
-- For a series without a module (such as 26.5), a scaffold is added
-  - The scaffold is just a copy of the newest module of that runtime with the loader version and similar values replaced
-  - If another runtime has a module of the same series, the module gets the same name
-  - For a series that no runtime has, no PRs of other runtimes are opened while a PR for that series is open, so that the shared code is fixed first
-  - Nothing is done if there is already a PR (including closed ones) for that runtime and series
-- For a patch release of a series with a module (such as 26.4.1), no module is added. The Minecraft and loader versions used for the build are raised in `gradle/libs.versions.toml`
-  - The module name (26.4) and the minimum version stay the same, and one jar supports both 26.4 and 26.4.1
-  - Nothing is done if there is already a PR (including closed ones) for that runtime and patch release. 1.21.x is not covered
+- Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any release of the same drop counts. For example, 26.5.1 waits until the PR for 26.5 is merged
+- After it is merged automatically, check startup, the display in the server list and joining in the real game, on the new release and on the version of the module name
 - If a PR remains as a draft, open the failed run from "CI" in the PR
   - If it is a temporary failure such as a network error, press "Re-run failed jobs", and it continues up to the merge
-  - Otherwise, fix it on the branch of the PR and push. The CI of the PR runs (all jars are built if code was changed). When it passes, test it in the real game, and a person reviews and merges it
-- After it is released automatically, check startup, the display in the server list and joining in the real game. For a patch release, also check them on the version of the module name
-- A scaffold is released with the build version as its minimum version. If an older version is confirmed to work, open a PR to `main` that lowers it together with the table in `usage.md`. The person who merges it replaces that jar in the Release
-- If one jar cannot support both because of a patch release, do one of the following
-  - Choose the differing part by version at runtime
-  - Rename the module to 26.4.1 and drop support for 26.4
-  - Add a module for 26.4.1 and narrow the range of 26.4 to the versions before it. From the next patch release, only the newest module of the series is raised
+  - If the code can be changed so that one jar works with the whole range, do so on the branch of the PR. If the PR did not raise `version`, raise its `c`
+  - Otherwise, add a module as below
+  - After a push, the CI of the PR runs. When it passes, test it in the real game, and a person reviews and merges it
+
+### Adding a module
+
+1. Undo the automatic commit on the branch of the PR with `git revert HEAD`
+2. Run `./scripts/minecraft/update.py <runtime> <version> --new-module`
+   - It copies the module before the new one. The new module supports the versions from the release up to the next drop, and its `version` is `a.0.0` with the same `a`
+   - The module before it stays as it is. Only if its range contained the release, the range now ends before the release, and `c` is raised
+3. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
+4. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
+5. Add the module to the table in "[Supported versions](#supported-versions)" and to `usage.md`
+
 - Detecting and rewriting can also be done locally. Python 3.11 or later is needed
 
 ```
 ./scripts/minecraft/detect.py
-./scripts/minecraft/update.py Fabric 26.5
-./scripts/minecraft/update.py NeoForge 26.4.1
+./scripts/minecraft/update.py NeoForge 26.4.2
+./scripts/minecraft/update.py Fabric 26.5 --new-module
 ```
 
 ## CI/CD
@@ -215,18 +225,18 @@ mise run raise b Forge:1.20.6 Fabric:26.4
   - When `main` changes, every module is built, and the jars stay available as artifacts for 30 days. Nothing is published automatically, and existing Releases are not changed
   - The automatic merge of `new-minecraft.yml` does not trigger it, because it is a push with `GITHUB_TOKEN`, so that workflow runs it
   - Separately from the build, `main` is merged into `dev`
-    - It fails if there is a conflict. Merge `main` into a branch made from `dev`, fix the conflict, and open a PR to `dev`. It is tried again automatically the next time `main` changes
+    - It fails if there is a conflict. Merge `main` into a branch made from `dev`, fix the conflict, and open a PR to `dev`. If both raised a `version`, keep the higher one. It is tried again automatically the next time `main` changes
     - If it fails with HTTP 403, do the merge with your own token that can change workflows (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`). PRs that changed `.github/workflows/` have been merged automatically, but `GITHUB_TOKEN` may be refused if `dev` also changed the same workflow
 - When a new version of a mod runtime is out, renovate opens a PR
-  - There is one PR for each runtime, to `main`. It raises only the version used for the build
+  - There is one PR for each runtime, to `main`. It raises only `newestLoader` and `newestFabricApi` of the modules, so the jars stay the same. CI compiles the code with these versions
   - A PR whose CI has all succeeded is merged automatically the next time Renovate runs (about 4 hours later, up to 2 PRs at a time)
     - It is not merged if CI failed, has not finished, or has no result
     - To stop a PR, add the label `stop-updating`. If you only close it, it is created again and merged
   - It looks for new versions about every 4 hours. While no Renovate PR has ever been merged, this is once a day
-  - It proposes only versions for the Minecraft versions of the current modules. It does not propose versions for snapshots
+  - It proposes only versions for the newest Minecraft version of each module. It does not propose versions for snapshots, or for modules whose `loaderRange` has an end
   - NeoForge betas are proposed only for Minecraft versions that use a beta. When the official release is out, that one is proposed
   - If the next version comes out before the merge, the same PR is updated
-  - If the build does not pass, fix it on the branch of that PR. After a manual commit, Renovate neither updates nor merges the PR, so a person merges it
+  - If the build does not pass, fix it on the branch of that PR, and raise `c` of the jars that the fix changes. After a manual commit, Renovate neither updates nor merges the PR, so a person merges it
   - The settings in `renovate.json` on `main` are used. To stop it, add `"enabled": false` in `main` and close the remaining PRs
 
 ## License
