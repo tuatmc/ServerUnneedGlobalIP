@@ -10,8 +10,8 @@ import java.nio.ByteBuffer;
 import java.nio.channels.DatagramChannel;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Endpoint with one IPv4 UDP socket and one receive thread. Passes received data to the handlers in
@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class UdpEndpoint implements Closeable {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(UdpEndpoint.class);
+    private static final Logger LOGGER = LogManager.getLogger(UdpEndpoint.class);
 
     /** Maximum length that UDP can receive. */
     private static final int MAX_DATAGRAM_SIZE = 65_535;

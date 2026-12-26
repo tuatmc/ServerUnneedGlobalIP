@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.srvus;
 
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.KeyPair;
+import dev.sugawa.serverunneedglobalip.core.LogText;
 import dev.sugawa.serverunneedglobalip.core.config.SshKeyType;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -11,8 +12,8 @@ import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Private key file and the public key file next to it. Each is written under another name and then
@@ -20,7 +21,7 @@ import org.slf4j.LoggerFactory;
  */
 final class SshKeyFile {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(SshKeyFile.class);
+    private static final Logger LOGGER = LogManager.getLogger(SshKeyFile.class);
 
     /** Comment of the key. */
     private static final String COMMENT = "serverunneedglobalip";
@@ -106,8 +107,8 @@ final class SshKeyFile {
         } catch (IOException e) {
             LOGGER.warn(
                     "Could not create the public key file {}. Continuing without it. Reason: {}",
-                    publicFile,
-                    e.toString());
+                    LogText.of(publicFile),
+                    LogText.of(e));
         }
     }
 

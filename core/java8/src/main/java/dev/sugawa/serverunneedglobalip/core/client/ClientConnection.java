@@ -16,13 +16,13 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.function.Consumer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /** UDP port used by one connection. Keeps using the same port from STUN to the data transfer. */
 final class ClientConnection implements Closeable {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(ClientConnection.class);
+    private static final Logger LOGGER = LogManager.getLogger(ClientConnection.class);
 
     /**
      * Extra time to wait for the response, added to the client's own STUN timeout. The server also

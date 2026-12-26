@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.core.session;
 
+import dev.sugawa.serverunneedglobalip.core.LogText;
 import dev.sugawa.serverunneedglobalip.core.packet.Packet;
 import dev.sugawa.serverunneedglobalip.core.packet.PacketCodec;
 import dev.sugawa.serverunneedglobalip.core.udp.UdpEndpoint;
@@ -11,8 +12,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Handles deadlines and sends packets, all on the timer thread. Sending never blocks the receive
@@ -20,7 +21,7 @@ import org.slf4j.LoggerFactory;
  */
 final class SessionPump {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(SessionPump.class);
+    private static final Logger LOGGER = LogManager.getLogger(SessionPump.class);
 
     /** Number of packets to send in a row. The rest is sent after the other sessions. */
     private static final int BATCH_SIZE = 64;
@@ -97,7 +98,7 @@ final class SessionPump {
         try {
             endpoint.send(PacketCodec.encode(packet), peer);
         } catch (IOException e) {
-            LOGGER.debug("Failed to send a UDP packet to {}", peer, e);
+            LOGGER.debug("Failed to send a UDP packet to {}", LogText.of(peer), e);
         }
     }
 
