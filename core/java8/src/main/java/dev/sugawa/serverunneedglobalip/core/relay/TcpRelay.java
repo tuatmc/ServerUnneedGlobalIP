@@ -1,6 +1,7 @@
 package dev.sugawa.serverunneedglobalip.core.relay;
 
 import dev.sugawa.serverunneedglobalip.core.DaemonThreads;
+import dev.sugawa.serverunneedglobalip.core.LogText;
 import dev.sugawa.serverunneedglobalip.core.session.Session;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,8 +11,8 @@ import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Relays between one TCP connection and a session with two threads, one for reading and one for
@@ -19,7 +20,7 @@ import org.slf4j.LoggerFactory;
  */
 final class TcpRelay {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(TcpRelay.class);
+    private static final Logger LOGGER = LogManager.getLogger(TcpRelay.class);
 
     /** Maximum number of bytes to read from TCP at once. */
     private static final int READ_SIZE = 64 * 1024;
@@ -63,7 +64,7 @@ final class TcpRelay {
                 session.write(ByteBuffer.wrap(Arrays.copyOf(buffer, size)));
             }
         } catch (IOException e) {
-            LOGGER.debug("Stopped reading from TCP: {}", session.peer(), e);
+            LOGGER.debug("Stopped reading from TCP: {}", LogText.of(session.peer()), e);
         } finally {
             session.finish();
         }
@@ -77,7 +78,7 @@ final class TcpRelay {
         try {
             writeAndClose(reader);
         } catch (IOException e) {
-            LOGGER.debug("Stopped writing to TCP: {}", session.peer(), e);
+            LOGGER.debug("Stopped writing to TCP: {}", LogText.of(session.peer()), e);
             discardUntilClosed();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

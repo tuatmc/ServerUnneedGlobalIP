@@ -3,13 +3,14 @@ package dev.sugawa.serverunneedglobalip.core.srvus;
 import com.jcraft.jsch.HostKey;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.JSchException;
+import dev.sugawa.serverunneedglobalip.core.LogText;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Host key of srv.us. Accepted and saved to a file on the first connection; after that, only the
@@ -17,7 +18,7 @@ import org.slf4j.LoggerFactory;
  */
 final class HostKeys {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(HostKeys.class);
+    private static final Logger LOGGER = LogManager.getLogger(HostKeys.class);
 
     /** jsch instance that holds the key. */
     private final JSch jsch;
@@ -63,14 +64,18 @@ final class HostKeys {
         HostKey key = known()[0];
         String fingerprint = key.getFingerPrint(jsch);
         if (isSaved(key)) {
-            LOGGER.info("Saved the srv.us host key. {} {} ({})", key.getType(), fingerprint, file);
+            LOGGER.info(
+                    "Saved the srv.us host key. {} {} ({})",
+                    LogText.of(key.getType()),
+                    LogText.of(fingerprint),
+                    LogText.of(file));
         } else {
             LOGGER.warn(
                     "Could not save the srv.us host key to {}. A changed key will go unnoticed on the"
                             + " next start. Check the file permissions and free space. {} {}",
-                    file,
-                    key.getType(),
-                    fingerprint);
+                    LogText.of(file),
+                    LogText.of(key.getType()),
+                    LogText.of(fingerprint));
         }
     }
 

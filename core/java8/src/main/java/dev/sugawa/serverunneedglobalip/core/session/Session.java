@@ -11,8 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Connection with one peer. The TCP relay uses the public methods other than {@link #onClose} and
@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class Session {
     /** Logger. */
-    private static final Logger LOGGER = LoggerFactory.getLogger(Session.class);
+    private static final Logger LOGGER = LogManager.getLogger(Session.class);
 
     /** UDP address of the peer. */
     private final InetSocketAddress peer;
