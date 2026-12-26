@@ -1,6 +1,6 @@
-# Only 1.21.1 requires these two
+# Only old versions require these two
 modLoader = "javafml"
-loaderVersion = "[4,)"
+loaderVersion = "[1,)"
 license = "MIT"
 
 [[mods]]
@@ -19,7 +19,7 @@ config = "serverunneedglobalip.client.mixins.json"
 [[dependencies.serverunneedglobalip]]
 modId = "neoforge"
 type = "required"
-versionRange = "[${neoforge},)"
+versionRange = "${neoforge}"
 ordering = "NONE"
 side = "BOTH"
 

@@ -14,7 +14,7 @@ displayTest = "IGNORE_SERVER_VERSION"
 [[dependencies.serverunneedglobalip]]
 modId = "forge"
 mandatory = true
-versionRange = "[${forge},)"
+versionRange = "${forge}"
 ordering = "NONE"
 side = "BOTH"
 
