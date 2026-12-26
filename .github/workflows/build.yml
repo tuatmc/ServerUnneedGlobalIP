@@ -85,7 +85,8 @@ jobs:
         uses: ./.github/actions/prepare-forge
         with:
           minecraft: ${{ matrix.minecraft }}
-      - name: Build with the oldest versions
+      - id: build
+        name: Build with the oldest versions
         run: ./gradlew ":$RUNTIME:$MINECRAFT:build"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -105,10 +106,30 @@ jobs:
           cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
           ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
           if [ "$CLASSES" = jar ]; then unzip -q "$build/newest/libs/*.jar" -d "$build/newest/jar"; fi
-          differing=$(diff -rq --exclude=test --exclude=MANIFEST.MF "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ' || true)
+          # diff exits with 1 if the classes differ, and with 2 if it fails
+          differing=$(diff -rq --exclude=test --exclude=MANIFEST.MF "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ') || [ $? = 1 ]
           if [ -n "$differing" ]; then
             echo "::notice::The classes differ between the ends of the range, so the jar may fail with the newest versions: $differing"
           fi
         env:
           TASK: ${{ matrix.runtime == 'Fabric' && 'clientClasses' || 'classes' }}
           CLASSES: ${{ matrix.runtime == 'Forge' && 'sourceSets' || 'classes' }}
+      # A compile error with the newest versions does not mean that the jar is broken
+      - name: Install what the games need
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends bubblewrap xvfb libgl1-mesa-dri libegl1 libxtst6 x11-xserver-utils
+      - name: Play with the oldest versions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" oldest
+      - name: Play with the newest versions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" newest
+      # There is no report if only a download failed
+      - if: ${{ !cancelled() && hashFiles('build/compatibility/results/*/report.md') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-failed-${{ matrix.runtime }}-${{ matrix.minecraft }}
+          path: build/compatibility/results
+          retention-days: 7

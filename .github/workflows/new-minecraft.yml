@@ -69,6 +69,7 @@ jobs:
       modules: ${{ needs.propose.outputs.modules }}
     permissions:
       contents: read
+      issues: write
 
   merge:
     needs: [detect, propose, check]
