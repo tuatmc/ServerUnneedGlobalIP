@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.sugawa.serverunneedglobalip.forge.client.mixin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": [
+    "ConnectingScreenMixin",
+    "NetworkManagerMixin",
+    "NormalEntryMixin",
+    "ServerPingerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
