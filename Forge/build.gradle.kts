@@ -68,6 +68,7 @@ fun Project.supportOldForge(forge: MavenizerInstance) {
     apply(plugin = "net.minecraftforge.renamer")
     val renamer = the<RenamerExtension>()
     val shadowJar = tasks.named<Jar>("shadowJar")
+    val launcher = the<JavaToolchainService>().launcherFor(the<JavaPluginExtension>().toolchain)
     val finalJar = the<BasePluginExtension>().let { it.libsDirectory.file(it.archivesName.map { name -> "$name.jar" }) }
     if (hasMixins()) createRefmap(forge) else if (isBefore("1.13")) supportLegacyForge()
 
@@ -78,6 +79,8 @@ fun Project.supportOldForge(forge: MavenizerInstance) {
             libraries.from(configurations["compileClasspath"])
             accessTransformers = true
             additionalArgs.add("--disable-abstract-param")
+            // The default is Java 8, which may be missing
+            javaLauncher = launcher
             output = finalJar
         }
     tasks.named("assemble") { dependsOn(renameJar) }
