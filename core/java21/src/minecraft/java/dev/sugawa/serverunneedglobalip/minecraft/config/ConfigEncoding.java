@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Checks the encoding of config files. Night Config before 3.7 reads a file that is not UTF-8
+ * Checks the encoding of config files. Night Config before 3.7.2 reads a file that is not UTF-8
  * without an error, and writing it back would destroy its comments.
  */
 public final class ConfigEncoding {

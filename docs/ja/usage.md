@@ -281,8 +281,8 @@ ngrok http http://127.0.0.1:8080
 | ... is not a private key | `KEY` から `.pub` を除きます |
 | Set KEY to the path of the private key file, not the contents of the key | 鍵の中身を消し,ファイルのパスを書きます |
 | The public key file ... does not match the private key ... | `.pub` を正しいものに直すか,`.pub` を消します |
-| ...could not be read: Invalid integer... など (Fabric) | tomlの書き方の誤りです.Windowsのパスを `\` で書いたときにも出ます.`/` に直します |
-| ... could not be read as TOML (UTF-8 without BOM): ... (ForgeとNeoForge) | 同じくtomlの書き方の誤りです.`\` の後の文字によっては `Invalid escapement` と出ます.`/` に直します |
+| ...could not be read: Invalid integer... など (Fabric) | tomlの書き方の誤りです.Windowsのパスを `\` で書いたときにも出ます.`/` に直します.`the file is not UTF-8` と出たら,ファイルをBOM無しのUTF-8で保存し直します |
+| ... could not be read as TOML (UTF-8 without BOM): ... (ForgeとNeoForge) | 同じくtomlの書き方の誤りです.`\` の後の文字によっては `Invalid escapement` と出ます.`/` に直します.`the file is not UTF-8` と出たら,ファイルをBOM無しのUTF-8で保存し直します |
 | Could not use the srv.us host key file ... | ファイルとディレクトリの権限を確かめます |
 
 SRV_USモードの動作中に出るもの:
