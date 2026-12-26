@@ -6,6 +6,7 @@ val mixinConfigs = listOf("serverunneedglobalip.mixins.json", "serverunneedgloba
 
 subprojects {
     pluginManager.withPlugin("net.minecraftforge.gradle") {
+        extra["clientSourceSet"] = the<SourceSetContainer>()["main"]
         apply(from = rootProject.file("gradle/mod.gradle.kts"))
         addRepositories()
         addForge()

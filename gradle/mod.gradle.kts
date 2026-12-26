@@ -32,10 +32,8 @@ fun nameJar() {
 }
 
 fun readSharedSources() {
-    val sourceSets = the<SourceSetContainer>()
-    val main = sourceSets["main"]
-    // Only Fabric has a separate source set for the client
-    val client = sourceSets.findByName("client") ?: main
+    val main = the<SourceSetContainer>()["main"]
+    val client = extra["clientSourceSet"] as SourceSet
 
     main.readFrom(rootProject.file("core/java21/src/minecraft"))
     main.readFrom(rootProject.file("core/java21/src/minecraft-${project.name}"))

@@ -2,6 +2,7 @@ import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 
 subprojects {
     pluginManager.withPlugin("net.neoforged.moddev") {
+        extra["clientSourceSet"] = the<SourceSetContainer>()["main"]
         apply(from = rootProject.file("gradle/mod.gradle.kts"))
         registerMod()
         includeJsch()
