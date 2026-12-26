@@ -24,7 +24,7 @@ runs:
           !~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/*jdk*
         key: ${{ steps.key.outputs.key }}
     - if: steps.cache.outputs.cache-hit != 'true'
-      run: ./gradlew ":Forge:$MINECRAFT:help"
+      run: ./.github/scripts/retry-download.sh ./gradlew ":Forge:$MINECRAFT:help"
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}

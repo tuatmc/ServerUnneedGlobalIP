@@ -87,7 +87,7 @@ jobs:
           minecraft: ${{ matrix.minecraft }}
       - id: build
         name: Build with the oldest versions
-        run: ./gradlew ":$RUNTIME:$MINECRAFT:build"
+        run: ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:build"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jar-${{ matrix.runtime }}-${{ matrix.minecraft }}
@@ -104,7 +104,7 @@ jobs:
             unzip -q "$build/libs/*.jar" -d "$build/jar"
           fi
           cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
-          ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
+          ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
           if [ "$CLASSES" = jar ]; then unzip -q "$build/newest/libs/*.jar" -d "$build/newest/jar"; fi
           # diff exits with 1 if the classes differ, and with 2 if it fails
           differing=$(diff -rq --exclude=test --exclude=MANIFEST.MF "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ') || [ $? = 1 ]
