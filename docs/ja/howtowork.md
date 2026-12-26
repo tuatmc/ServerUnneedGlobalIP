@@ -684,5 +684,5 @@ sequenceDiagram
 | `MODE` | `SRV_US` | `SERVER` | サーバを公開する方法.`SRV_US`か`HTTP`.大文字小文字を区別する |
 | `KEY` | `""` | `SERVER` | `SRV_US`モードで使うSSHの秘密鍵のファイル.相対パスはサーバのディレクトリから.区切りは`/`.空のときは`./config/ServerUnneedGlobalIP/`の鍵を使い (無ければ作る),そのパスをここに書く |
 | `GITHUBLAB_USER` | `""` | `SERVER` | `KEY`の公開鍵を登録したGitHubかGitLabのユーザー名.空でもよい |
-| `GENERATE_KEY_TYPE` | `ED25519` | `SERVER` | `KEY`が空のときに使う鍵の種類 (無ければ作る).`ED25519`,`ECDSA`,`RSA`.大文字小文字を区別する |
+| `GENERATE_KEY_TYPE` | `ED25519` (1.20.4以前向けのjarは`ECDSA`) | `SERVER` | `KEY`が空のときに使う鍵の種類 (無ければ作る).`ED25519`,`ECDSA`,`RSA`.大文字小文字を区別する |
 

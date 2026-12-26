@@ -37,7 +37,7 @@ class ConfigManagerTest {
         assertEquals(SignalingMode.SRV_US, server.mode());
         assertEquals("", server.srvUs().key());
         assertEquals("", server.srvUs().user());
-        assertEquals(SshKeyType.ED25519, server.srvUs().typeToGenerate());
+        assertEquals(SshKeyType.ECDSA, server.srvUs().typeToGenerate());
     }
 
     @ParameterizedTest
