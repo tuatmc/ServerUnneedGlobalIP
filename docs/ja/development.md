@@ -12,22 +12,25 @@
 ```
 mise install
 mise run setup
-mise run client <runtime:version>
-mise run server <runtime:version>
+mise run client <runtime:version> [oldest|newest]
+mise run server <runtime:version> [oldest|newest]
 mise run format
 mise run build [runtime:version]
 mise run test
+mise run raise <a|b|c> <target>...
 ```
 
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
   - JDK 25でGradleを動かし,JDK 21でcoreをコンパイルする.JDK 8と17は`core/java8`のテストの実行だけに使う
-- `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.3`)
-- `mise run build`は,指定がなければすべてをビルドする
+- `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.2`)
+  - `client`と`server`は,そのモジュールの最も古いMinecraftとローダーで動く.`newest`を付けると最も新しいもので動く
+- `mise run build`は,指定がなければすべてをビルドし,全てのMinecraftを準備する.代わりに,変えたモジュールだけをビルドする
   - 指定するとそのバージョンだけをビルドし,整形と検査はしない
 
 ## ディレクトリ
 
-- coreプログラムとそれぞれのランタイムのディレクトリがあって,各ランタイムのディレクトリに各バージョンがある
+- coreプログラムとそれぞれのランタイムのディレクトリがあって,各ランタイムのディレクトリに各モジュールがある
+- モジュールは1つのjarを作る.名前は,そのjarが対応する範囲で最も古いMinecraftのバージョンにする
 
 ```
 .
@@ -40,52 +43,85 @@ mise run test
 ```
 
 - `core`には`core/java21`のようにJavaのバージョンごとのディレクトリがある.それぞれがコードとテストを全て持ち,互いに何も共有しない
-- ソースは共有し,各バージョンのモジュールが自分のMinecraftでコンパイルする
+- ソースは共有し,各モジュールが自分のMinecraftでコンパイルする
 
 | ディレクトリ | 置くもの |
 | --- | --- |
 | `core/java21/src/main` | Minecraftに触れないコード |
 | `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
-| `core/java21/src/minecraft-<バージョン>`, `core/java21/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `core/java21/src/minecraft-<バージョン>`, `core/java21/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード |
 | `core/java8/src/main` | 同じ内容のJava 8用のコード.まだどのモジュールも使わない |
-| `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース.`client`はクライアント用 |
-| `<ランタイム>/<バージョン>/src` | バージョンで違う,ランタイムに触れるコード |
+| `<ランタイム>/<core>/src/main`, `<ランタイム>/<core>/src/client` | そのcoreを使うモジュールの,ランタイムに触れるコードとリソース.`client`はクライアント用 |
+| `<ランタイム>/<core>/src/main-<バージョン>`, `<ランタイム>/<core>/src/client-<バージョン>` | 上のうち,バージョンで違うコード |
+| `<ランタイム>/<モジュール>/src/main` | 1つのモジュールだけのファイル |
 
-- バージョンで違うコードは小さいクラスに分け,中身が同じバージョンがあってもそれぞれに置く
-  - mixinは,引数の型や数が違うものだけを各バージョンに置く
+- モジュールは,バージョンの付かないフォルダと,自分より新しくない中で最も新しいバージョンのフォルダを読む.例: `Forge/1.21.6`は`minecraft-1.20.5`と`main-1.21.6`を読む
+  - バージョンの付くフォルダには,どこかのバージョンで違うクラスを全て同じ名前で置く.中身が同じものがあってもそれぞれに置く.そのようなコードは小さいクラスに分ける.mixinでは,引数の型や数が違うものがこれに当たる
+  - このフォルダの名前が,それを読むモジュールの名前に無いと,ビルドは失敗する
 - 上の共有のディレクトリの読み込みなど,ランタイムに共通のビルドの設定は`gradle/mod.gradle.kts`に置く
 - 共有するコードはJava 21の構文で書く.`core/java8`ではJava 8の構文とAPIだけを使う
   - coreのバグは`core/java21`と`core/java8`の両方で直す
-- 共有するコードのテストは`Fabric/src/test`に置き,重複して実行しないように最新のFabricのモジュールだけで実行する
+- 共有するコードのテストは`Fabric/<core>/src/test`に置き,重複して実行しないように,そのcoreを使う最新のFabricのモジュールだけで実行する
 - `core/java8`のテストはJava 8 (`test`) とJava 17 (`testOnJava17`) で実行する.`mise run build`は両方を,`mise run test`は前者だけを実行する
-- 整形と検査は,`core`とランタイムのモジュールで1回だけ行う.バージョンのディレクトリのファイルはランタイムのモジュールで行う
-- Minecraft,Fabric API,Fabric Loader,Forge,NeoForgeのバージョンは,`gradle/libs.versions.toml`にMinecraftごとに書く
-  - ビルドに使うMinecraftは`<ランタイム>-minecraft-mc<バージョン>`で,ランタイムごとに上げる.NeoForgeでは,NeoForgeのバージョンで決まる
-- ビルドには最新のローダーを使う.利用者に求める最低のバージョンは`<ランタイム>-min-mc<バージョン>`に別に書き,Modの情報にはこちらを入れる
-  - Minecraftのスナップショットには対応しない.正式リリースのMinecraft向けのローダーは,最低のバージョン以上ならベータにも対応する
-  - 最低のバージョンに書く値は,ベータを除き,動くと確かめた最も古いものにし,互換性が切れたときだけ手で上げる
-  - モジュールの最も古いMinecraft用に,ローダーの正式リリース (Forgeでは推奨バージョン) が無ければ,値に動くと確かめたベータを書き,出たら見直す.例: ForgeとNeoForgeの26.1
+- 整形と検査は,`core`とランタイムのモジュールで1回だけ行う.その下のディレクトリのファイルはランタイムのモジュールで行う
+
+## モジュールの宣言
+
+- モジュールの`gradle.properties`でjarを宣言する.このファイルのあるディレクトリがモジュールになるので,足すときに他のファイルは直さない
+
+```properties
+# Forge/1.21.11/gradle.properties
+version=2.0.0
+core=java21
+minecraftRange=[1.21.11,26.2)
+newestMinecraft=26.1.2
+loaderRange=[61.0.0,)
+oldestBuildableLoader=61.0.1
+newestLoader=64.1.8
+```
+
+| キー | 内容 |
+| --- | --- |
+| `version` | そのjarのModのバージョン |
+| `core` | Minecraft 1.20.5以降は`java21`,1.20.4以前は`java8` |
+| `minecraftRange`, `loaderRange`, `fabricApiRange` | jarが対応する範囲.Mavenの形で書き,Modの情報に入る.`fabricApiRange`はFabricだけ |
+| `newestMinecraft`, `newestLoader`, `newestFabricApi` | 確認する最も新しいバージョン.範囲が`)`で終わるときだけ書き,そのときは必ず書く |
+| `oldestBuildableMinecraft`, `oldestBuildableLoader`, `oldestBuildableFabricApi` | 範囲の始まりをGradleのプラグインが準備できないときに,代わりにビルドに使うバージョン |
+| `mixinLevel` | Forgeだけ.そのMixinが`JAVA_21`を知らないときの,mixinの`compatibilityLevel` |
+
+- jarは,範囲で最も古いMinecraft,ローダー,Fabric APIでビルドする.新しいローダーが出てもjarは変わらない
+  - `-Pend=newest`を付けると,Gradleは同じコードを最も新しいもので`build/newest`にコンパイルし,jarは作らない
+- `minecraftRange`は,より新しい1.xのバージョンに別のjarが要るなら`]`で終える.26.xでは,次に別のjarが要るバージョンか,まだ出ていない次のバージョンを`)`で終え,修正リリースを含める
+- `loaderRange`は始まりだけを決める.開発が終わったローダーには終わりも付ける
+- Minecraftのスナップショットには対応しない.正式リリースのMinecraft向けのローダーは,範囲の始まりからベータも含めて対応する
+- Minecraftのバージョンで変わらないものは`gradle/libs.versions.toml`に書く
+
+## バージョンとjarの名前
+
+- jarの名前は`serverunneedglobalip-<モジュール>-<version>-<ランタイム>.jar`.例: `serverunneedglobalip-26.2-2.0.0-neoforge.jar`
+- jarごとにバージョン`a.b.c`を持ち,人が決める
+  - `a`: coreの作り直し.`core/java8`は1から,`core/java21`は2から始める
+  - `b`: 機能の追加
+  - `c`: バグの修正か互換性の修正
+- `mise run raise`は1つを上げ,それより下を0にする.対象はcoreかモジュール
+
+```
+mise run raise c java21
+mise run raise b Forge:1.20.6 Fabric:26.4
+```
+
+- `dev`から`main`へのPRを出す前に,利用者にとって変わる全てのjarのバージョンを上げる.`newest...`のキーだけを変えてもjarは変わらない
+  - `main`へのPRでは,バージョンがそのままでjarが変わりうるモジュールごとに通知を出す.手元では`./scripts/minecraft/changed.py --unraised <base> <head>`で確かめられる
 
 ## 対応バージョン
 
-| ランタイム | 対応バージョン | 対応 |
-| --- | --- | --- |
-| Fabric | 26.4 | 済み |
-| .. | 26.3 | 済み |
-| .. | 26.2 | 済み |
-| .. | 26.1 | 済み |
-| .. | 1.21.1 | 済み |
-| Forge | 26.4 | 済み |
-| .. | 26.3 | 済み |
-| .. | 26.2 | 済み |
-| .. | 26.1 | 済み |
-| .. | 1.21.1 | 済み |
-| NeoForge | 26.4 | 済み |
-| .. | 26.3 | 済み |
-| .. | 26.2 | 済み |
-| .. | 26.1 | 済み |
-| .. | 1.21.1 | 済み |
+| ランタイム | モジュール |
+| --- | --- |
+| Fabric | 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
+| Forge | 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
+| NeoForge | 1.21, 1.21.11, 26.2, 26.4 |
 
+- 範囲は各モジュールの`gradle.properties`にある
 - FabricではFabric APIが必要
 
 ## 新しいMinecraftのバージョンの追加
@@ -128,7 +164,7 @@ mise run test
 
 - GitHub ActionsでCI/CDを行う.miseは使わない
 - ブランチ
-  - `main`: リリースするもの.変わるたびにReleaseを更新する
+  - `main`: リリースするもの
   - `dev`: 開発中のModの機能
 - 作業ブランチの元とPRの宛先は,変更で分ける
 
@@ -146,44 +182,38 @@ mise run test
   - merge commitでマージする.squashは使わない.マージした後も`dev`は消さない
   - 開いている間に`main`が`dev`に取り込まれると,最新のコミットのCIは承認を待つ.PRの「Approve workflows to run」を押すと動く
 - Issueを閉じる`Closes`は`main`へのPRに書く.`dev`へのPRに書いても閉じないので,`dev`から`main`へのPRにまとめて書く
-- `main`には規則 (PRの必須,承認の必須など) を付けていない.付けるなら,`new-minecraft.yml`の`POST /merges`とRenovateの自動のマージが止まらない形にする.jarのjobはPRによって動かないので,必須のチェックにしない
-- `dev`へPRを出す前に,手元で`mise run build`を通す.`dev`へのPRではビルドとテストを行わないため
+- `main`のrulesetはPRを必須にするが,チェックと承認は必須にしない.規則を足すなら,`new-minecraft.yml`の`POST /merges`とRenovateの自動のマージが止まらない形にする.jarのjobはPRによって動かないので,必須のチェックにしない
+- `dev`へPRを出す前に,変えたモジュールを手元で`mise run build <runtime:version>`でビルドする.CIは,その変更が影響しうる全てのモジュールをビルドする
 - PRの確認 (`.github/workflows/ci.yml`)
+  - 整形と検査,coreのテストはいつも行う
+  - `dev`へのPRでも`main`へのPRでも,変更が影響しうるモジュールだけをビルドする (`scripts/minecraft/changed.py`)
 
-| PR | 内容 |
+| 変えたファイル | ビルドするモジュール |
 | --- | --- |
-| `dev`へのPR | 整形と検査だけ |
-| `main`へのPR | 全てのビルドとテスト.整形と検査も含む.ローダーのバージョンの行だけを変えたPRでは,そのjarだけをビルドする |
+| `<ランタイム>/<モジュール>/` | そのモジュール |
+| `<ランタイム>/<core>/` | そのランタイムとcoreのもの |
+| `<ランタイム>/`の他のファイル | そのランタイムのもの |
+| `core/<core>/` (テストを除く) | そのcoreのもの |
+| `docs/`, `scripts/`, `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, `build.yml`以外のworkflow | 無し |
+| それ以外 (`gradle/`, `build.yml`, `.github/actions/`など) | 全て |
 
-- `main`へのPRで,変わったのが`gradle/libs.versions.toml`のMinecraftごとの行 (`-mc<数字>`) だけなら,その行のjarだけをビルドする (`scripts/ci/modules.sh`)
-  - 行の名前の先頭でランタイムを,`-mc`の後の数字でバージョンを決める.数字はバージョンのディレクトリ名から点を除いたもの (`neoforge-mc261`なら`NeoForge:26.1`)
-  - それ以外のファイルや行 (`forge-gradle`など) が1つでも変わると,全てをビルドする.整形と検査とcoreのテストは,いつも行う
-  - PR全体の差分で決めるので,PRに`main`を取り込んでも,`main`の変更は数えない
-  - 手元では`./scripts/ci/modules.sh <base> <head>`で確かめられる.何も出なければ全てをビルドする
+- PR全体の差分で決めるので,PRに宛先のブランチを取り込んでも,その変更は数えない
+- 手元では`./scripts/minecraft/changed.py <base> <head>`で確かめられる
 
-- 全てのビルド (`.github/workflows/build.yml`)
-  - jarごとに別のjobで並列に行う.jobの一覧は`<ランタイム>/<バージョン>`のディレクトリから作るので,バージョンを足してもworkflowは直さない
-  - 1つが失敗しても他は最後まで動く.失敗したjarは`Forge:26.3`のようなjobの名前で分かる
+- モジュールのビルド (`.github/workflows/build.yml`)
+  - モジュールごとに別のjobで並列に行う.jobの一覧は`gradle.properties`のファイルから作るので,モジュールを足してもworkflowは直さない
+  - jobは,jarをビルドしてartifactに上げ,範囲で最も新しいバージョンでコードをコンパイルする.両方のクラスが違えば,最も新しいバージョンでjarが動かない可能性があるので,通知を出す
+  - 1つが失敗しても他は最後まで動く.失敗したjarは`Forge:26.2`のようなjobの名前で分かる
   - coreのテストは別のjobで1回だけ行う.手元では`mise run build <runtime:version>`で同じjarを作れる
 - キャッシュ
   - どのjobも使うGradleのプラグインなどは,1つを共有する
-  - Forgeは準備 (逆コンパイルなど) に1つ4分から8分かかるので,結果をjarごとに保存する.Forgeのバージョンを上げると,前のバージョンの結果を読んで差分だけを準備する
-    - `renovate/`のPRでは読むだけで,保存しない.PRの結果は他から読めず,たまると10GBの枠から`main`の分が消えるため
+  - Forgeは準備 (逆コンパイルなど) に1つ4分から8分かかるので,各モジュールの最も古いバージョンの結果を`main`で保存する.PRでは読むだけにする
+    - 最も新しいバージョンの結果は保存しない.新しいローダーのたびに増え,10GBの枠から他の分が消えるため
+    - モジュールの結果が`main`にできるまでと,最も新しいバージョンではいつも,jobが自分でForgeを準備する
   - FabricとNeoForgeは準備が1分ほどで済むので保存しない
-  - 全てのビルドは,キャッシュがあれば約2分,Forgeのバージョンを上げたときは3分から4分,無ければ約9分かかる
 - Release (`.github/workflows/release.yml`)
-  - `main`が変わると全てをビルドする.`new-minecraft.yml`の自動のマージでは,`GITHUB_TOKEN`のpushでは動かないので,そのworkflowが動かす
-  - `gradle.properties`の`version`のReleaseが無ければ,タグ`v<version>`とReleaseを作り,jarを載せて公開する.jarが1つでも欠けたら公開しない
-  - そのバージョンが公開済みなら,Releaseのjarをビルドしたものに入れ替える.新しいjarを全て載せてから,ビルドに無いjarを消す.タグは動かさない
-    - 同じ名前で中身が違うjarは,入れ替えずに警告を出す.`version`の上げ忘れか,ビルドに使うツールの更新か,Fabricでの修正リリースへの更新か,最低のバージョンや新しいモジュールの直しで出る
-    - `version`を変えずに入れ替えるときは,そのjarをReleaseから消し,`main`でReleaseを動かす.消した名前のjarだけが新しく載る
-  - `version`は人が決め,Modの機能が変わったときだけ,`dev`から`main`へのPRを出す前に上げる.ローダーの更新やMinecraftの追加では上げない
-  - jarの名前は`serverunneedglobalip-<version>-<ローダー>-<Minecraft>-<ローダーのバージョン>.jar`.ローダーのバージョンはビルドに使ったもので,FabricではFabric Loaderのもの
-  - リポジトリの変数`RELEASE_ENABLED`が`true`のときだけ公開する.それ以外はビルドだけを行う
-  - 失敗したときや,変数を設定した後に公開するときは,Actionsの画面でReleaseを選び,`main`で`Run workflow`を押す.残った下書きや入れ替えは続きから行う
-  - `main`の最新のコミットでなければ公開しない.古い実行をやり直して,古いjarに戻るのを防ぐため
-  - 新しく作るときは,同じバージョンのタグが別のコミットにあると失敗する.タグを消すか,バージョンを上げる
-  - GitHubのimmutable releasesは有効にしない.公開した後にjarを入れ替えられなくなる
+  - `main`が変わると全てのモジュールをビルドし,jarを30日間artifactに残す.自動では何も公開せず,既にあるReleaseも変えない
+  - `new-minecraft.yml`の自動のマージでは,`GITHUB_TOKEN`のpushでは動かないので,そのworkflowが動かす
   - ビルドとは別に,`main`を`dev`に取り込む
     - 競合すると失敗する.`dev`から作ったブランチに`main`をマージして直し,`dev`へPRを出す.次に`main`が変わると自動でやり直す
     - HTTP 403で失敗したら,workflowを変更できる自分のトークンで取り込む (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`).`.github/workflows/`を変えたPRも自動で取り込めているが,`dev`でも同じworkflowを変えていると,`GITHUB_TOKEN`では拒まれる可能性がある

@@ -12,22 +12,25 @@
 ```
 mise install
 mise run setup
-mise run client <runtime:version>
-mise run server <runtime:version>
+mise run client <runtime:version> [oldest|newest]
+mise run server <runtime:version> [oldest|newest]
 mise run format
 mise run build [runtime:version]
 mise run test
+mise run raise <a|b|c> <target>...
 ```
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
   - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 only run the tests of `core/java8`
-- Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.3`)
-- `mise run build` builds everything if nothing is specified
+- Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.2`)
+  - `client` and `server` run the oldest Minecraft and loader of the module, or the newest ones with `newest`
+- `mise run build` builds everything if nothing is specified, which prepares every Minecraft. Build the modules you changed instead
   - If a version is specified, only that version is built, without the format and lint checks
 
 ## Directories
 
-- There is a directory for the core program and one for each runtime. Each runtime directory contains the versions
+- There is a directory for the core program and one for each runtime. Each runtime directory contains the modules
+- A module builds one jar. It is named after the oldest Minecraft version of the range that the jar supports
 
 ```
 .
@@ -40,52 +43,85 @@ mise run test
 ```
 
 - `core` has a directory for each Java version, such as `core/java21`. Each one has all of its code and tests, and they share nothing
-- The source is shared, and the module of each version compiles it with its own Minecraft
+- The source is shared, and each module compiles it with its own Minecraft
 
 | Directory | Contents |
 | --- | --- |
 | `core/java21/src/main` | Code that does not touch Minecraft |
 | `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Code and resources that touch Minecraft but not the runtime. `minecraftClient` is for the client |
-| `core/java21/src/minecraft-<version>`, `core/java21/src/minecraftClient-<version>` | The parts of the above that differ between Minecraft versions. Every version has the same class names |
+| `core/java21/src/minecraft-<version>`, `core/java21/src/minecraftClient-<version>` | The parts of the above that differ between Minecraft versions |
 | `core/java8/src/main` | The same code for Java 8. No module uses it yet |
-| `<runtime>/src` | Code and resources that touch the runtime and do not differ between versions. `client` is for the client |
-| `<runtime>/<version>/src` | Code that touches the runtime and differs between versions |
+| `<runtime>/<core>/src/main`, `<runtime>/<core>/src/client` | Code and resources that touch the runtime, for the modules with that core. `client` is for the client |
+| `<runtime>/<core>/src/main-<version>`, `<runtime>/<core>/src/client-<version>` | The parts of the above that differ between versions |
+| `<runtime>/<module>/src/main` | Files of only one module |
 
-- Split code that differs between versions into small classes, and put a copy in each version even if some versions have the same contents
-  - For mixins, put only those with different argument types or counts in each version
+- A module reads the folder without a version, and the newest folder with a version that is not newer than the module. Example: `Forge/1.21.6` reads `minecraft-1.20.5` and `main-1.21.6`
+  - Every folder with a version has all classes that differ in any version, with the same names, even if some have the same contents. Split such code into small classes. For mixins, these are those with different argument types or counts
+  - The build fails if such a folder is not named after a module that reads it
 - Build settings common to the runtimes, such as reading the shared directories above, are in `gradle/mod.gradle.kts`
 - Write shared code with Java 21 syntax. In `core/java8`, use only the syntax and API of Java 8
   - Fix bugs of the core in both `core/java21` and `core/java8`
-- Put tests of shared code in `Fabric/src/test`. They run only in the newest Fabric module, so that they do not run more than once
+- Put tests of shared code in `Fabric/<core>/src/test`. They run only in the newest Fabric module of that core, so that they do not run more than once
 - The tests of `core/java8` run on Java 8 (`test`) and Java 17 (`testOnJava17`). `mise run build` runs both, and `mise run test` only the first
-- The format and lint checks run only once, in `core` and the runtime modules. The runtime modules handle the files in the version directories
-- The versions of Minecraft, Fabric API, Fabric Loader, Forge and NeoForge are written in `gradle/libs.versions.toml` for each Minecraft version
-  - The Minecraft version used for the build is `<runtime>-minecraft-mc<version>`, and is raised for each runtime. On NeoForge, it is determined by the NeoForge version
-- The build uses the newest loader. The minimum version required from users is written separately in `<runtime>-min-mc<version>`, and this one goes into the mod metadata
-  - Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported at or above the minimum version, including betas
-  - The value of the minimum version is the oldest version confirmed to work, not counting betas. Raise it by hand only when compatibility breaks
-  - If the loader has no official release (on Forge, no recommended version) for the oldest Minecraft version of a module, write a beta confirmed to work, and review it when the release is out. Example: 26.1 on Forge and NeoForge
+- The format and lint checks run only once, in `core` and the runtime modules. The runtime modules handle the files in the directories below them
+
+## Declaration of a module
+
+- `gradle.properties` of the module declares its jar. A directory with this file is a module, so no other file has to be changed to add one
+
+```properties
+# Forge/1.21.11/gradle.properties
+version=2.0.0
+core=java21
+minecraftRange=[1.21.11,26.2)
+newestMinecraft=26.1.2
+loaderRange=[61.0.0,)
+oldestBuildableLoader=61.0.1
+newestLoader=64.1.8
+```
+
+| Key | Contents |
+| --- | --- |
+| `version` | Mod version of the jar |
+| `core` | `java21` for Minecraft 1.20.5 and later, `java8` for 1.20.4 and earlier |
+| `minecraftRange`, `loaderRange`, `fabricApiRange` | Ranges that the jar supports, in the form of Maven. They go into the mod metadata. `fabricApiRange` is only for Fabric |
+| `newestMinecraft`, `newestLoader`, `newestFabricApi` | Newest version that is checked. Needed if and only if the range ends with `)` |
+| `oldestBuildableMinecraft`, `oldestBuildableLoader`, `oldestBuildableFabricApi` | Used for the build instead of the start of the range, if the Gradle plugin cannot prepare that one |
+| `mixinLevel` | Only for Forge. `compatibilityLevel` of the mixins, if its Mixin does not know `JAVA_21` |
+
+- The jar is built with the oldest Minecraft, loader and Fabric API of its ranges, so it does not change when a new loader comes out
+  - With `-Pend=newest`, Gradle compiles the same code with the newest ones instead, into `build/newest`, and creates no jar
+- End `minecraftRange` with `]` if a newer 1.x version needs another jar. In 26.x, end it with `)` at the next version that needs another jar or is not out yet, so that patch releases are included
+- Set only the start of `loaderRange`. A loader whose development ended also gets an end
+- Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported from the start of the range, including betas
+- What does not depend on the Minecraft version is in `gradle/libs.versions.toml`
+
+## Versions and jar names
+
+- The name of a jar is `serverunneedglobalip-<module>-<version>-<runtime>.jar`. Example: `serverunneedglobalip-26.2-2.0.0-neoforge.jar`
+- Each jar has its own version `a.b.c`, which a person decides
+  - `a`: the core was rewritten. It starts at 1 for `core/java8` and at 2 for `core/java21`
+  - `b`: a new feature
+  - `c`: a bug fix or a compatibility fix
+- `mise run raise` raises one of them and sets the lower ones to 0. The target is a core or a module
+
+```
+mise run raise c java21
+mise run raise b Forge:1.20.6 Fabric:26.4
+```
+
+- Raise the version of every jar that changes for users, before opening the PR from `dev` to `main`. Changing only the `newest...` keys does not change the jar
+  - A PR to `main` shows a notice for each module whose jar can change while its version stays. `./scripts/minecraft/changed.py --unraised <base> <head>` prints them locally
 
 ## Supported versions
 
-| Runtime | Version | Supported |
-| --- | --- | --- |
-| Fabric | 26.4 | Yes |
-| .. | 26.3 | Yes |
-| .. | 26.2 | Yes |
-| .. | 26.1 | Yes |
-| .. | 1.21.1 | Yes |
-| Forge | 26.4 | Yes |
-| .. | 26.3 | Yes |
-| .. | 26.2 | Yes |
-| .. | 26.1 | Yes |
-| .. | 1.21.1 | Yes |
-| NeoForge | 26.4 | Yes |
-| .. | 26.3 | Yes |
-| .. | 26.2 | Yes |
-| .. | 26.1 | Yes |
-| .. | 1.21.1 | Yes |
+| Runtime | Modules |
+| --- | --- |
+| Fabric | 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
+| Forge | 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
+| NeoForge | 1.21, 1.21.11, 26.2, 26.4 |
 
+- The ranges are in `gradle.properties` of each module
 - Fabric needs Fabric API
 
 ## Adding a new Minecraft version
@@ -128,7 +164,7 @@ mise run test
 
 - CI/CD runs on GitHub Actions. mise is not used there
 - Branches
-  - `main`: what is released. Release is updated every time it changes
+  - `main`: what is released
   - `dev`: mod features under development
 - The base of a work branch and the target of its PR depend on the change
 
@@ -146,44 +182,38 @@ mise run test
   - Merge it with a merge commit. Do not squash. Do not delete `dev` after the merge
   - If `main` is merged into `dev` while the PR is open, the CI of the latest commit waits for approval. Press "Approve workflows to run" in the PR to run it
 - Write `Closes`, which closes an issue, in the PR to `main`. It does not close the issue in a PR to `dev`, so write them all in the PR from `dev` to `main`
-- `main` has no rules (such as requiring PRs or approvals). If you add some, make sure they do not stop `POST /merges` in `new-minecraft.yml` and the automatic merges of Renovate. Do not make the jar jobs required checks, because they do not run in some PRs
-- Before opening a PR to `dev`, make sure `mise run build` passes locally, because PRs to `dev` do not run builds and tests
+- A ruleset of `main` requires a PR, but no checks and no approval. If you add rules, make sure they do not stop `POST /merges` in `new-minecraft.yml` and the automatic merges of Renovate. Do not make the jar jobs required checks, because they do not run in some PRs
+- Before opening a PR to `dev`, build the modules you changed locally with `mise run build <runtime:version>`. CI builds all modules that the change can affect
 - PR checks (`.github/workflows/ci.yml`)
+  - The format and lint checks and the core tests always run
+  - Only the modules that the changes can affect are built (`scripts/minecraft/changed.py`), in PRs to `dev` and to `main`
 
-| PR | What runs |
+| Changed files | Modules built |
 | --- | --- |
-| PR to `dev` | Only the format and lint checks |
-| PR to `main` | All builds and tests, including the format and lint checks. For a PR that changes only loader version lines, only those jars are built |
+| `<runtime>/<module>/` | That module |
+| `<runtime>/<core>/` | Those of that runtime and core |
+| Other files in `<runtime>/` | Those of that runtime |
+| `core/<core>/`, except the tests | Those of that core |
+| `docs/`, `scripts/`, `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, workflows other than `build.yml` | None |
+| Anything else, such as `gradle/`, `build.yml` and `.github/actions/` | All |
 
-- In a PR to `main`, if only the lines for each Minecraft version (`-mc<digits>`) in `gradle/libs.versions.toml` changed, only the jars of those lines are built (`scripts/ci/modules.sh`)
-  - The start of the line name determines the runtime, and the digits after `-mc` determine the version. The digits are the version directory name without the dots (`neoforge-mc261` is `NeoForge:26.1`)
-  - If even one other file or line (such as `forge-gradle`) changed, everything is built. The format and lint checks and the core tests always run
-  - This is decided by the diff of the whole PR, so even if `main` is merged into the PR, the changes of `main` are not counted
-  - Locally, you can check it with `./scripts/ci/modules.sh <base> <head>`. If it prints nothing, everything is built
+- This is decided by the diff of the whole PR, so even if the base is merged into the PR, its changes are not counted
+- Locally, you can check it with `./scripts/minecraft/changed.py <base> <head>`
 
-- Building everything (`.github/workflows/build.yml`)
-  - Each jar is built in its own job, in parallel. The list of jobs is made from the `<runtime>/<version>` directories, so the workflow does not need changes when a version is added
-  - If one fails, the others still run to the end. The failed jar can be identified by the job name, such as `Forge:26.3`
+- Building the modules (`.github/workflows/build.yml`)
+  - Each module has its own job, in parallel. The list of jobs is made from the `gradle.properties` files, so the workflow does not need changes when a module is added
+  - A job builds the jar, uploads it as an artifact, and compiles the code with the newest versions of the ranges. A notice is shown if the classes of both differ, because then the jar may fail with the newest versions
+  - If one fails, the others still run to the end. The failed jar can be identified by the job name, such as `Forge:26.2`
   - The core tests run only once, in a separate job. Locally, `mise run build <runtime:version>` builds the same jar
 - Cache
   - The Gradle plugins and other things that every job uses share one cache
-  - Preparing Forge (decompiling and so on) takes 4 to 8 minutes for each version, so the result is saved for each jar. When the Forge version is raised, the result of the previous version is read and only the difference is prepared
-    - PRs from `renovate/` only read it and do not save. The result of a PR cannot be read from elsewhere, and if results pile up, those of `main` are evicted from the 10GB limit
+  - Preparing Forge (decompiling and so on) takes 4 to 8 minutes for each version, so `main` saves the result for the oldest versions of each module. PRs only read it
+    - The result for the newest versions is not saved, because each new loader would add one and push the others out of the 10GB limit
+    - Until the result of a module is on `main`, and always for the newest versions, the job prepares Forge itself
   - Fabric and NeoForge need only about 1 minute to prepare, so nothing is saved
-  - Building everything takes about 2 minutes with the cache, 3 to 4 minutes when the Forge version was raised, and about 9 minutes without the cache
 - Release (`.github/workflows/release.yml`)
-  - When `main` changes, everything is built. The automatic merge of `new-minecraft.yml` does not trigger it, because it is a push with `GITHUB_TOKEN`, so that workflow runs it
-  - If there is no Release for `version` in `gradle.properties`, the tag `v<version>` and a Release are created and published with the jars. If even one jar is missing, it is not published
-  - If that version is already published, the jars in the Release are replaced with the built ones. After all new jars are uploaded, jars that are not in the build are deleted. The tag is not moved
-    - A jar with the same name but different contents is not replaced, and a warning is shown. The cause is a forgotten raise of `version`, an update of the tools used for the build, an update to a patch release on Fabric, or a fix to a minimum version or a new module
-    - To replace it without changing `version`, delete that jar from the Release and run Release on `main`. Only jars with the deleted names are uploaded again
-  - A person decides `version`, and raises it only when mod features changed, before opening the PR from `dev` to `main`. It is not raised for loader updates or added Minecraft versions
-  - The name of a jar is `serverunneedglobalip-<version>-<loader>-<Minecraft>-<loader version>.jar`. The loader version is the one used for the build, and on Fabric it is that of Fabric Loader
-  - It is published only when the repository variable `RELEASE_ENABLED` is `true`. Otherwise, only the build runs
-  - After a failure, or to publish after setting the variable, choose Release in Actions and press `Run workflow` on `main`. A remaining draft or unfinished replacement is continued
-  - Nothing is published unless it is the latest commit of `main`, so that rerunning an old run does not bring back old jars
-  - When creating a new Release, it fails if a tag of the same version exists on another commit. Delete the tag or raise the version
-  - Do not enable immutable releases on GitHub, because jars could no longer be replaced after publishing
+  - When `main` changes, every module is built, and the jars stay available as artifacts for 30 days. Nothing is published automatically, and existing Releases are not changed
+  - The automatic merge of `new-minecraft.yml` does not trigger it, because it is a push with `GITHUB_TOKEN`, so that workflow runs it
   - Separately from the build, `main` is merged into `dev`
     - It fails if there is a conflict. Merge `main` into a branch made from `dev`, fix the conflict, and open a PR to `dev`. It is tried again automatically the next time `main` changes
     - If it fails with HTTP 403, do the merge with your own token that can change workflows (`gh api 'repos/{owner}/{repo}/merges' -f base=dev -f head=main`). PRs that changed `.github/workflows/` have been merged automatically, but `GITHUB_TOKEN` may be refused if `dev` also changed the same workflow
