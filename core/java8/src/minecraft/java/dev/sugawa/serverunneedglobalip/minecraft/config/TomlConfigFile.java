@@ -132,7 +132,7 @@ final class TomlConfigFile {
         }
     }
 
-    /** Old versions of Night Config replace characters that are not UTF-8, and would write them. */
+    /** Night Config before 3.7.2 replaces characters that are not UTF-8, and would write them. */
     private static void requireUtf8(Path file) throws ConfigFileException {
         if (Files.notExists(file)) {
             return;
@@ -140,7 +140,7 @@ final class TomlConfigFile {
         try {
             StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(file)));
         } catch (CharacterCodingException e) {
-            throw new ConfigFileException(file, "It is not UTF-8", e);
+            throw new ConfigFileException(file, "the file is not UTF-8", e);
         } catch (IOException e) {
             throw new ConfigFileException(file, e.toString(), e);
         }

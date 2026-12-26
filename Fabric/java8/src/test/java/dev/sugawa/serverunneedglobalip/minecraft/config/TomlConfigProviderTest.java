@@ -116,7 +116,7 @@ class TomlConfigProviderTest {
 
         ConfigFileException e = assertThrows(ConfigFileException.class, this::loadServer);
 
-        assertTrue(e.getMessage().contains("not UTF-8"));
+        assertTrue(e.getMessage().contains("the file is not UTF-8"));
         assertArrayEquals(shiftJis, Files.readAllBytes(file));
     }
 
