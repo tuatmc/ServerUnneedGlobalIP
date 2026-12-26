@@ -146,7 +146,7 @@ def _full_version(target):
 def _install_fabric_api(version, mods):
     """Use Modrinth, because the old jars in the Maven repository of Fabric do not contain the API."""
     files = download_json(f"{FABRIC_API}/{urllib.parse.quote(version, safe='')}")["files"]
-    file = next(file for file in files if file["primary"])
+    file = next((file for file in files if file["primary"]), files[0])
     _fetch(file["url"], mods / "fabric-api.jar", "sha512", file["hashes"]["sha512"])
 
 
