@@ -1,50 +1,26 @@
-"""Create the scaffold of a module for a new series by copying the newest module."""
+"""Create a module by copying another one of the same runtime."""
 
-import re
 import subprocess
 import sys
 
+from modules import ROOT, Module, drop_after, parse
 from mojang import pack_formats
-from repository import CATALOG, ROOT, RUNTIMES, catalog_key, modules, newest_module, parse, substitute
-
-UNSUPPORTED = {"docs/ja": "未対応", "docs/en": "Not supported"}
 
 
-def add_module(runtime, module, minecraft, loader):
-    previous = newest_module(runtime)
-    if module not in modules():
-        add_series(module)
-    copy_directory(f"{runtime}/{previous}", f"{runtime}/{module}")
-    build = ROOT / runtime / module / "build.gradle.kts"
-    build.write_text(build.read_text().replace(catalog_key(previous), catalog_key(module)))
-    if runtime == "Forge":
-        set_pack_formats(module, *pack_formats(minecraft))
-    substitute(
-        "settings.gradle.kts",
-        rf'^include\(":{runtime}:{re.escape(previous)}"\)$',
-        rf'include(":{runtime}:{module}")\n\g<0>',
-    )
-    add_to_catalog(runtime, previous, module, loader)
-    for docs, unsupported in UNSUPPORTED.items():
-        add_to_usage(f"{docs}/usage.md", unsupported, runtime, previous, module, loader)
-        add_to_development(f"{docs}/development.md", runtime, previous, module)
-
-
-def add_series(module):
-    """Copy what all runtimes share from the previous series."""
-    previous = max((other for other in modules() if parse(other) < parse(module)), key=parse)
-    for shared in ("minecraft", "minecraftClient"):
-        copy_directory(f"core/java21/src/{shared}-{previous}", f"core/java21/src/{shared}-{module}")
-    for docs, unsupported in UNSUPPORTED.items():
-        row = rf"| {module} |{f' {unsupported} |' * len(RUNTIMES)}\1"
-        substitute(f"{docs}/usage.md", rf"^\| {re.escape(previous)} \| .+ \|( \d+ \|)$", rf"{row}\n\g<0>")
+def add_module(previous, minecraft, loader):
+    """Copy a module for the Minecraft at which its range has to end."""
+    module = Module(previous.runtime, minecraft)
+    copy_directory(previous.directory, module.directory)
+    properties = declare(previous, minecraft, loader)
+    module.declaration.write_text("".join(f"{name}={value}\n" for name, value in properties.items()))
+    if module.runtime == "Forge":
+        resource, data = pack_formats(minecraft)
+        module.set_pack_formats(min_format=resource, max_format=data)
 
 
 def copy_directory(source, target):
     """Copy only the files tracked by Git, to leave out build results and the like."""
-    listed = subprocess.run(
-        ["git", "ls-files", "-z", source], cwd=ROOT, check=True, capture_output=True, text=True
-    )
+    listed = subprocess.run(["git", "ls-files", "-z", source], cwd=ROOT, check=True, capture_output=True, text=True)
     files = listed.stdout.split("\0")[:-1]
     if not files:
         sys.exit(f"No files in {source}")
@@ -54,35 +30,15 @@ def copy_directory(source, target):
         copied.write_bytes((ROOT / file).read_bytes())
 
 
-def set_pack_formats(module, resource, data):
-    path = f"Forge/{module}/src/main/resources/pack.mcmeta"
-    substitute(path, r'"min_format": \d+', f'"min_format": {resource}')
-    substitute(path, r'"max_format": \d+', f'"max_format": {data}')
+def declare(previous, minecraft, loader):
+    """Return the properties. The found loader is the minimum until an older one is confirmed to work."""
+    kept = {name: value for name, value in previous.properties.items() if not name.startswith("oldestBuildable")}
+    version = f"{parse(kept['version'])[0]}.0.0"
+    ranges = {"minecraftRange": f"[{minecraft},{drop_after(minecraft)})", "loaderRange": from_newest(loader, "Loader")}
+    if "fabricApiRange" in kept:
+        ranges["fabricApiRange"] = from_newest(loader, "FabricApi")
+    return {**kept, "version": version, **ranges, **loader.newest}
 
 
-def add_to_catalog(runtime, previous, module, loader):
-    """Use the build version as the minimum version until an older one is confirmed to work."""
-    old_key, new_key = catalog_key(previous), catalog_key(module)
-    for name, version in {**loader.catalog, f"{runtime.lower()}-min": loader.version}.items():
-        substitute(CATALOG, rf'^{name}-{old_key} = ".+"$', rf'\g<0>\n{name}-{new_key} = "{version}"')
-    if runtime == "Fabric":
-        for name in loader.catalog:
-            substitute(
-                CATALOG,
-                rf"^{name}-{old_key} = {{.+}}$",
-                lambda line: f"{line[0]}\n{line[0].replace(old_key, new_key)}",
-            )
-
-
-def add_to_usage(path, unsupported, runtime, previous, module, loader):
-    cells_before = rf"^\| {re.escape(module)} (?:\| [^|]+ ){{{RUNTIMES.index(runtime)}}}"
-    substitute(path, rf"^(\| {runtime} \| )({re.escape(previous)}, )", rf"\g<1>{module}, \2")
-    substitute(path, rf"({cells_before}\| ){unsupported} ", rf"\g<1>{loader.version} ")
-
-
-def add_to_development(path, runtime, previous, module):
-    substitute(
-        path,
-        rf"^\| {runtime} \| {re.escape(previous)} (\| .+ \|)$",
-        rf"| {runtime} | {module} \1\n| .. | {previous} \1",
-    )
+def from_newest(loader, name):
+    return f"[{loader.newest[f'newest{name}']},)"
