@@ -1,0 +1,138 @@
+package dev.sugawa.serverunneedglobalip.forge.client;
+
+import dev.sugawa.serverunneedglobalip.core.client.TargetServer;
+import dev.sugawa.serverunneedglobalip.minecraft.client.Message;
+import dev.sugawa.serverunneedglobalip.minecraft.client.SugConnector;
+import java.net.InetSocketAddress;
+import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.chat.NarratorChatListener;
+import net.minecraft.client.gui.screen.ConnectingScreen;
+import net.minecraft.client.gui.screen.DisconnectedScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.button.Button;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.util.Util;
+import net.minecraft.util.text.TranslationTextComponent;
+
+/**
+ * Shown instead of the vanilla connecting screen while this mod prepares the destination. Looks the
+ * same as the vanilla one.
+ */
+final class SugConnectingScreen extends Screen {
+    /** Time between two readings of the narrator. */
+    private static final long NARRATION_INTERVAL_MILLIS = 2000;
+
+    /** Vanilla screen that is not shown. It already started to connect to the tunnel. */
+    private final ConnectingScreen replaced;
+
+    /** Connection by this mod. */
+    private final SugConnector connector;
+
+    /** Whether the connection was started. */
+    private boolean started;
+
+    /** Key of the displayed status in the language files. The connection thread changes it. */
+    private volatile String statusKey = "serverunneedglobalip.connect.checking";
+
+    /** Destination for Minecraft. The connection thread sets it. Null until it is decided. */
+    private volatile InetSocketAddress destination;
+
+    /** Whether the connection failed. */
+    private boolean failed;
+
+    /** Time when the narrator read the screen last. */
+    private long narratedAt;
+
+    /** Stops the vanilla screen before its connection can fail. Call on the render thread. */
+    SugConnectingScreen(ConnectingScreen replaced) {
+        super(NarratorChatListener.NO_TITLE);
+        replaced.aborted = true;
+        this.replaced = replaced;
+        Minecraft client = Minecraft.getInstance();
+        connector =
+                new SugConnector(
+                        new TargetServer(client.getCurrentServer().ip, Optional.empty()),
+                        client,
+                        () -> statusKey = "connect.connecting",
+                        decided -> destination = decided,
+                        this::showFailure);
+    }
+
+    /** Returns whether there is no result yet. */
+    boolean isPreparing() {
+        return destination == null && !failed;
+    }
+
+    /** Starts the connection. Also called when the size of the window changes. */
+    @Override
+    protected void init() {
+        addButton(
+                new Button(
+                        width / 2 - 100,
+                        height / 4 + 132,
+                        200,
+                        20,
+                        I18n.get("gui.cancel"),
+                        button -> minecraft.setScreen(replaced.parent)));
+        if (!started) {
+            started = true;
+            connector.start();
+        }
+    }
+
+    /** Continues with the vanilla connection once the destination is decided. */
+    @Override
+    public void tick() {
+        closeReplacedConnection();
+        if (destination != null) {
+            minecraft.setScreen(new RelayConnectingScreen(replaced.parent, minecraft, destination));
+        }
+    }
+
+    /** Cancels the connection when the screen closes, for example on cancel. */
+    @Override
+    public void removed() {
+        closeReplacedConnection();
+        connector.cancel();
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
+    }
+
+    @Override
+    public void render(int mouseX, int mouseY, float partialTicks) {
+        renderBackground();
+        narrate();
+        drawCenteredString(font, I18n.get(statusKey), width / 2, height / 2 - 50, 0xFFFFFF);
+        super.render(mouseX, mouseY, partialTicks);
+    }
+
+    /** Reads the screen aloud again and again, as the vanilla screen does. */
+    private void narrate() {
+        long now = Util.getMillis();
+        if (now - narratedAt > NARRATION_INTERVAL_MILLIS) {
+            narratedAt = now;
+            NarratorChatListener.INSTANCE.sayNow(I18n.get("narrator.joining"));
+        }
+    }
+
+    /** Closes the connection of the vanilla screen, which may be made only after a while. */
+    private void closeReplacedConnection() {
+        if (replaced.connection != null) {
+            replaced.connection.disconnect(new TranslationTextComponent("connect.aborted"));
+        }
+    }
+
+    /** Shows the same screen as when a vanilla connection fails. */
+    private void showFailure(Message reason) {
+        failed = true;
+        minecraft.setScreen(
+                new DisconnectedScreen(
+                        replaced.parent,
+                        "connect.failed",
+                        new TranslationTextComponent(reason.key(), reason.details())));
+    }
+}
