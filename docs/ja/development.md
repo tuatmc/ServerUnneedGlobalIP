@@ -38,13 +38,14 @@ mise run test
 └── NeoForge
 ```
 
+- `core`には`core/java21`のようにJavaのバージョンごとのディレクトリがある.それぞれがコードとテストを全て持ち,互いに何も共有しない
 - ソースは共有し,各バージョンのモジュールが自分のMinecraftでコンパイルする
 
 | ディレクトリ | 置くもの |
 | --- | --- |
-| `core/src/main` | Minecraftに触れないコード |
-| `core/src/minecraft`, `core/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
-| `core/src/minecraft-<バージョン>`, `core/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
+| `core/java21/src/main` | Minecraftに触れないコード |
+| `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Minecraftに触れ,ランタイムに触れないコードとリソース.`minecraftClient`はクライアント用 |
+| `core/java21/src/minecraft-<バージョン>`, `core/java21/src/minecraftClient-<バージョン>` | 上のうち,Minecraftのバージョンで違うコード.どのバージョンにも同じクラス名で置く |
 | `<ランタイム>/src` | バージョンで変わらない,ランタイムに触れるコードとリソース.`client`はクライアント用 |
 | `<ランタイム>/<バージョン>/src` | バージョンで違う,ランタイムに触れるコード |
 

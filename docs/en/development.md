@@ -38,13 +38,14 @@ mise run test
 └── NeoForge
 ```
 
+- `core` has a directory for each Java version, such as `core/java21`. Each one has all of its code and tests, and they share nothing
 - The source is shared, and the module of each version compiles it with its own Minecraft
 
 | Directory | Contents |
 | --- | --- |
-| `core/src/main` | Code that does not touch Minecraft |
-| `core/src/minecraft`, `core/src/minecraftClient` | Code and resources that touch Minecraft but not the runtime. `minecraftClient` is for the client |
-| `core/src/minecraft-<version>`, `core/src/minecraftClient-<version>` | The parts of the above that differ between Minecraft versions. Every version has the same class names |
+| `core/java21/src/main` | Code that does not touch Minecraft |
+| `core/java21/src/minecraft`, `core/java21/src/minecraftClient` | Code and resources that touch Minecraft but not the runtime. `minecraftClient` is for the client |
+| `core/java21/src/minecraft-<version>`, `core/java21/src/minecraftClient-<version>` | The parts of the above that differ between Minecraft versions. Every version has the same class names |
 | `<runtime>/src` | Code and resources that touch the runtime and do not differ between versions. `client` is for the client |
 | `<runtime>/<version>/src` | Code that touches the runtime and differs between versions |
 

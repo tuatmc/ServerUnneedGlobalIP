@@ -37,11 +37,11 @@ fun readSharedSources() {
     // Only Fabric has a separate source set for the client
     val client = sourceSets.findByName("client") ?: main
 
-    main.readFrom(rootProject.file("core/src/minecraft"))
-    main.readFrom(rootProject.file("core/src/minecraft-${project.name}"))
+    main.readFrom(rootProject.file("core/java21/src/minecraft"))
+    main.readFrom(rootProject.file("core/java21/src/minecraft-${project.name}"))
     main.readFrom(runtime.file("src/main"))
-    client.readFrom(rootProject.file("core/src/minecraftClient"))
-    client.readFrom(rootProject.file("core/src/minecraftClient-${project.name}"))
+    client.readFrom(rootProject.file("core/java21/src/minecraftClient"))
+    client.readFrom(rootProject.file("core/java21/src/minecraftClient-${project.name}"))
     client.readFrom(runtime.file("src/client"))
 }
 
@@ -58,8 +58,8 @@ fun embedCore() {
         }
 
     dependencies {
-        "implementation"(project(":core"))
-        embed(project(":core"))
+        "implementation"(project(":core:java21"))
+        embed(project(":core:java21"))
     }
 
     tasks.named<Jar>("jar") {

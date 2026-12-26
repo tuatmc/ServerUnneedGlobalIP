@@ -12,6 +12,6 @@ neoForge {
 
 // In development, NeoForge for 1.21.1 hides non-mod jars on the classpath from mods
 dependencies {
-    "additionalRuntimeClasspath"(project(":core"))
+    "additionalRuntimeClasspath"(project(":core:java21"))
     "additionalRuntimeClasspath"(libs.jsch)
 }

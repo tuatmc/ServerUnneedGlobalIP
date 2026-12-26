@@ -5,8 +5,8 @@ java = ["temurin-25", "temurin-21"]
 JDK21 = { value = "{% if tools.java %}{{ tools.java[1].path }}{% endif %}", tools = true }
 
 [tasks.setup]
-run = './gradlew :core:testClasses'
-run_windows = '.\gradlew.bat :core:testClasses'
+run = './gradlew -p core testClasses'
+run_windows = '.\gradlew.bat -p core testClasses'
 
 [tasks.client]
 usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
