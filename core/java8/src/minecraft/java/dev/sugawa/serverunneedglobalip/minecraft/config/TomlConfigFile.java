@@ -12,6 +12,9 @@ import dev.sugawa.serverunneedglobalip.core.LogText;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -121,10 +124,25 @@ final class TomlConfigFile {
 
     /** Reads the file. */
     private static void read(CommentedFileConfig config, Path file) throws ConfigFileException {
+        requireUtf8(file);
         try {
             config.load();
         } catch (ParsingException | WritingException e) {
             throw new ConfigFileException(file, ConfigFileFailure.reasonOf(e), e);
+        }
+    }
+
+    /** Old versions of Night Config replace characters that are not UTF-8, and would write them. */
+    private static void requireUtf8(Path file) throws ConfigFileException {
+        if (Files.notExists(file)) {
+            return;
+        }
+        try {
+            StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(file)));
+        } catch (CharacterCodingException e) {
+            throw new ConfigFileException(file, "It is not UTF-8", e);
+        } catch (IOException e) {
+            throw new ConfigFileException(file, e.toString(), e);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.sugawa.serverunneedglobalip.minecraft.config;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -9,6 +10,7 @@ import dev.sugawa.serverunneedglobalip.core.config.ConfigItem;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigManager;
 import dev.sugawa.serverunneedglobalip.core.config.ConfigType;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
@@ -104,6 +106,18 @@ class TomlConfigProviderTest {
 
         assertTrue(e.getMessage().contains("serverunneedglobalip-common.toml"));
         assertEquals(broken, Files.readString(file));
+    }
+
+    @Test
+    void doesNotOverwriteFileThatIsNotUtf8() throws IOException {
+        Path file = directory.resolve("serverunneedglobalip-common.toml");
+        byte[] shiftJis = "# 設定\nHELLO_COUNT = 3\n".getBytes(Charset.forName("Shift_JIS"));
+        Files.write(file, shiftJis);
+
+        ConfigFileException e = assertThrows(ConfigFileException.class, this::loadServer);
+
+        assertTrue(e.getMessage().contains("not UTF-8"));
+        assertArrayEquals(shiftJis, Files.readAllBytes(file));
     }
 
     @Test
