@@ -144,7 +144,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 - If the format and lint checks, the core tests and the build of that module with the oldest and the newest versions succeed, it is merged into `main` automatically and Release is run. If they fail, the draft PR remains
   - Even if `main` advances in the meantime, it is merged without building again unless there is a conflict. Everything is built in the Release after the merge
   - PRs whose target is no longer `main`, and PRs that got more commits, are not merged
-- Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any release of the same drop counts. For example, 26.5.1 waits until the PR for 26.5 is merged
+- Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any other release after that range counts too, because the range would be widened over a release that may not work. For example, if the PR for 26.5 is not merged, nothing is proposed for 26.5.1 and 26.6 until the range of a module contains 26.5
 - After it is merged automatically, check startup, the display in the server list and joining in the real game, on the new release and on the version of the module name
 - If a PR remains as a draft, open the failed run from "CI" in the PR
   - If it is a temporary failure such as a network error, press "Re-run failed jobs", and it continues up to the merge

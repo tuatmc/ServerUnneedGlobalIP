@@ -1,6 +1,7 @@
 """The newest loaders for a Minecraft. Snapshot builds do not count as support."""
 
 import re
+import sys
 from dataclasses import dataclass
 
 from download import download_json, maven_versions
@@ -10,6 +11,8 @@ FABRIC_META = "https://meta.fabricmc.net/v2/versions"
 FABRIC_API = "https://api.modrinth.com/v2/project/fabric-api/version?include_changelog=false&game_versions=%5B%22{}%22%5D"
 FORGE = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
 NEOFORGE = "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
+# 68.0.2, 26.4.1.5-beta and 0.170.1+26.4.1
+VERSION = re.compile(r"[0-9]+(\.[0-9]+)+(-beta|\+[0-9]+(\.[0-9]+)+)?")
 
 
 @dataclass(frozen=True)
@@ -18,6 +21,12 @@ class Loader:
 
     newest: dict[str, str]
     description: str
+
+    def __post_init__(self):
+        """Stop at anything but a version, because the values go into the declaration and the PR."""
+        for name, version in self.newest.items():
+            if not VERSION.fullmatch(version):
+                sys.exit(f"Not a version for {name}: {version!r}")
 
 
 def find_loader(runtime, minecraft):

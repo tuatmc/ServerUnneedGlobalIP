@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from loaders import find_loader
-from modules import RUNTIMES, modules, parse
+from modules import RUNTIMES, is_release, modules, parse
 from mojang import releases
 
 
@@ -37,7 +37,8 @@ def find_proposals():
     command = "gh pr list --state all --limit 1000 --json headRefName,isCrossRepository"
     listed = subprocess.run(command.split(), check=True, stdout=subprocess.PIPE).stdout
     branches = [pr["headRefName"].split("/") for pr in json.loads(listed) if not pr["isCrossRepository"]]
-    return [(runtime, version) for top, runtime, version in filter(lambda b: len(b) == 3, branches) if top == "minecraft"]
+    proposals = [branch[1:] for branch in branches if branch[0] == "minecraft" and len(branch) == 3]
+    return [(runtime, version) for runtime, version in proposals if is_release(version)]
 
 
 def find_updates(runtime, proposals):
@@ -45,10 +46,11 @@ def find_updates(runtime, proposals):
     proposed = [version for owner, version in proposals if owner == runtime]
     growing = [module for module in reversed(modules(runtime)) if module.newest_minecraft]
     inside = [newest_supported(runtime, unchecked(module)) for module in growing]
-    after = newest_supported(runtime, [v for v in releases() if parse(v) >= parse(growing[0].end)])
-    # A person is fixing an earlier PR for the same drop or has declined it, so the patches of that drop wait
-    is_waiting = after and any(is_same_drop(after, version) for version in proposed)
-    return [v for v in inside if v and v not in proposed] + [v for v in [after] if v and not is_waiting]
+    # Until a module covers a release that was proposed before, a later one would widen the range over it
+    end = parse(growing[0].end)
+    is_waiting = any(parse(version) >= end for version in proposed)
+    after = None if is_waiting else newest_supported(runtime, [v for v in releases() if parse(v) >= end])
+    return [v for v in inside if v and v not in proposed] + ([after] if after else [])
 
 
 def unchecked(module):
@@ -59,10 +61,6 @@ def unchecked(module):
 def newest_supported(runtime, versions):
     """Return the newest one a loader supports, or None."""
     return next((v for v in sorted(versions, key=parse, reverse=True) if find_loader(runtime, v)), None)
-
-
-def is_same_drop(one, other):
-    return one.split(".")[:2] == other.split(".")[:2]
 
 
 if __name__ == "__main__":
