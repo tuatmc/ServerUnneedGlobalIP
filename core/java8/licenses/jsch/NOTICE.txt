@@ -1,0 +1,12 @@
+This jar includes the classes of jsch (com.github.mwiede:jsch) 2.28.9.
+They were moved from the package com.jcraft.jsch to dev.sugawa.serverunneedglobalip.library.jsch. The classes for newer Java versions (META-INF/versions) were left out.
+
+jsch is licensed under a BSD-style license. It contains JZlib, licensed under a BSD-style license, and jBCrypt, licensed under the ISC license.
+Upstream: https://github.com/mwiede/jsch
+
+The full texts of the licenses are in this directory:
+- LICENSE.txt (jsch)
+- LICENSE.JZlib.txt
+- LICENSE.jBCrypt.txt
+
+The source and the build of this mod are at https://github.com/tuatmc/ServerUnneedGlobalIP. To use another version of jsch, change jsch in gradle/libs.versions.toml and build the jar again.
