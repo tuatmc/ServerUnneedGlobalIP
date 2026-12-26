@@ -21,7 +21,7 @@ mise run raise <a|b|c> <target>...
 ```
 
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
-  - JDK 25でGradleを動かし,JDK 21でcoreをコンパイルする.JDK 8と17は`core/java8`のテストの実行と,開発時のMinecraft 1.20.4以前の実行に使う
+  - JDK 25でGradleを動かし,JDK 21でcoreをコンパイルする.JDK 8と17で`core/java8`のテストを実行し,JDK 8,16,17で開発時のMinecraft 1.20.4以前を動かす
 - `<runtime:version>` はディレクトリ名と同じ綴りで指定する (例: `mise run client Fabric:26.2`)
   - `client`と`server`は,そのモジュールの最も古いMinecraftとローダーで動く.`newest`を付けると最も新しいもので動く
 - `mise run build`は,指定がなければすべてをビルドし,全てのMinecraftを準備する.代わりに,変えたモジュールだけをビルドする

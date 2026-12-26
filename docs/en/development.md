@@ -21,7 +21,7 @@ mise run raise <a|b|c> <target>...
 ```
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
-  - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 run the tests of `core/java8`, and Minecraft 1.20.4 and earlier in development
+  - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 run the tests of `core/java8`. JDK 8, 16 and 17 run Minecraft 1.20.4 and earlier in development
 - Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.2`)
   - `client` and `server` run the oldest Minecraft and loader of the module, or the newest ones with `newest`
 - `mise run build` builds everything if nothing is specified, which prepares every Minecraft. Build the modules you changed instead

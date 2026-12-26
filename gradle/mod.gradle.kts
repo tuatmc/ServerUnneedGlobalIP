@@ -75,24 +75,23 @@ fun foldersIn(source: String) = rootProject.file(source).list().orEmpty().toList
  * Java version of the classes. With core/java8, it is the one of the oldest Minecraft in the range, because its classes
  * and those of the loader cannot be compiled against with less.
  */
-fun javaLevel() =
-    when {
-        core != "java8" -> core.removePrefix("java").toInt()
-        isBefore("1.17") -> 8
-        isBefore("1.18") -> 16
-        else -> 17
-    }
+fun javaLevel() = if (core == "java8") oldJavaOf(name) else core.removePrefix("java").toInt()
 
 /** Java version that runs Minecraft in development. */
-fun gameJava() =
-    when {
-        core != "java8" -> javaOf(extra["minecraft"] as String)
-        isBefore("1.17") -> JavaLanguageVersion.of(8)
-        else -> JavaLanguageVersion.of(17)
-    }
+fun gameJava(): JavaLanguageVersion {
+    val minecraft = extra["minecraft"] as String
+    return if (core == "java8") JavaLanguageVersion.of(oldJavaOf(minecraft)) else javaOf(minecraft)
+}
 
-/** Is the oldest Minecraft of the range older than the version? */
-fun isBefore(minecraft: String) = GradleVersion.version(name) < GradleVersion.version(minecraft)
+/** Java version that Mojang ships with a Minecraft before 1.20.5. */
+fun oldJavaOf(minecraft: String): Int {
+    val version = GradleVersion.version(minecraft)
+    return when {
+        version < GradleVersion.version("1.17") -> 8
+        version < GradleVersion.version("1.18") -> 16
+        else -> 17
+    }
+}
 
 /** Both ends use the same compiler, so that their classes can be compared. */
 fun chooseJava() {
