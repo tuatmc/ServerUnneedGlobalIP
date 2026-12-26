@@ -97,9 +97,15 @@ jobs:
       - name: Compile with the newest versions and compare the classes
         run: |
           build=$RUNTIME/$MINECRAFT/build
+          # The names in the jars of core/java8 are changed after compiling, so compare the jars
+          if grep -qx core=java8 "$RUNTIME/$MINECRAFT/gradle.properties"; then
+            TASK=assemble CLASSES=jar
+            unzip -q "$build/libs/*.jar" -d "$build/jar"
+          fi
           cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
           ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
-          differing=$(diff -rq --exclude=test "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ' || true)
+          if [ "$CLASSES" = jar ]; then unzip -q "$build/newest/libs/*.jar" -d "$build/newest/jar"; fi
+          differing=$(diff -rq --exclude=test --exclude=MANIFEST.MF "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ' || true)
           if [ -n "$differing" ]; then
             echo "::notice::The classes differ between the ends of the range, so the jar may fail with the newest versions: $differing"
           fi
