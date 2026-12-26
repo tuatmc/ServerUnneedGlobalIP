@@ -26,15 +26,14 @@ class Screen:
         self._x11.XOpenDisplay.restype = ctypes.c_void_p
         self._display = ctypes.c_void_p(self._x11.XOpenDisplay(self.NAME.encode()))
 
-    def click(self, x, y, times=1):
+    def click(self, x, y):
         """Move first, because the game misses a click on the place where the pointer already is."""
         for distance in (9, 0):
             self._xtst.XTestFakeMotionEvent(self._display, -1, x + distance, y, 0)
             self._flush(0.2)
-        for _ in range(times):
-            for is_down in (1, 0):
-                self._xtst.XTestFakeButtonEvent(self._display, 1, is_down, 0)
-                self._flush(0.05)
+        for is_down in (1, 0):
+            self._xtst.XTestFakeButtonEvent(self._display, 1, is_down, 0)
+            self._flush(0.05)
 
     def _flush(self, pause):
         self._x11.XFlush(self._display)
@@ -67,6 +66,9 @@ def _to_rgb(row):
 def png(rows):
     """Return RGB rows as a PNG file."""
     size = struct.pack("!2I5B", len(rows[0]) // 3, len(rows), 8, 2, 0, 0, 0)
-    chunks = ((b"IHDR", size), (b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows))), (b"IEND", b""))
-    return b"\x89PNG\r\n\x1a\n" + b"".join(
-        struct.pack("!I", len(data)) + kind + data + struct.pack("!I", zlib.crc32(kind + data)) for kind, data in chunks)
+    content = zlib.compress(b"".join(b"\0" + row for row in rows))
+    return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", size) + _chunk(b"IDAT", content) + _chunk(b"IEND", b"")
+
+
+def _chunk(kind, data):
+    return struct.pack("!I", len(data)) + kind + data + struct.pack("!I", zlib.crc32(kind + data))

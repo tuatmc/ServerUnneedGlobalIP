@@ -2,9 +2,11 @@
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,8 +158,10 @@ def _fetch(url, target, algorithm=None, checksum=None):
 
 
 def _run(command, directory):
-    """Run an installer. Show its output only if it fails."""
-    result = subprocess.run(command, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    """Run an installer. Show its output only if it fails. portablemc leaves its files in the temporary directory."""
+    with tempfile.TemporaryDirectory() as temporary:
+        result = subprocess.run(command, cwd=directory, env={**os.environ, "TMPDIR": temporary}, timeout=900,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode:
         print(result.stdout.decode(errors="replace")[-3000:])
         result.check_returncode()

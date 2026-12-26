@@ -12,7 +12,8 @@ PLAYER = "Check"
 ICON_COLOR = bytes((18, 200, 77))
 MOD_CONFIG = {
     "common": [f'STUN{i} = "127.0.0.1:{port}"' for i, port in enumerate(network.STUN_PORTS, 1)],
-    "server": ['MODE = "HTTP"', 'SERVER_IP = "127.0.0.1"', f"SUG_PORT = {network.SUG_PORT}",
+    # Nothing is at SERVER_IP, so the client can join only through the global address
+    "server": ['MODE = "HTTP"', 'SERVER_IP = "192.168.0.10"', f"SUG_PORT = {network.SUG_PORT}",
                f"HTTP_PORT = {network.HTTP_PORT}"],
 }
 SERVER_PROPERTIES = [

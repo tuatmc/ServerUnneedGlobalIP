@@ -19,6 +19,7 @@ from settings import ICON_COLOR, PLAYER
 
 MULTIPLAYER_BUTTON = (427, 268)  # NeoForge has it a little higher, and this is in both
 FIRST_SERVER = (158, 118)
+JOIN_BUTTON = (218, 395)
 LOGIN = rf"{PLAYER}\[/([\d.]+):\d+\] logged in"
 # Forge shortens the package in the log of the server. The loaders warn when they complete a config file
 MOD_NAME = r"(serverunneedglobalip(?!-\w+\.toml)|dev\.sugawa|de\.su\.se\.)"
@@ -125,7 +126,8 @@ class Play:
 
     def join(self):
         x, y = self._status_place() or FIRST_SERVER
-        self.screen.click(x + 150, y, times=2)
+        self.screen.click(x + 150, y)
+        self.screen.click(*JOIN_BUTTON)
         login = self.server.finds(LOGIN, 60)
         if not login:
             return "The client did not join through the mod"
