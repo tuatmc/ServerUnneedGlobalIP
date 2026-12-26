@@ -6,6 +6,7 @@ subprojects {
     listOf("net.fabricmc.fabric-loom", "net.fabricmc.fabric-loom-remap").forEach {
         pluginManager.withPlugin(it) {
             the<LoomGradleExtensionAPI>().splitEnvironmentSourceSets()
+            extra["clientSourceSet"] = the<SourceSetContainer>()["client"]
             apply(from = rootProject.file("gradle/mod.gradle.kts"))
             registerMod()
             includeLibraries()
