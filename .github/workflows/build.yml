@@ -99,7 +99,7 @@ jobs:
         run: |
           build=$RUNTIME/$MINECRAFT/build
           cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
-          ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
+          ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
           # diff exits with 1 if the classes differ, and with 2 if it fails
           differing=$(diff -rq --exclude=test "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ') || [ $? = 1 ]
           if [ -n "$differing" ]; then
