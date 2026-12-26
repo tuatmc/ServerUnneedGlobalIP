@@ -11,7 +11,19 @@ plugins {
     alias(libs.plugins.spotless) apply false
 }
 
-subprojects { repositories { mavenCentral() } }
+// Maven Central answers 429 when asked too much, so it is not asked for what only other repositories have
+subprojects {
+    repositories {
+        mavenCentral {
+            content {
+                excludeGroupByRegex("(remapped\\.)?net\\.(fabricmc|minecraft|minecraftforge|neoforged)(\\..*)?")
+                excludeGroupByRegex("loom|com\\.mojang|cpw\\.mods|de\\.oceanlabs\\.mcp|net\\.jodah")
+                excludeModule("org.spongepowered", "mixin")
+                excludeVersionByRegex("org\\.lwjgl|com\\.google\\.jimfs", ".*", ".*-(mojang|fabric).*")
+            }
+        }
+    }
+}
 
 // Configuring a version module triggers the Minecraft setup, so formatting and checks run in the parent modules
 configure(childProjects.values) {
