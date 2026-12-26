@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIMES = ("Fabric", "Forge", "NeoForge")
 CATALOG = "gradle/libs.versions.toml"
+ANY_RUNTIME = f"(?:{'|'.join(RUNTIMES)})"
 
 
 def parse(version):
@@ -20,7 +21,7 @@ def series_of(version):
     return ".".join(version.split(".")[:2])
 
 
-def modules(runtime=r"\w+"):
+def modules(runtime=ANY_RUNTIME):
     """Return the versions that have a module for the runtime, or for any runtime if omitted."""
     settings = (ROOT / "settings.gradle.kts").read_text()
     return set(re.findall(rf'^include\(":{runtime}:(.+)"\)$', settings, re.MULTILINE))
@@ -31,7 +32,7 @@ def newest_module(runtime):
     return max(modules(runtime), key=parse)
 
 
-def series_module(minecraft, runtime=r"\w+"):
+def series_module(minecraft, runtime=ANY_RUNTIME):
     """Return the newest module of the same series as minecraft, or None."""
     same_series = [module for module in modules(runtime) if series_of(module) == series_of(minecraft)]
     return max(same_series, key=parse, default=None)

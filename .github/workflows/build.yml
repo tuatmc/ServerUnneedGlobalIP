@@ -44,7 +44,7 @@ jobs:
           {
             grep '^version=' gradle.properties
             printf 'modules='
-            dirname -- */*/build.gradle.kts | jq -Rnc --arg module "$MODULE" '
+            dirname -- {Fabric,Forge,NeoForge}/*/build.gradle.kts | jq -Rnc --arg module "$MODULE" '
               ($module | split(" ") | map(select(. != ""))) as $wanted
               | [inputs | select($wanted == [] or IN($wanted[])) / "/" | {runtime: .[0], minecraft: .[1]}]'
           } | tee -a "$GITHUB_OUTPUT"
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - id: gradle
         uses: ./.github/actions/setup-gradle
-      - run: ./gradlew --no-daemon :core:test
+      - run: ./gradlew --no-daemon -p core test
       - if: steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

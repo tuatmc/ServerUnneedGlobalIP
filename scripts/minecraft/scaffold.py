@@ -34,7 +34,7 @@ def add_series(module):
     """Copy what all runtimes share from the previous series."""
     previous = max((other for other in modules() if parse(other) < parse(module)), key=parse)
     for shared in ("minecraft", "minecraftClient"):
-        copy_directory(f"core/src/{shared}-{previous}", f"core/src/{shared}-{module}")
+        copy_directory(f"core/java21/src/{shared}-{previous}", f"core/java21/src/{shared}-{module}")
     for docs, unsupported in UNSUPPORTED.items():
         row = rf"| {module} |{f' {unsupported} |' * len(RUNTIMES)}\1"
         substitute(f"{docs}/usage.md", rf"^\| {re.escape(previous)} \| .+ \|( \d+ \|)$", rf"{row}\n\g<0>")
