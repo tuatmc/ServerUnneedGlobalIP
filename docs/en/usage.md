@@ -281,8 +281,8 @@ Examples of reasons about keys and config files:
 | ... is not a private key | Remove `.pub` from `KEY` |
 | Set KEY to the path of the private key file, not the contents of the key | Delete the contents of the key and write the path of the file |
 | The public key file ... does not match the private key ... | Replace the `.pub` file with the correct one, or delete it |
-| ...could not be read: Invalid integer... and similar (Fabric) | The toml syntax is wrong. This also appears when a Windows path is written with `\`. Change it to `/` |
-| ... could not be read as TOML (UTF-8 without BOM): ... (Forge and NeoForge) | The toml syntax is wrong here too. Depending on the character after `\`, `Invalid escapement` appears. Change it to `/` |
+| ...could not be read: Invalid integer... and similar (Fabric) | The toml syntax is wrong. This also appears when a Windows path is written with `\`. Change it to `/`. If it says `the file is not UTF-8`, save the file as UTF-8 without BOM |
+| ... could not be read as TOML (UTF-8 without BOM): ... (Forge and NeoForge) | The toml syntax is wrong here too. Depending on the character after `\`, `Invalid escapement` appears. Change it to `/`. If it says `the file is not UTF-8`, save the file as UTF-8 without BOM |
 | Could not use the srv.us host key file ... | Check the permissions of the file and the directory |
 
 Messages that appear while SRV_US mode is running:

@@ -8,7 +8,9 @@ import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import dev.sugawa.serverunneedglobalip.core.SugException;
 import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigBackup;
+import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigEncoding;
 import dev.sugawa.serverunneedglobalip.minecraft.config.ConfigFileFailure;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -83,9 +85,10 @@ final class ForgeConfigFile {
     /** Reads the file. Closes it if it cannot be read. */
     private static CommentedFileConfig load(CommentedFileConfig config) throws SugException {
         try {
+            ConfigEncoding.requireUtf8(config.getNioPath());
             config.load();
             return config;
-        } catch (ParsingException | WritingException e) {
+        } catch (IOException | ParsingException | WritingException e) {
             config.close();
             throw new SugException(
                     config.getNioPath()
