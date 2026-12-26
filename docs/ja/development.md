@@ -170,6 +170,24 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 ./scripts/minecraft/update.py Fabric 26.5 --new-module
 ```
 
+## 実際のゲームでの確認
+
+- `scripts/compatibility/check.py`は,jarを実際のサーバとクライアントで確かめる.範囲の片方の端のバージョンを使う.CIは両方の端で行う
+
+```
+mise run build Forge:26.4
+./scripts/compatibility/check.py Forge/26.4/build/libs/*.jar Forge:26.4 oldest
+```
+
+- サーバが起動し,httpsで届いた情報がサーバ一覧に出て,UDPホールパンチングで参加でき,サーバからプレイヤーのアドレスが見え,どちらのログにもModの警告とエラーが無ければ合格
+- Fabricの`oldest`では,最も古いMinecraftと最も新しいローダーの組み合わせも確かめる.`neoForgeRange`があれば,NeoForgeでも確かめる
+- ゲームはModの無い状態でダウンロードする.その後にModを入れ,ネットワークの無いサンドボックスで動かす.STUNサーバとhttpsのトンネルは127.0.0.1の偽物を使う
+- サーバは`eula=true`で起動する.[MinecraftのEULA](https://aka.ms/MinecraftEULA)に同意する場合だけ使う
+- jarが不合格なら1,ダウンロードに3回失敗したら75で終わる
+- ログとスクリーンショットは`build/compatibility/results`にある.ゲームは次に使うために`build/compatibility`に残る.数GBになるので,終わったら消す
+- x86_64のLinux,Python 3.12以降,`bubblewrap`,`xvfb`,`gcc`,`openssl`,`libxtst6`,`xrandr`,Mesaが必要.ウィンドウは出ない
+- Renovateと`new-minecraft.yml`のPRでjarが不合格なら,CIがIssueを作る.どのPRでも,ログはartifactの`check-failed-<ランタイム>-<バージョン>`にある
+
 ## CI/CD
 
 - GitHub ActionsでCI/CDを行う.miseは使わない
@@ -204,8 +222,8 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 | `<ランタイム>/<core>/` | そのランタイムとcoreのもの |
 | `<ランタイム>/`の他のファイル | そのランタイムのもの |
 | `core/<core>/` (テストを除く) | そのcoreのもの |
-| `docs/`, `scripts/`, `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, `build.yml`以外のworkflow | 無し |
-| それ以外 (`gradle/`, `build.yml`, `.github/actions/`など) | 全て |
+| `docs/`, `scripts/` (`scripts/compatibility/`を除く), `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, `build.yml`以外のworkflow | 無し |
+| それ以外 (`gradle/`, `build.yml`, `.github/actions/`, `scripts/compatibility/`など) | 全て |
 
 - PR全体の差分で決めるので,PRに宛先のブランチを取り込んでも,その変更は数えない
 - 手元では`./scripts/minecraft/changed.py <base> <head>`で確かめられる
@@ -213,6 +231,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 - モジュールのビルド (`.github/workflows/build.yml`)
   - モジュールごとに別のjobで並列に行う.jobの一覧は`gradle.properties`のファイルから作るので,モジュールを足してもworkflowは直さない
   - jobは,jarをビルドしてartifactに上げ,範囲で最も新しいバージョンでコードをコンパイルする.両方のクラスが違えば,最も新しいバージョンでjarが動かない可能性があるので,通知を出す
+  - その後,最も古いバージョンと最も新しいバージョンの実際のゲームでjarを確かめる (「[実際のゲームでの確認](#実際のゲームでの確認)」を参照)
   - 1つが失敗しても他は最後まで動く.失敗したjarは`Forge:26.2`のようなjobの名前で分かる
   - coreのテストは別のjobで1回だけ行う.手元では`mise run build <runtime:version>`で同じjarを作れる
 - キャッシュ

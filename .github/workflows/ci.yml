@@ -66,3 +66,32 @@ jobs:
     with:
       ref: ${{ inputs.ref }}
       modules: ${{ inputs.modules || needs.changes.outputs.modules }}
+
+  # Nobody watches the PRs for new loaders and Minecraft versions, so open an issue for each jar that fails in the game
+  report:
+    needs: build
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'failure' && (inputs.ref || (startsWith(github.head_ref, 'renovate/')
+      && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: check-failed-*
+          path: failed
+      - run: |
+          mkdir -p failed
+          open=$(gh issue list --limit 1000 --json title --jq '.[].title')
+          find failed -name report.md | while read -r report; do
+            title=$(head -n 1 "$report")
+            if ! grep -Fxq -- "$title" <<< "$open"; then
+              { echo "Run: $RUN"; tail -n +2 "$report"; } | gh issue create --title "$title" --body-file -
+            fi
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

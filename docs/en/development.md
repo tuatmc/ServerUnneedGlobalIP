@@ -170,6 +170,24 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 ./scripts/minecraft/update.py Fabric 26.5 --new-module
 ```
 
+## Check in the real game
+
+- `scripts/compatibility/check.py` checks a jar with a real server and client, on the versions at one end of its ranges. CI runs it for both ends
+
+```
+mise run build Forge:26.4
+./scripts/compatibility/check.py Forge/26.4/build/libs/*.jar Forge:26.4 oldest
+```
+
+- It passes if the server starts, the server list shows the status that came over https, the player joins through UDP hole punching, the server sees the address of the player, and neither log has a warning or an error of the mod
+- On Fabric, `oldest` also uses the newest loader with the oldest Minecraft. With `neoForgeRange`, the jar is also checked on NeoForge
+- The games are downloaded without the mod. The mod is added after that, and the games run in a sandbox without a network. The STUN servers and the https tunnel are fake ones on 127.0.0.1
+- The server is started with `eula=true`. Use it only if you agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA)
+- It exits with 1 if the jar failed, and with 75 if a download failed three times
+- The logs and screenshots are in `build/compatibility/results`. The games stay in `build/compatibility` for the next time. Delete it when you are done, because it takes several GB
+- It needs Linux on x86_64, Python 3.12 or later, `bubblewrap`, `xvfb`, `gcc`, `openssl`, `libxtst6`, `xrandr` and Mesa. No window is shown
+- If a jar fails in a PR of Renovate or `new-minecraft.yml`, CI opens an issue. In every PR, the logs are in the artifact `check-failed-<runtime>-<version>`
+
 ## CI/CD
 
 - CI/CD runs on GitHub Actions. mise is not used there
@@ -204,8 +222,8 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 | `<runtime>/<core>/` | Those of that runtime and core |
 | Other files in `<runtime>/` | Those of that runtime |
 | `core/<core>/`, except the tests | Those of that core |
-| `docs/`, `scripts/`, `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, workflows other than `build.yml` | None |
-| Anything else, such as `gradle/`, `build.yml` and `.github/actions/` | All |
+| `docs/`, `scripts/` except `scripts/compatibility/`, `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, workflows other than `build.yml` | None |
+| Anything else, such as `gradle/`, `build.yml`, `.github/actions/` and `scripts/compatibility/` | All |
 
 - This is decided by the diff of the whole PR, so even if the base is merged into the PR, its changes are not counted
 - Locally, you can check it with `./scripts/minecraft/changed.py <base> <head>`
@@ -213,6 +231,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 - Building the modules (`.github/workflows/build.yml`)
   - Each module has its own job, in parallel. The list of jobs is made from the `gradle.properties` files, so the workflow does not need changes when a module is added
   - A job builds the jar, uploads it as an artifact, and compiles the code with the newest versions of the ranges. A notice is shown if the classes of both differ, because then the jar may fail with the newest versions
+  - Then the jar is checked in the real game with the oldest and the newest versions (see "[Check in the real game](#check-in-the-real-game)")
   - If one fails, the others still run to the end. The failed jar can be identified by the job name, such as `Forge:26.2`
   - The core tests run only once, in a separate job. Locally, `mise run build <runtime:version>` builds the same jar
 - Cache
