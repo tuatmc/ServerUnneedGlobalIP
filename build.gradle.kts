@@ -77,8 +77,12 @@ val nightConfig =
  * same package conflict.
  */
 fun Project.shade() {
-    val gameHasNightConfig = GradleVersion.version(name) >= GradleVersion.version("1.13")
+    // Night Config of Forge for 1.13.2 is too old
+    val gameHasNightConfig = !isBefore("1.14")
     val libraries = if (gameHasNightConfig) listOf(jsch) else listOf(jsch, nightConfig)
+    // Forge before 1.17 cannot read classes for newer Java versions. Those for 1.17 know none after Java 17
+    val newestJava = if (isBefore("1.17")) 8 else 16
+    val versionFolder = Regex("META-INF/versions/(\\d+)(/.*)?")
     val embed =
         configurations.create("embed") {
             isCanBeConsumed = false
@@ -94,13 +98,16 @@ fun Project.shade() {
     tasks.named<ShadowJar>("shadowJar") {
         configurations = listOf(embed)
         archiveClassifier = ""
-        addMultiReleaseAttribute = false
-        // Old Forge versions cannot read the classes for newer Java versions in META-INF/versions
-        exclude("META-INF/versions/**", "META-INF/maven/**", "META-INF/LICENSE*", "**/module-info.class")
+        addMultiReleaseAttribute = newestJava > 8
+        exclude("META-INF/maven/**", "META-INF/LICENSE*", "**/OSGI-INF/**", "**/module-info.class")
+        exclude { file -> versionFolder.matchEntire(file.path)?.let { it.groupValues[1].toInt() > newestJava } ?: false }
         libraries.forEach { relocate(it.sourcePackage, "dev.sugawa.serverunneedglobalip.library.${it.name}") }
         includeLicenses(libraries)
     }
 }
+
+/** Is the oldest Minecraft of the module older than the version? */
+fun Project.isBefore(minecraft: String) = GradleVersion.version(name) < GradleVersion.version(minecraft)
 
 /** core/java8 has its own notices, because the original ones are about unchanged libraries in jars of their own. */
 fun ShadowJar.includeLicenses(libraries: List<Shaded>) {

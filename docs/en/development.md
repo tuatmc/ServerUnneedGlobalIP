@@ -271,7 +271,8 @@ mise run build Forge:26.4
 - The mod itself is under the MIT License ([LICENSE](../../LICENSE)). It is included at the root of every jar
 - night-config, which is bundled (Jar-in-Jar) in the Fabric jars, is under LGPL-3.0. The full texts of LGPL-3.0 and GPL-3.0 and a notice are included in `licenses/night-config/` of every Fabric jar (the originals are in `Fabric/licenses/night-config/`)
 - jsch, which is bundled in every jar, is under a BSD license. JZlib inside it is also under BSD, and jBCrypt is under ISC. The full texts and a notice are included in `licenses/jsch/` of every jar (the originals are in `licenses/jsch/`)
-- The Forge and NeoForge jars of `core/java8` contain the classes of jsch, and up to 1.12.2 also those of night-config, moved to `dev.sugawa.serverunneedglobalip.library`. The other jars contain the unchanged libraries (Jar-in-Jar). The moved ones have their own notices, in `core/java8/licenses/`
+- The Forge and NeoForge jars of `core/java8` contain the classes of jsch, and up to 1.13.2 also those of night-config (the one in Forge for 1.13.2 is too old), moved to `dev.sugawa.serverunneedglobalip.library`. The other jars contain the unchanged libraries (Jar-in-Jar). The moved ones have their own notices, in `core/java8/licenses/`
+  - From 1.17, they also contain the classes of jsch for Java 9 to 16, which ED25519 needs. Forge before 1.17 cannot read such classes
 
 ## Implementation policy
 

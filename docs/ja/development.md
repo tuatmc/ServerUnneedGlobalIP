@@ -271,7 +271,8 @@ mise run build Forge:26.4
 - 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
 - Fabric用のjarが同梱 (Jar-in-Jar) する night-config は LGPL-3.0. 全てのFabric用のjarの `licenses/night-config/` にLGPL-3.0とGPL-3.0の全文と告知を同梱する (元は `Fabric/licenses/night-config/`)
 - 全てのjarが同梱する jsch はBSDライセンス. 中に含む JZlib もBSD,jBCrypt はISC. 全てのjarの `licenses/jsch/` に全文と告知を同梱する (元は `licenses/jsch/`)
-- `core/java8`のForgeとNeoForge用のjarは,jschと,1.12.2まではnight-configのクラスも,`dev.sugawa.serverunneedglobalip.library`に移して含む.他のjarは変えていないライブラリを含む (Jar-in-Jar).移したものの告知は別に`core/java8/licenses/`にある
+- `core/java8`のForgeとNeoForge用のjarは,jschと,1.13.2まではnight-configのクラスも (1.13.2用のForgeが持つものは古すぎるため),`dev.sugawa.serverunneedglobalip.library`に移して含む.他のjarは変えていないライブラリを含む (Jar-in-Jar).移したものの告知は別に`core/java8/licenses/`にある
+  - 1.17からは,ED25519に要るJava 9から16用のjschのクラスも含む.1.17より前のForgeはこのようなクラスを読めない
 
 ## 実装方針
 
