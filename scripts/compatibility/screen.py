@@ -19,9 +19,8 @@ class Screen:
         """The directory gets the content of the screen as a file."""
         self._frame = directory / "Xvfb_screen0"
         size = f"{WIDTH}x{HEIGHT}x24"
-        subprocess.Popen(["Xvfb", self.NAME, "-screen", "0", size, "-fbdir", directory], stderr=subprocess.DEVNULL)
-        while not Path("/tmp/.X11-unix/X1").exists():
-            time.sleep(0.1)
+        command = ["Xvfb", self.NAME, "-screen", "0", size, "-fbdir", directory]
+        _wait_until_ready(subprocess.Popen(command, stderr=subprocess.DEVNULL))
         self._x11, self._xtst = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXtst.so.6")
         self._x11.XOpenDisplay.restype = ctypes.c_void_p
         self._display = ctypes.c_void_p(self._x11.XOpenDisplay(self.NAME.encode()))
@@ -54,6 +53,14 @@ class Screen:
 
     def save(self, file: Path):
         file.write_bytes(png(self.rows()))
+
+
+def _wait_until_ready(xvfb):
+    end = time.monotonic() + 20
+    while not Path("/tmp/.X11-unix/X1").exists():
+        if xvfb.poll() is not None or time.monotonic() > end:
+            raise RuntimeError(f"Xvfb did not start. Exit code: {xvfb.poll()}")
+        time.sleep(0.1)
 
 
 def _to_rgb(row):

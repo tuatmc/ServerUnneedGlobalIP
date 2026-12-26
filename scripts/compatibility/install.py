@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import urllib.error
 import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,7 +86,8 @@ class Installer:
             installer = _fetch(FABRIC_INSTALLER_URL, server / "installer.jar", "sha256", FABRIC_INSTALLER_SHA256)
             options = ["server", "-mcversion", target.minecraft, "-loader", target.loader, "-downloadMinecraft"]
         else:
-            installer = _fetch(_installer_url(target), server / "installer.jar")
+            url = _installer_url(target)
+            installer = _fetch(url, server / "installer.jar", *_published_checksum(url))
             options = ["--installServer"]
         _run([self._java(target), "-jar", str(installer), *options], server)
         installer.unlink()
@@ -106,7 +108,8 @@ def _clear(game):
 
 def _server_command(java, server):
     if (server / "fabric-server-launch.jar").exists():
-        return [java, "-Xmx2g", "-jar", "fabric-server-launch.jar", "nogui"]
+        logging = Path(__file__).with_name("log4j2.xml")
+        return [java, "-Xmx2g", f"-Dlog4j.configurationFile={logging}", "-jar", "fabric-server-launch.jar", "nogui"]
     arguments = next(server.glob("libraries/net/*/*forge/*/unix_args.txt"), None)
     start = [f"@{arguments}"] if arguments else ["-jar", next(server.glob("*forge*.jar")).name]
     return [java, "-Xmx2g", *start, "nogui"]
@@ -147,9 +150,19 @@ def _install_fabric_api(version, mods):
     _fetch(file["url"], mods / "fabric-api.jar", "sha512", file["hashes"]["sha512"])
 
 
-def _fetch(url, target, algorithm=None, checksum=None):
+def _published_checksum(url):
+    """Return the algorithm and the checksum. Some old builds of Forge have no SHA-256."""
+    try:
+        return "sha256", download(f"{url}.sha256").decode().strip()
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        return "sha1", download(f"{url}.sha1").decode().strip()
+
+
+def _fetch(url, target, algorithm, checksum):
     content = download(url)
-    if algorithm and hashlib.new(algorithm, content).hexdigest() != checksum:
+    if hashlib.new(algorithm, content).hexdigest() != checksum:
         download.cache_clear()
         raise OSError(f"Wrong checksum: {url}")
     target.parent.mkdir(parents=True, exist_ok=True)

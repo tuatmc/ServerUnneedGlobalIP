@@ -86,15 +86,23 @@ def _play(game, results):
          "--setenv", "HOME", "/tmp",
          sys.executable, scripts / "play.py", description, results],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
-    return result.stdout.strip() or ("The check itself failed" if result.returncode else "")
+    return result.stdout.strip() or ("The check itself failed, see the log of the job" if result.returncode else "")
 
 
 def _write_report(target, jar, problems):
     """Write the title and the text of an issue."""
     results = HOME / "results" / str(target)
-    title = f"`{jar.name}` failed the check with {target.runtime} {target.loader} on Minecraft {target.minecraft}"
-    ends = [f"End of {log.name}:\n```\n{_end(log)}\n```" for log in sorted(results.glob("*.log"))]
-    (results / "report.md").write_text("\n\n".join([title, f"```\n{problems}\n```", *ends]) + "\n")
+    fabric_api = f" and Fabric API {target.fabric_api}" if target.fabric_api else ""
+    loader = f"{target.runtime} {target.loader}{fabric_api}"
+    title = f"`{jar.name}` failed the check with {loader} on Minecraft {target.minecraft}"
+    ends = [f"End of {log.name}:\n{_code_block(_end(log))}" for log in sorted(results.glob("*.log"))]
+    (results / "report.md").write_text("\n\n".join([title, _code_block(problems), *ends]) + "\n")
+
+
+def _code_block(text):
+    """The fence is longer than any that a log contains."""
+    fence = "`" * 20
+    return f"{fence}\n{text}\n{fence}"
 
 
 def _end(log):
