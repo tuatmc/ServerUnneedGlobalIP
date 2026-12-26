@@ -49,7 +49,8 @@ class Screen:
 
     def find(self, color):
         """Return the middle of what is shown in a color, or None."""
-        found = [(x, y) for y, row in enumerate(self.rows()) for x in range(WIDTH) if row[x * 3 : x * 3 + 3] == color]
+        found = [(x, y) for y, row in enumerate(self.rows())
+                 for x in range(WIDTH) if row[x * 3 : x * 3 + 3] == color]
         return tuple(sum(values) // len(found) for values in zip(*found)) if len(found) > 1000 else None
 
     def save(self, file: Path):

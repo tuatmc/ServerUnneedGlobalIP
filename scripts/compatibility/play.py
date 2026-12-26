@@ -139,8 +139,13 @@ class Play:
 
     def _mod_errors(self):
         programs = {"server": self.server, "client": self.client}
-        return [f"In the log of the {name}: {line.strip()}" for name, program in programs.items() if program
-                for line in program.text().splitlines() if MOD_ERROR.search(line)]
+        return [f"In the log of the {name}: {line[:300]}" for name, program in programs.items() if program
+                for line in self._error_lines(program)[:5]]
+
+    def _error_lines(self, program):
+        """Remove the directory of the check, because its path can contain the name of the mod."""
+        lines = program.text().replace(str(self.results.parents[1]), "").splitlines()
+        return [line for line in lines if MOD_ERROR.search(line)]
 
 
 def main():
