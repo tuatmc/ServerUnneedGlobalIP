@@ -48,6 +48,17 @@ public final class SugServerPing {
         return true;
     }
 
+    /**
+     * Fails the vanilla status ping if the host exists, but its SRV record leads to an unknown
+     * name. Minecraft only ends the ping then, and https would not be tried.
+     */
+    public static void failIfTargetIsUnknown(ServerData data) throws UnknownHostException {
+        if (HttpModePing.isNormalPing()
+                && SrvRecord.leadsToUnknownName(ServerAddress.parseString(data.ip))) {
+            throw new UnknownHostException("The SRV record leads to an unknown name");
+        }
+    }
+
     /** Puts the fetched information into the entry. */
     private static void show(
             ServerData data, String host, ListedServer server, NormalPing normalPing)

@@ -88,8 +88,8 @@ public final class HttpModePing {
     }
 
     /**
-     * Returns whether vanilla connected within the wait time. Also true if it ended because the
-     * name could not be resolved.
+     * Returns whether vanilla connected within the wait time. Also true if it ended without an
+     * exception because the host does not exist.
      */
     private static boolean connectsNormally(CompletableFuture<Void> normal) {
         try {

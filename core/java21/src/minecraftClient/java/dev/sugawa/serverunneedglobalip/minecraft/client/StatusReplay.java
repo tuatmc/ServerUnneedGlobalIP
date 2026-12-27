@@ -43,7 +43,7 @@ public final class StatusReplay {
     }
 
     /** Returns whether this thread is replaying. */
-    static boolean isReplaying() {
+    public static boolean isReplaying() {
         return RESPONSE.get() != null;
     }
 
