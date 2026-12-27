@@ -13,6 +13,6 @@ Nothing was merged. If the new Minecraft is not the cause, re-run the failed job
 branch `minecraft/{module.runtime}/{minecraft}` ([details]({GUIDE})):
 
 1. `{module.directory}`: end `minecraftRange` after the versions that work, such as `[{module.name},{minecraft})`, and \
-raise `c` of `version`
+raise `c` of `version` with a new `changelog`
 2. Add the module `{module.runtime}/{minecraft}` with `minecraftRange={new_range(module.runtime, minecraft)}` and \
 `version={new_version(module)}`, and write the code that it needs"""
