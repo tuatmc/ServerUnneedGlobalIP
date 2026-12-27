@@ -17,7 +17,7 @@ mise run server <runtime:version> [oldest|newest]
 mise run format
 mise run build [runtime:version]
 mise run test
-mise run raise <a|b|c> <target>...
+mise run raise <a|b|c> <target>... <changelog>
 ```
 
 - `mise install`は`mise.toml`のツールを入れ,`mise run setup`は開発に必要なセットアップを行う
@@ -80,6 +80,7 @@ mise run raise <a|b|c> <target>...
 ```properties
 # Forge/1.21.11/gradle.properties
 version=2.0.0
+changelog=First release on CurseForge.
 core=java21
 minecraftRange=[1.21.11,26.2)
 newestMinecraft=26.1.2
@@ -91,6 +92,7 @@ newestLoader=64.1.8
 | キー | 内容 |
 | --- | --- |
 | `version` | そのjarのModのバージョン |
+| `changelog` | そのバージョンの変更点.遊ぶ人に向けた英語の1行.CurseForgeに表示され,jarには入らない |
 | `core` | Minecraft 1.20.5以降は`java21`,1.20.4以前は`java8` |
 | `minecraftRange`, `loaderRange`, `fabricApiRange` | jarが対応する範囲.Mavenの形で書き,Modの情報に入る.`fabricApiRange`はFabricだけ |
 | `newestMinecraft`, `newestLoader`, `newestFabricApi` | 確認する最も新しいバージョン.範囲が`)`で終わるときだけ書き,そのときは必ず書く |
@@ -116,11 +118,11 @@ newestLoader=64.1.8
   - `b`: 機能の追加
   - `c`: バグの修正か,上限を付けるなどの互換性の修正
   - 前のjarが動かない新しいMinecraft用のjarは,そのjarと同じ`a.b`の`a.b.0`から始める
-- `mise run raise`は1つを上げ,それより下を0にする.対象はcoreかモジュール
+- `mise run raise`は1つを上げ,それより下を0にし,changelogを書く.対象はcoreかモジュール
 
 ```
-mise run raise c java21
-mise run raise b Forge:1.20.6 Fabric:26.4
+mise run raise c java21 "Fix the reconnect after a lost tunnel."
+mise run raise b Forge:1.20.6 Fabric:26.4 "Add a button to copy the address."
 ```
 
 - `dev`から`main`へのPRを出す前に,利用者にとって変わる全てのjarのバージョンを上げる.`newest...`のキーだけを変えてもjarは変わらない
@@ -152,9 +154,9 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 ### モジュールの追加
 
 1. PRのブランチで,自動のコミットを`git revert HEAD`で取り消す
-2. そのリリースで動かないモジュールの`minecraftRange`を,動くバージョンまでで終え (`[26.4,26.5)`など),`c`を上げる.例: `mise run raise c Fabric:26.4`
+2. そのリリースで動かないモジュールの`minecraftRange`を,動くバージョンまでで終え (`[26.4,26.5)`など),`c`を上げる.例: `mise run raise c Fabric:26.4 "Support Minecraft 26.4.x only."`
 3. `./scripts/minecraft/update.py <ランタイム> <バージョン> --new-module`を実行する
-   - 1つ前のモジュールをコピーする.新しいモジュールには上限を付けない.より新しいモジュールがあれば,その前までにする.`version`は同じ`a.b`の`a.b.0`になる
+   - 1つ前のモジュールをコピーする.新しいモジュールには上限を付けない.より新しいモジュールがあれば,その前までにする.`version`は同じ`a.b`の`a.b.0`になり,`changelog`には新しいMinecraftの名前が入る
    - 1つ前のモジュールは変えない
 4. コードが違うなら,「[ディレクトリ](#ディレクトリ)」のとおり,`core/java21/src/minecraft-26.5`のような新しいバージョンのフォルダを足す.1つ前のモジュールが読むフォルダのコピーから始める
 5. 見つけたローダーとFabric APIが,`loaderRange`と`fabricApiRange`の始まりに入る.より古いものでも動くと確かめたら下げる
@@ -214,6 +216,7 @@ mise run build Forge:26.4
 - `main`のrulesetはPRを必須にするが,チェックと承認は必須にしない.規則を足すなら,`new-minecraft.yml`の`POST /merges`とRenovateの自動のマージが止まらない形にする.jarのjobはPRによって動かないので,必須のチェックにしない
 - `dev`へPRを出す前に,変えたモジュールを手元で`mise run build <runtime:version>`でビルドする.CIは,その変更が影響しうる全てのモジュールをビルドする
 - PRの確認 (`.github/workflows/ci.yml`)
+  - job `uploads`が,そのPRによってCurseForgeに上がるものの表を実行のサマリーに出す.バージョンを上げたのにchangelogが前のままなら失敗する
   - 整形と検査,coreのテスト,スクリプトのテスト (`python3 -m unittest discover -s scripts/tests`) はいつも行う
   - `dev`へのPRでも`main`へのPRでも,変更が影響しうるモジュールだけをビルドする (`scripts/minecraft/changed.py`)
 
@@ -242,7 +245,8 @@ mise run build Forge:26.4
     - モジュールの結果が`main`にできるまでと,最も新しいバージョンではいつも,jobが自分でForgeを準備する
   - FabricとNeoForgeは準備が1分ほどで済むので保存しない
 - Release (`.github/workflows/release.yml`)
-  - `main`が変わると全てのモジュールをビルドし,jarを30日間artifactに残す.自動では何も公開せず,既にあるReleaseも変えない
+  - `main`が変わると全てのモジュールをビルドし,jarを30日間artifactに残す.全て合格すると,バージョンを上げたjarをCurseForgeに上げる (「[CurseForgeへの公開](#curseforgeへの公開)」を参照)
+  - 同時に動くのは1つだけ.待っているものが複数あれば最も新しいものだけが動き,他が上げるはずだったものも上げる
   - `new-minecraft.yml`の自動のマージでは,`GITHUB_TOKEN`のpushでは動かないので,そのworkflowが動かす
   - ビルドとは別に,`main`を`dev`に取り込む
     - 競合すると失敗する.`dev`から作ったブランチに`main`をマージして直し,`dev`へPRを出す.両方が`version`を上げていたら,高いほうを残す.次に`main`が変わると自動でやり直す
@@ -266,6 +270,36 @@ mise run build Forge:26.4
   - 不合格のものは毎日確かめ直す.合格するか,より新しいローダーが出るか,jarのバージョンを上げるまで,実行は失敗になる.ダウンロードに3回失敗したときも実行は失敗になるが,Issueは作らない
   - 確かめないもの: 同じ日のうちにより新しいものが出たビルド,Minecraftの正確なバージョンが名前に無いFabric API (1.18.2より前の一部),終わりのある`loaderRange`より後のローダー
   - GitHubは,リポジトリに60日間動きが無いと,定期実行のworkflowを止める.Actionsでもう一度有効にする
+
+## CurseForgeへの公開
+
+- 変更を公開するには,jarのバージョンをchangelogと一緒に上げ (`mise run raise`),`dev`を`main`にマージする.他にすることは無い.マージの前に,PRのjob `uploads`の表を見る
+- Release (`.github/workflows/release.yml`) は,その実行の全てのjarが合格すると,自分でビルドして確かめたファイルを上げる
+  - それぞれの`version`を,`main`の実行のうちjob「Plan the uploads」まで進んだ最後のもののコミットと比べる.上がったものと新しいモジュールを上げるので,失敗した実行が残したものも漏れない.他のものだけが変わったときは,何も上げない
+  - 最初の1つを上げる前に,トークン,プロジェクトID,全てのMinecraftのバージョンとローダーがCurseForgeにあることを確かめる.1つでもおかしければ,何も送らない
+  - スクリプトは`scripts/curseforge/`にある
+- ファイルには,jarの範囲のうち確かめた最も新しいものまでの全てのMinecraftのリリース,ローダー,`Client`と`Server`を付ける.`Forge/1.20`にはNeoForgeも付ける.FabricのjarはFabric APIを必須にする
+- 公開済みのjarが新しいMinecraftのバージョンで合格したら,人がCurseForgeでそのファイルにバージョンを足す.`new-minecraft.yml`のPRにもそう書かれる
+- 一度公開したバージョンに戻してはいけない.代わりに`c`をもう一度上げる
+
+### 設定
+
+- リポジトリのSettings > Environments > `curseforge`にある.`main`の実行だけが読める
+
+| 名前 | 種類 | 値 |
+| --- | --- | --- |
+| `CURSEFORGE_TOKEN` | Environment secret | <https://authors.curseforge.com/#/settings/api-tokens>で作ったトークン |
+| `CURSEFORGE_PROJECT_ID` | Environment variable | プロジェクトの番号.作者用のサイトのプロジェクトの概要に出る |
+
+- 設定したり直したりしたら,失敗したReleaseで「Re-run failed jobs」を押す
+
+### 上げるのに失敗したとき
+
+- 「Re-run failed jobs」を押す.jarごとにjobがあるので,足りないものだけを送る.CurseForgeが断ったjarは送り直す.返ってきた答えは「Send the jar」のログにある
+- タイムアウトの後など,CurseForgeがjarを保存したか分からないとログに出たら,やり直しても送らない.まずCurseForgeのプロジェクトの「Files」タブを見る
+  - jarがあれば,何もしない.その実行は赤いまま残る
+  - 数分たっても無ければ,`main`でReleaseを手で動かし,`jars`にモジュールを`Forge:1.20 Fabric:26.4`のように書く.そのjarだけをビルドし,確かめ,上げる.前に上げたかどうかは見ない
+- やり直せるのは30日間.その後は,同じようにReleaseを手で動かす
 
 ## ライセンス
 

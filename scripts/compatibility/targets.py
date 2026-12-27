@@ -50,6 +50,11 @@ def between(module: Module):
     return sorted((version for version in retried(releases) if is_between(module, version)), key=parse)
 
 
+def supported(module: Module):
+    """Return the Minecraft releases in the range, up to the newest checked one, from the oldest."""
+    return [*between(module), _version(module.properties, "minecraft", "newest")]
+
+
 def newest_target(module: Module, minecraft):
     """Return the target with the newest loader for a Minecraft, or None if no loader supports it."""
     loader = retried(find_loader, module.runtime, minecraft)

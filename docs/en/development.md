@@ -17,7 +17,7 @@ mise run server <runtime:version> [oldest|newest]
 mise run format
 mise run build [runtime:version]
 mise run test
-mise run raise <a|b|c> <target>...
+mise run raise <a|b|c> <target>... <changelog>
 ```
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
@@ -80,6 +80,7 @@ mise run raise <a|b|c> <target>...
 ```properties
 # Forge/1.21.11/gradle.properties
 version=2.0.0
+changelog=First release on CurseForge.
 core=java21
 minecraftRange=[1.21.11,26.2)
 newestMinecraft=26.1.2
@@ -91,6 +92,7 @@ newestLoader=64.1.8
 | Key | Contents |
 | --- | --- |
 | `version` | Mod version of the jar |
+| `changelog` | What is new in this version, in one line of English for players. It is shown on CurseForge and does not go into the jar |
 | `core` | `java21` for Minecraft 1.20.5 and later, `java8` for 1.20.4 and earlier |
 | `minecraftRange`, `loaderRange`, `fabricApiRange` | Ranges that the jar supports, in the form of Maven. They go into the mod metadata. `fabricApiRange` is only for Fabric |
 | `newestMinecraft`, `newestLoader`, `newestFabricApi` | Newest version that is checked. Needed if and only if the range ends with `)` |
@@ -116,11 +118,11 @@ newestLoader=64.1.8
   - `b`: a new feature
   - `c`: a bug fix or a compatibility fix, such as a new upper limit
   - A jar for a new Minecraft that the jar before it does not work with starts at `a.b.0`, with the same `a.b` as that jar
-- `mise run raise` raises one of them and sets the lower ones to 0. The target is a core or a module
+- `mise run raise` raises one of them, sets the lower ones to 0 and writes the changelog. The target is a core or a module
 
 ```
-mise run raise c java21
-mise run raise b Forge:1.20.6 Fabric:26.4
+mise run raise c java21 "Fix the reconnect after a lost tunnel."
+mise run raise b Forge:1.20.6 Fabric:26.4 "Add a button to copy the address."
 ```
 
 - Raise the version of every jar that changes for users, before opening the PR from `dev` to `main`. Changing only the `newest...` keys does not change the jar
@@ -152,9 +154,9 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 ### Adding a module
 
 1. Undo the automatic commit on the branch of the PR with `git revert HEAD`
-2. End `minecraftRange` of the module that does not work with the release after the versions that work, such as `[26.4,26.5)`, and raise its `c`, such as `mise run raise c Fabric:26.4`
+2. End `minecraftRange` of the module that does not work with the release after the versions that work, such as `[26.4,26.5)`, and raise its `c`, such as `mise run raise c Fabric:26.4 "Support Minecraft 26.4.x only."`
 3. Run `./scripts/minecraft/update.py <runtime> <version> --new-module`
-   - It copies the module before the new one. The new module has no upper limit, or ends at the next module if there is one. Its `version` is `a.b.0` with the same `a.b`
+   - It copies the module before the new one. The new module has no upper limit, or ends at the next module if there is one. Its `version` is `a.b.0` with the same `a.b`, and its `changelog` names the new Minecraft
    - It does not change the module before it
 4. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
 5. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
@@ -214,6 +216,7 @@ mise run build Forge:26.4
 - A ruleset of `main` requires a PR, but no checks and no approval. If you add rules, make sure they do not stop `POST /merges` in `new-minecraft.yml` and the automatic merges of Renovate. Do not make the jar jobs required checks, because they do not run in some PRs
 - Before opening a PR to `dev`, build the modules you changed locally with `mise run build <runtime:version>`. CI builds all modules that the change can affect
 - PR checks (`.github/workflows/ci.yml`)
+  - The job `uploads` shows a table of what the PR would upload to CurseForge in the summary of the run. It fails if a version was raised with the old changelog
   - The format and lint checks, the core tests and the tests of the scripts (`python3 -m unittest discover -s scripts/tests`) always run
   - Only the modules that the changes can affect are built (`scripts/minecraft/changed.py`), in PRs to `dev` and to `main`
 
@@ -242,7 +245,8 @@ mise run build Forge:26.4
     - Until the result of a module is on `main`, and always for the newest versions, the job prepares Forge itself
   - Fabric and NeoForge need only about 1 minute to prepare, so nothing is saved
 - Release (`.github/workflows/release.yml`)
-  - When `main` changes, every module is built, and the jars stay available as artifacts for 30 days. Nothing is published automatically, and existing Releases are not changed
+  - When `main` changes, every module is built, and the jars stay available as artifacts for 30 days. If all pass, the jars whose version was raised are uploaded to CurseForge (see "[Publishing on CurseForge](#publishing-on-curseforge)")
+  - Only one runs at a time. If several are waiting, only the newest is run, and it uploads what the others would have
   - The automatic merge of `new-minecraft.yml` does not trigger it, because it is a push with `GITHUB_TOKEN`, so that workflow runs it
   - Separately from the build, `main` is merged into `dev`
     - It fails if there is a conflict. Merge `main` into a branch made from `dev`, fix the conflict, and open a PR to `dev`. If both raised a `version`, keep the higher one. It is tried again automatically the next time `main` changes
@@ -266,6 +270,36 @@ mise run build Forge:26.4
   - What failed is checked again every day, and the run is red until it passes, a newer loader is out, or the jar gets a new version. If a download fails three times, the run is red too, but there is no issue
   - Not checked: a build that a newer one replaced on the same day, a Fabric API that does not name its exact Minecraft version (some before 1.18.2), and a loader after the end of a closed `loaderRange`
   - GitHub stops scheduled workflows after 60 days without activity in the repository. Enable them again in Actions
+
+## Publishing on CurseForge
+
+- To publish a change, raise the version of the jars with a changelog (`mise run raise`) and merge `dev` into `main`. There is no other step. Look at the table in the job `uploads` of the PR before the merge
+- Release (`.github/workflows/release.yml`) uploads the files that it built and checked itself, if all jars of the run passed
+  - It compares each `version` with the commit of the last run on `main` that got as far as the job "Plan the uploads". Higher versions and new modules are uploaded, so what a failed run left is not lost. If only other things changed, nothing is uploaded
+  - Before the first upload, it checks the token, the project ID, and that CurseForge has every Minecraft version and loader. If anything is wrong, nothing is sent
+  - The scripts are in `scripts/curseforge/`
+- A file is marked with every Minecraft release in the range of the jar up to the newest checked one, its loader, `Client` and `Server`. `Forge/1.20` also gets NeoForge. Fabric jars require Fabric API
+- When a published jar passes the check on a new Minecraft version, a person adds that version to its file on CurseForge. The PR of `new-minecraft.yml` reminds of it
+- Never set a version back to one that was already published. Raise `c` again instead
+
+### Settings
+
+- They are in Settings > Environments > `curseforge` of the repository. Only runs on `main` can read them
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CURSEFORGE_TOKEN` | Environment secret | A token from <https://authors.curseforge.com/#/settings/api-tokens> |
+| `CURSEFORGE_PROJECT_ID` | Environment variable | The number of the project, which its overview in the author portal shows |
+
+- After setting or correcting one, press "Re-run failed jobs" in the failed Release
+
+### If an upload fails
+
+- Press "Re-run failed jobs". Each jar has its own job, so only the missing ones are sent. A jar that CurseForge refused is sent again, and the answer is in the log of "Send the jar"
+- If the log says that it is not clear whether CurseForge stored the jar, such as after a time-out, a re-run does not send it again. First look at the "Files" tab of the project on CurseForge
+  - If the jar is there, do nothing. The run stays red
+  - If it is not there after some minutes, run Release by hand on `main` with the module in `jars`, such as `Forge:1.20 Fabric:26.4`. This builds, checks and uploads just these jars, without looking at what was uploaded before
+- A re-run is possible for 30 days. After that, run Release by hand in the same way
 
 ## License
 
