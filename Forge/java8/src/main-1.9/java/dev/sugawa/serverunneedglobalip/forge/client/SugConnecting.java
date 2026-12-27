@@ -77,11 +77,13 @@ final class SugConnecting extends GuiScreen {
                 this::showFailure);
     }
 
-    /** Lets Minecraft connect, unless the player cancelled just now. */
+    /** Lets Minecraft connect, or closes the relay if the player cancelled just now. */
     private void join(InetSocketAddress destination) {
         if (mc.currentScreen == this) {
             preparing = false;
             mc.displayGuiScreen(new RelayConnecting(replaced.previousGuiScreen, mc, destination));
+        } else {
+            SugConnector.discard(destination);
         }
     }
 
@@ -105,18 +107,17 @@ final class SugConnecting extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) {}
 
-    /** Closes the connection of the vanilla screen, if it was made. */
+    /** Called on every tick. */
     @Override
     public void updateScreen() {
-        if (replaced.networkManager != null && replaced.networkManager.isChannelOpen()) {
-            replaced.networkManager.closeChannel(new TextComponentString("Aborted"));
-        }
+        closeReplacedConnection();
     }
 
     /** Cancels the connection. */
     @Override
     public void onGuiClosed() {
         preparing = false;
+        closeReplacedConnection();
         if (connector != null) {
             connector.cancel();
         }
@@ -129,5 +130,12 @@ final class SugConnecting extends GuiScreen {
         drawCenteredString(
                 fontRenderer, Texts.translate(status), width / 2, height / 2 + TEXT_OFFSET, WHITE);
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    /** Closes the connection of the vanilla screen, which may be made only after a while. */
+    private void closeReplacedConnection() {
+        if (replaced.networkManager != null && replaced.networkManager.isChannelOpen()) {
+            replaced.networkManager.closeChannel(new TextComponentString("Aborted"));
+        }
     }
 }

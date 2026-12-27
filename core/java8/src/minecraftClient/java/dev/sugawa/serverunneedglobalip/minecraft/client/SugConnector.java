@@ -107,9 +107,10 @@ public final class SugConnector {
 
     /**
      * Connects to a relay that is no longer needed and disconnects at once, so that it closes
-     * without waiting for its listen timeout.
+     * without waiting for its listen timeout. Does not block for long, because the relay runs on
+     * this computer.
      */
-    private static void discard(InetSocketAddress destination) {
+    public static void discard(InetSocketAddress destination) {
         if (!destination.getAddress().isLoopbackAddress()) {
             return;
         }
