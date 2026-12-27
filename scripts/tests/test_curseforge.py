@@ -33,19 +33,19 @@ DECLARATION = "version={}\nchangelog={}\ncore=java21\nminecraftRange=[26.4,)\nne
 # The runs of the release workflow on main on 2026-12-28, from the oldest: event, actor and attempts. They are from before
 # the uploads, so none has a plan job
 OLD_RUNS = [
-    ("push", "sugawa197203", 1),
-    ("workflow_dispatch", "sugawa197203", 1),
-    *[("push", "sugawa197203", 1)] * 5,
+    ("push", "person", 1),
+    ("workflow_dispatch", "person", 1),
+    *[("push", "person", 1)] * 5,
     ("workflow_dispatch", "github-actions[bot]", 1),
     ("workflow_dispatch", "github-actions[bot]", 1),
-    *[("push", "sugawa197203", 1)] * 5,
+    *[("push", "person", 1)] * 5,
     ("push", "renovate[bot]", 1),
-    ("push", "sugawa197203", 2),
+    ("push", "person", 2),
     ("push", "renovate[bot]", 1),
-    ("push", "sugawa197203", 2),
-    *[("push", "sugawa197203", 1)] * 3,
+    ("push", "person", 2),
+    *[("push", "person", 1)] * 3,
     ("push", "renovate[bot]", 2),
-    ("push", "sugawa197203", 2),
+    ("push", "person", 2),
     *[("push", "renovate[bot]", 1)] * 2,
 ]
 

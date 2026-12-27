@@ -246,7 +246,7 @@ mise run build Forge:26.4
   - Fabric and NeoForge need only about 1 minute to prepare, so nothing is saved
 - Release (`.github/workflows/release.yml`)
   - When `main` changes, every module is built, and the jars stay available as artifacts for 30 days. If all pass, the jars whose version was raised are uploaded to CurseForge (see "[Publishing on CurseForge](#publishing-on-curseforge)")
-  - Only one runs at a time. If several are waiting, only the newest is run, and it uploads what the others would have
+  - Only one runs at a time, and the others wait for it
   - The automatic merge of `new-minecraft.yml` does not trigger it, because it is a push with `GITHUB_TOKEN`, so that workflow runs it
   - Separately from the build, `main` is merged into `dev`
     - It fails if there is a conflict. Merge `main` into a branch made from `dev`, fix the conflict, and open a PR to `dev`. If both raised a `version`, keep the higher one. It is tried again automatically the next time `main` changes
@@ -275,13 +275,15 @@ mise run build Forge:26.4
 
 - To publish a change, raise the version of the jars with a changelog (`mise run raise`) and merge `dev` into `main`. There is no other step. Look at the table in the job `uploads` of the PR before the merge
 - Release (`.github/workflows/release.yml`) uploads the files that it built and checked itself, if all jars of the run passed
-  - It compares each `version` with the commit of the last run on `main` that got as far as the job "Plan the uploads". Higher versions and new modules are uploaded, so what a failed run left is not lost. If only other things changed, nothing is uploaded
-  - Before the first upload, it checks the token, the project ID, and that CurseForge has every Minecraft version and loader. If anything is wrong, nothing is sent
+  - It goes back over the commits of `main` to the last one whose run got through the job "Plan the uploads", and uploads every jar whose version is higher than any it had up to that commit. So the jars of a run that failed earlier are not lost. If only other things changed, nothing is uploaded
+  - If GitHub no longer shows what the run of a commit did, the jars up to that commit count as uploaded, and a warning in the run says so. GitHub deletes runs after 90 days at the latest. Only jars that a failed run had left can be missing then
+  - Before the first upload, it checks that CurseForge accepts the token, that the project ID is a number, and that CurseForge has every Minecraft version and loader. If anything is wrong, nothing is sent
+  - It cannot check whether the project ID is the right one, so compare it with CurseForge before the first merge. The job "Check the uploads" shows it too
   - The scripts are in `scripts/curseforge/`
 - A file is marked with every Minecraft release in the range of the jar up to the newest checked one, its loader, `Client` and `Server`. `Forge/1.20` also gets NeoForge. Fabric jars require Fabric API
 - When a published jar passes the check on a new Minecraft version, a person adds that version to its file on CurseForge. The PR of `new-minecraft.yml` reminds of it
 - If a version is raised again before it was published, its `changelog` has to cover everything since the last published one
-- Never set a version back to one that was already published. Raise `c` again instead
+- A version that `main` had before is not uploaded again, such as after a revert. Raise `c` instead
 
 ### Settings
 
@@ -296,12 +298,15 @@ mise run build Forge:26.4
 
 ### If an upload fails
 
-- Press "Re-run failed jobs". Each jar has its own job, so only the missing ones are sent. A jar that CurseForge refused is sent again, and the answer is in the log of "Send the jar"
-- If the log says that it is not clear whether CurseForge stored the jar, such as after a time-out, a re-run does not send it again. First look at the "Files" tab of the project on CurseForge
-  - If the jar is there, do nothing. The run stays red
-  - If it is not there after some minutes, run Release by hand on `main` with the module in `jars`, such as `Forge:1.20 Fabric:26.4`. This builds, checks and uploads just these jars, without looking at what was uploaded before
-- If a newer run has taken over the jars of a failed one, a re-run of the failed one stops at "Plan the uploads" and says so. Nothing has to be done
-- A re-run is possible for 30 days. After that, run Release by hand in the same way
+- The first jar that is not stored stops the others. Look at the answer of CurseForge in the log of "Send the jar", fix the cause and press "Re-run failed jobs". Only the missing jars are sent
+- If it is not clear whether CurseForge stored a jar, such as after a time-out, no re-run sends it again, and the job "Look for unclear uploads" stays red. Look at the "Files" tab of the project on CurseForge
+  - If the jar is there, do nothing
+  - If it is not there after some minutes, upload it by hand as below
+- If the build or the check failed, re-run the run of the newest commit of `main`, or push the fix. Older runs then upload nothing
+- To upload a missing jar by hand, run Release on `main` with its module in `jars`, such as `Forge:1.20 Fabric:26.4`. This builds, checks and uploads just these jars
+  - It does not know whether they were uploaded before, so look at the "Files" tab first
+  - It refuses a jar that the next run uploads anyway. Without `jars`, a run that was started by hand uploads nothing
+- A re-run is possible for 30 days. After that, upload the missing jars by hand
 
 ## License
 
