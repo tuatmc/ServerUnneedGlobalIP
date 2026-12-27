@@ -28,6 +28,12 @@ runs:
       shell: bash
       env:
         MINECRAFT: ${{ inputs.minecraft }}
+    # ForgeGradle keeps a download that broke off, and Forge starts with it without an error. 1 means an empty jar
+    - if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        find ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/{maven,minecraft_tasks} -name '*.jar' -print0 |
+          xargs -0 -n 1 -P 4 sh -c 'unzip -tqq "$0" 2> /dev/null || [ $? -eq 1 ] || { echo "Broken: $0"; exit 1; }'
+      shell: bash
     # Others cannot read the cache of a pull request, and it would push those of main out of the limit
     - if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

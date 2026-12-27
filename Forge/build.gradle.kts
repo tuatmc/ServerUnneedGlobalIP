@@ -25,6 +25,12 @@ subprojects {
 /** Is the oldest Minecraft of the range older than the version? */
 fun Project.isBefore(minecraft: String) = GradleVersion.version(name) < GradleVersion.version(minecraft)
 
+/** Is the newest Minecraft of the range the version or newer? */
+fun Project.reaches(minecraft: String): Boolean {
+    val newest = (property("minecraftRange") as String).trim('[', ']').substringAfter(",")
+    return GradleVersion.version(newest) >= GradleVersion.version(minecraft)
+}
+
 /** Does every Forge of the range ship Mixin? */
 fun Project.hasMixins() = !isBefore("1.16.2")
 
@@ -102,7 +108,10 @@ fun Project.createRefmap(forge: MavenizerInstance) {
 
 /** Until 1.12.2, the ranges are in the @Mod annotation. Generates constants, so that they are declared only once. */
 fun Project.supportLegacyForge() {
-    tasks.named<Jar>("shadowJar") { manifest.attributes("FMLAT" to accessTransformerName()) }
+    tasks.named<Jar>("shadowJar") {
+        manifest.attributes("FMLAT" to accessTransformerName())
+        if (reaches("1.11")) addLowerCaseLanguageFiles()
+    }
     val properties =
         mapOf(
             "version" to version,
@@ -116,6 +125,15 @@ fun Project.supportLegacyForge() {
             expand(properties)
         }
     the<SourceSetContainer>()["main"].java.srcDir(generateDeclaration)
+}
+
+/** Minecraft 1.11 changed ja_JP.lang to ja_jp.lang. Only a jar can hold both on every file system. */
+fun Jar.addLowerCaseLanguageFiles() {
+    from(project.tasks.named("processResources")) {
+        include("assets/*/lang/*.lang")
+        rename { it.lowercase() }
+        includeEmptyDirs = false
+    }
 }
 
 /**

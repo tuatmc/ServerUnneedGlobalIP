@@ -473,6 +473,7 @@ sequenceDiagram
 - The mod on the server overrides how the IP address of a player is obtained, and returns the real IP (the source IP of UDP)
   - The IP in the body of the request is not used, because it is self-reported
   - `/ban-ip` and the ban check at login work on the real IP
+  - The real IP is kept until Minecraft closes the connection, so a slow server also sees it for a player who already left
 - The format of the ban list (`banned-ips.json`) is not changed from vanilla
   - Even if the mod is removed, it stays effective for normal connections
 
@@ -559,7 +560,7 @@ sequenceDiagram
 - Delivery of FIN is not guaranteed (there is no retransmission of FIN or of the ACK to FIN)
   - If FIN does not arrive, the TCP connection closes by Minecraft's own timeout (30 seconds)
 - Receiver
-  - If there is no gap, it sends one ACK without waiting for `ACK_DELAY`, and discards the session once everything has been passed to TCP
+  - If there is no gap, it sends one ACK without waiting for `ACK_DELAY`, and discards the session once everything has been passed to TCP and Minecraft has closed its side
   - If there is a gap, it notifies the peer with the GAP flag and waits for retransmission
     - After 5 times `RETRANSMIT_TIMEOUT`, it passes only what was received without a gap to TCP, discards the session and logs a warning
   - If it has already sent FIN too, it discards the session without waiting

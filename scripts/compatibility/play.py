@@ -145,9 +145,12 @@ class Play:
                 for line in self._error_lines(program)[:5]]
 
     def _error_lines(self, program):
-        """Remove the directory of the check, because its path can contain the name of the mod."""
+        """Remove the directory of the check, because its path can contain the name of the mod.
+
+        Minecraft 1.12 prints the class path, because it finds no narrator on Linux.
+        """
         lines = program.text().replace(str(self.results.parents[1]), "").splitlines()
-        return [line for line in lines if MOD_ERROR.search(line)]
+        return [line for line in lines if MOD_ERROR.search(line) and "NarratorLinux" not in line]
 
 
 def main():

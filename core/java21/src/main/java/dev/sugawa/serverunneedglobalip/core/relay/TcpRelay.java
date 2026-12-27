@@ -6,7 +6,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.ByteBuffer;
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -22,9 +21,6 @@ final class TcpRelay {
 
     /** Maximum number of bytes to read from TCP at once. */
     private static final int READ_SIZE = 64 * 1024;
-
-    /** Maximum time to wait for Minecraft to close after writing is finished. */
-    private static final Duration LINGER = Duration.ofSeconds(1);
 
     /** Session to relay. */
     private final Session session;
@@ -73,15 +69,16 @@ final class TcpRelay {
     }
 
     /**
-     * Writes received data until the session is disconnected, then closes TCP and discards the
-     * session.
+     * Writes received data until the session is disconnected, then discards the session once
+     * Minecraft closes TCP too. Without a time limit, because a slow Minecraft may not have
+     * accepted the connection yet and looks up the player's IP when it does.
      */
     private void writeUntilClosed(Thread reader) {
         try (socket) {
             socket.setTcpNoDelay(true);
             writeAll(socket.getOutputStream());
             socket.shutdownOutput();
-            reader.join(LINGER);
+            reader.join();
         } catch (IOException e) {
             LOGGER.debug("Stopped writing to TCP: {}", session.peer(), e);
             discardUntilClosed();

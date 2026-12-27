@@ -38,6 +38,9 @@ final class SugConnectingScreen extends Screen {
     /** Destination for Minecraft. The connection thread sets it. Null until it is decided. */
     private volatile InetSocketAddress destination;
 
+    /** Whether Minecraft connects to the destination. */
+    private boolean handedOver;
+
     /** Whether the connection failed. */
     private boolean failed;
 
@@ -86,6 +89,7 @@ final class SugConnectingScreen extends Screen {
     public void tick() {
         closeReplacedConnection();
         if (destination != null) {
+            handedOver = true;
             minecraft.setScreen(new RelayConnectingScreen(replaced.parent, minecraft, destination));
         }
     }
@@ -95,6 +99,9 @@ final class SugConnectingScreen extends Screen {
     public void removed() {
         closeReplacedConnection();
         connector.cancel();
+        if (destination != null && !handedOver) {
+            SugConnector.discard(destination);
+        }
     }
 
     @Override
@@ -121,7 +128,7 @@ final class SugConnectingScreen extends Screen {
 
     /** Closes the connection of the vanilla screen, which may be made only after a while. */
     private void closeReplacedConnection() {
-        if (replaced.connection != null) {
+        if (replaced.connection != null && replaced.connection.isConnected()) {
             replaced.connection.disconnect(new TranslationTextComponent("connect.aborted"));
         }
     }
