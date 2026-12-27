@@ -102,7 +102,7 @@ newestLoader=64.1.8
   - With `-Pend=newest`, Gradle compiles the same code with the newest ones instead, into `build/newest`, and creates no jar
   - For `core/java8`, it also creates the jar there, only to compare it. Names in these jars are changed after compiling, so the classes before that do not show everything
 - End `minecraftRange` with `]` if a newer 1.x version needs another jar. In 26.x, end it with `)` at the next version that needs another jar, so that patch releases are included
-- Only the newest module of each loader has no upper limit (`[26.4,)`), so that its jar may also work when a new Minecraft comes out. The tests of the scripts fail if another module has none, or if two ranges of a loader overlap
+- Only the newest module of each loader has no upper limit (`[26.4,)`), so that its jar may also work when a new Minecraft comes out. The tests of the scripts fail if the newest module has one, if another module has none, or if two ranges of a loader overlap
   - `max_format` in `pack.mcmeta` of the newest Forge module is the highest possible number for the same reason
 - Set only the start of `loaderRange`. A loader whose development ended also gets an end
 - Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported from the start of the range, including betas
@@ -144,7 +144,9 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 - If CI fails, nothing is merged and the PR remains as a draft
   - If the jar fails in the game or its code does not compile with the new Minecraft, an issue says what to do (see "[Check in the real game](#check-in-the-real-game)" for how issues are opened). A person adds a module as below
     - If the code can be changed so that one jar works with the whole range, that is possible too. Do so on the branch of the PR, and raise `c`
-  - If only a download failed, there is no issue. Open the failed run from "CI" in the PR and press "Re-run failed jobs", and it continues up to the merge
+  - For anything else there is no issue. Open the failed run from "CI" in the PR and look at the failed job
+    - If a download failed, press "Re-run failed jobs", and it continues up to the merge
+    - Otherwise, fix the cause on the branch of the PR, such as a Gradle plugin that is too old to prepare the new Minecraft
   - After a push, the CI of the PR runs. When it passes, a person reviews and merges it
 
 ### Adding a module
@@ -183,7 +185,7 @@ mise run build Forge:26.4
 - The logs and screenshots are in `build/compatibility/results`. The games stay in `build/compatibility` for the next time. Delete it when you are done, because it takes several GB
 - It needs Linux on x86_64, Python 3.12 or later, `bubblewrap`, `xvfb`, `gcc`, `openssl`, `libxtst6`, `xrandr` and Mesa. No window is shown
 - If a jar fails in a PR of Renovate or `new-minecraft.yml`, or in `new-loaders.yml`, an issue is opened. In every run, the logs are in the artifact `check-failed-<runtime>-<version>`
-  - If the code does not compile with a new Minecraft, that is reported too
+  - If the code does not compile with the newest versions in such a PR, that is reported too. PRs of people never open an issue
   - Each jar has one open issue. Its other failures are added as a comment
   - A failure that an issue of the jar already names is not reported again, also if the issue is closed
 

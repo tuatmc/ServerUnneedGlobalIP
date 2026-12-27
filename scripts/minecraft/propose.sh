@@ -24,7 +24,7 @@ url=$(gh pr create --draft --base main --head "$branch" --title "$title" --body 
 
 This is merged into \`main\` automatically when [CI]($repository/actions/runs/$GITHUB_RUN_ID) succeeds.
 
-If this pull request is still open after CI has finished, CI failed. If the jar does not work with Minecraft $version, an issue says what to do. If only a download failed, there is no issue: press \"Re-run failed jobs\" in the run.") ||
+If this pull request is still open after CI has finished, CI failed. If the jar fails in the game or its code does not compile, an issue says what to do. For anything else there is no issue, so look at the failed job: if a download failed, press \"Re-run failed jobs\". Otherwise, fix the cause on this branch, such as a Gradle plugin that is too old for Minecraft $version.") ||
     { git push origin --delete "$branch" >&2; exit 1; }
 
 echo "modules=$modules"

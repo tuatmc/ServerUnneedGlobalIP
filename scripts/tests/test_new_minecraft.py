@@ -35,6 +35,8 @@ class DeclaredRanges(unittest.TestCase):
     def test_only_the_newest_module_of_a_loader_has_no_upper_limit_and_no_ranges_overlap(self):
         for runtime in RUNTIMES:
             found = modules.modules(runtime)
+            with self.subTest(runtime):
+                self.assertIsNone(found[-1].end, f"{found[-1].directory} has an upper limit")
             for module, following in zip(found, found[1:]):
                 with self.subTest(module.directory):
                     declared = module.properties["minecraftRange"]
