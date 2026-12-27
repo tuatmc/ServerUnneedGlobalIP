@@ -35,6 +35,9 @@ final class SugConnecting extends GuiScreen {
     /** Key of the text to show. The connection thread changes it. */
     private volatile String status = "serverunneedglobalip.connect.checking";
 
+    /** Whether the destination is not decided yet, and the player did not cancel. */
+    private volatile boolean preparing = true;
+
     private SugConnecting(GuiConnecting replaced, String host) {
         this.replaced = replaced;
         this.host = host;
@@ -45,6 +48,11 @@ final class SugConnecting extends GuiScreen {
         vanilla.cancel = true;
         String host = Minecraft.getMinecraft().getCurrentServerData().serverIP;
         return new SugConnecting(vanilla, host);
+    }
+
+    /** Returns whether this screen still looks for the destination. */
+    boolean isPreparing() {
+        return preparing;
     }
 
     /** Also called when the size of the window changes. */
@@ -72,12 +80,14 @@ final class SugConnecting extends GuiScreen {
     /** Lets Minecraft connect, unless the player cancelled just now. */
     private void join(InetSocketAddress destination) {
         if (mc.currentScreen == this) {
+            preparing = false;
             mc.displayGuiScreen(new RelayConnecting(replaced.previousGuiScreen, mc, destination));
         }
     }
 
     /** Shows the same screen as when a vanilla connection fails. */
     private void showFailure(Message reason) {
+        preparing = false;
         mc.displayGuiScreen(
                 new GuiDisconnected(
                         replaced.previousGuiScreen,
@@ -106,6 +116,7 @@ final class SugConnecting extends GuiScreen {
     /** Cancels the connection. */
     @Override
     public void onGuiClosed() {
+        preparing = false;
         if (connector != null) {
             connector.cancel();
         }
