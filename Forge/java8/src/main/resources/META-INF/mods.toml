@@ -1,6 +1,8 @@
 modLoader = "javafml"
 loaderVersion = "[${loader},)"
 license = "MIT"
+# Forge for 1.13.2 and early 1.14 reads it only here, not in [[mods]]
+logoFile = "serverunneedglobalip.png"
 
 [[mods]]
 modId = "serverunneedglobalip"

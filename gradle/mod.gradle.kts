@@ -17,6 +17,7 @@ checkVariants()
 chooseJava()
 nameJar()
 readSharedSources()
+includeIcon()
 if (core == "java8") fillMixinLevel()
 if (core == "java8" && runtime.name != "Fabric") {
     apply(plugin = "com.gradleup.shadow")
@@ -126,6 +127,13 @@ fun readSharedSources() {
     client.readFrom("core/$core/src/minecraftClient")
     main.readFrom("${runtime.name}/$core/src/main")
     client.readFrom("${runtime.name}/$core/src/client")
+}
+
+/** The metadata of every loader names this file. Its name is unique, because Forge wants it at the root of the jar. */
+fun includeIcon() {
+    tasks.named<ProcessResources>("processResources") {
+        from(rootProject.file("icon/icon.png")) { rename { "serverunneedglobalip.png" } }
+    }
 }
 
 /** Reads the shared folder and its newest variant that is not newer than this module. */

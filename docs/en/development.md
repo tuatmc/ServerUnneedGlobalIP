@@ -204,7 +204,7 @@ mise run build Forge:26.4
 | Manual changes that go with them (lowering the minimum version, fixing a new module and so on) | `main` | A person |
 | Changes to anything other than mod code (`.github/`, `scripts/`, `docs/`, `Readme.md`, `renovate.json`, `mise.toml`, `config/` and so on) | `main` | A person |
 
-- A change to mod features is a change to files that can change the contents of the jars (`core/`, `Fabric/`, `Forge/`, `NeoForge/`, `gradle/`, `*.gradle.kts`, `gradle.properties`, `gradlew*`, `LICENSE`, `licenses/`). Changes to support new loaders and Minecraft versions are excluded
+- A change to mod features is a change to files that can change the contents of the jars (`core/`, `Fabric/`, `Forge/`, `NeoForge/`, `gradle/`, `*.gradle.kts`, `gradle.properties`, `gradlew*`, `LICENSE`, `licenses/`, `icon/icon.png`). Changes to support new loaders and Minecraft versions are excluded
 - The person who merged into `main` checks that its Release run (including the merge into `dev`) succeeded
 - PRs from `dev` to `main`
   - Before opening one, test in the real game what CI does not check, such as changed settings, error screens and the real srv.us. In Actions, also check for failures of runs started by a bot (such as the Release after an automatic merge), because failures are not notified
@@ -223,7 +223,7 @@ mise run build Forge:26.4
 | `<runtime>/<core>/` | Those of that runtime and core |
 | Other files in `<runtime>/` | Those of that runtime |
 | `core/<core>/`, except the tests | Those of that core |
-| `docs/`, `scripts/` except `scripts/compatibility/`, `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, workflows other than `build.yml` | None |
+| `docs/`, `scripts/` except `scripts/compatibility/`, `icon/` except `icon.png`, `config/`, `*.md`, `renovate.json`, `mise.toml`, workflows other than `build.yml` | None |
 | Anything else, such as `gradle/`, `build.yml`, `.github/actions/` and `scripts/compatibility/` | All |
 
 - This is decided by the diff of the whole PR, so even if the base is merged into the PR, its changes are not counted

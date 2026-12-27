@@ -204,7 +204,7 @@ mise run build Forge:26.4
 | それに合わせる手の変更 (最低のバージョンを下げる,新しいモジュールの直しなど) | `main` | 人 |
 | Modのコードでない変更 (`.github/`,`scripts/`,`docs/`,`Readme.md`,`renovate.json`,`mise.toml`,`config/`など) | `main` | 人 |
 
-- Modの機能の変更は,jarの中身を変えうるファイル (`core/`,`Fabric/`,`Forge/`,`NeoForge/`,`gradle/`,`*.gradle.kts`,`gradle.properties`,`gradlew*`,`LICENSE`,`licenses/`) の変更.新しいローダーとMinecraftに合わせる変更は除く
+- Modの機能の変更は,jarの中身を変えうるファイル (`core/`,`Fabric/`,`Forge/`,`NeoForge/`,`gradle/`,`*.gradle.kts`,`gradle.properties`,`gradlew*`,`LICENSE`,`licenses/`,`icon/icon.png`) の変更.新しいローダーとMinecraftに合わせる変更は除く
 - `main`へマージした人は,そのReleaseの実行 (`dev`への取り込みを含む) が成功したか確かめる
 - `dev`から`main`へのPR
   - 出す前に,変えた設定,エラーの画面,本物のsrv.usなど,CIが確かめないことを実機で確かめる.Actionsで,botが起こした実行 (自動のマージの後のReleaseなど) の失敗も確かめる.失敗しても通知が届かないため
@@ -223,7 +223,7 @@ mise run build Forge:26.4
 | `<ランタイム>/<core>/` | そのランタイムとcoreのもの |
 | `<ランタイム>/`の他のファイル | そのランタイムのもの |
 | `core/<core>/` (テストを除く) | そのcoreのもの |
-| `docs/`, `scripts/` (`scripts/compatibility/`を除く), `icon/`, `config/`, `*.md`, `renovate.json`, `mise.toml`, `build.yml`以外のworkflow | 無し |
+| `docs/`, `scripts/` (`scripts/compatibility/`を除く), `icon/` (`icon.png`を除く), `config/`, `*.md`, `renovate.json`, `mise.toml`, `build.yml`以外のworkflow | 無し |
 | それ以外 (`gradle/`, `build.yml`, `.github/actions/`, `scripts/compatibility/`など) | 全て |
 
 - PR全体の差分で決めるので,PRに宛先のブランチを取り込んでも,その変更は数えない

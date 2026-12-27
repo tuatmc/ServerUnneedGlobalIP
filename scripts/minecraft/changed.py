@@ -17,8 +17,8 @@ from modules import DECLARATION, RUNTIMES, modules, read
 
 # Nothing to build
 UNRELATED = re.compile(
-    r"(docs|icon|config)/|scripts/(?!compatibility/)|\.github/(?!workflows/build\.yml|actions/)|core/[^/]+/src/test/"
-    r"|[^/]+\.md$|(renovate\.json|mise\.toml|\.gitignore|\.gitattributes)$"
+    r"(docs|config)/|scripts/(?!compatibility/)|\.github/(?!workflows/build\.yml|actions/)|core/[^/]+/src/test/"
+    r"|icon/(?!icon\.png$)|[^/]+\.md$|(renovate\.json|mise\.toml|\.gitignore|\.gitattributes)$"
 )
 # Built, but not a part of the jar
 ONLY_CHECKS = re.compile(r"(scripts|\.github)/|[^/]+/[^/]+/src/test/")
