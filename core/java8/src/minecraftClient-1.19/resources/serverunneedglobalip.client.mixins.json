@@ -7,6 +7,7 @@
     "ConnectScreenMixin",
     "ConnectionMixin",
     "OnlineServerEntryMixin",
+    "ServerNameResolverAccessor",
     "ServerStatusPingerMixin"
   ],
   "injectors": { "defaultRequire": 1 }

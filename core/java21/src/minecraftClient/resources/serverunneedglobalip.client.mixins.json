@@ -6,6 +6,7 @@
     "ConnectScreenMixin",
     "ConnectionMixin",
     "OnlineServerEntryMixin",
+    "ServerNameResolverAccessor",
     "ServerStatusPingerMixin",
     "StatusIconAccessor"
   ],

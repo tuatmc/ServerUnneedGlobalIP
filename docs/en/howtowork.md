@@ -365,7 +365,8 @@ flowchart TB
   - In the server list, HTTP is tried only for host names without a port (not for IP addresses), when a normal connection could not be made
     - The normal connection (including `_minecraft._tcp`) starts first. If it connects within 5 seconds, the server is treated as a normal server and no HTTP is sent
     - If it could not connect, or is still connecting after 5 seconds, `GET /serverinfo` is sent. If this succeeds, the server is assumed to be a server with this mod. If it fails, the result of the normal connection is shown as it is
-    - It is not sent to addresses whose name cannot be resolved
+    - It is not sent to a host whose own name cannot be resolved
+    - If only the name in the SRV record of the host cannot be resolved, `GET /serverinfo` is sent at once. If it fails too, "Can't resolve hostname" is shown
     - The NAT check (STUN) starts after `GET /serverinfo` succeeds, so that STUN is not queried for a host that may not be a server with this mod
     - Everything except the ping is shown as for a normal server. The result is reused for 10 seconds
   - When connecting, this mod is used only for hosts that the server list assumed to be servers with this mod. Normal connections are used for all others
