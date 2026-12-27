@@ -473,6 +473,7 @@ sequenceDiagram
 - サーバのModがプレイヤーのIPアドレスの取得を上書きし,実際のIP(UDPの送信元IP)を返す
   - requestのbodyのIPは自己申告なので使わない
   - `/ban-ip`とログイン時のBAN判定は,実際のIPに対して動く
+  - 実際のIPはMinecraftが接続を閉じるまで覚えておくため,サーバが重く,プレイヤーが先に切断していても正しく見える
 - BANリスト(`banned-ips.json`)の形式はバニラのまま変更しない
   - Modを外しても、通常の接続に対してそのまま有効
 
@@ -559,7 +560,7 @@ sequenceDiagram
 - FINの到達保証はしない (FINも,FINへのACKも再送しない)
   - FINが届かなかった場合は、Minecraft自体のタイムアウト(30秒)でTCP接続が閉じる
 - 受信側
-  - 欠落がなければ,`ACK_DELAY`を待たずにACKを1回送り,TCPに流し終えたらセッションを破棄する
+  - 欠落がなければ,`ACK_DELAY`を待たずにACKを1回送り,TCPに流し終えてMinecraftもTCPを閉じたらセッションを破棄する
   - 欠落があれば,GAPフラグで通知して再送を待つ
     - `RETRANSMIT_TIMEOUT`の5倍を過ぎたら,連続して受信できた分だけTCPに流して破棄し,警告をログに出す
   - 自分もFINを送信済みなら,待たずに破棄する
