@@ -171,7 +171,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 
 ## Check in the real game
 
-- `scripts/compatibility/check.py` checks a jar with a real server and client, on the versions at one end of its ranges. CI runs it for both ends
+- `scripts/compatibility/check.py` checks a jar with a real server and client, on the versions at one end of its ranges (`oldest` or `newest`), or on Minecraft versions inside the range with their newest loader (such as `26.4`). CI runs it for both ends, and `new-loaders.yml` for the versions inside
 
 ```
 mise run build Forge:26.4
@@ -185,7 +185,9 @@ mise run build Forge:26.4
 - It exits with 1 if the jar failed, and with 75 if a download failed three times
 - The logs and screenshots are in `build/compatibility/results`. The games stay in `build/compatibility` for the next time. Delete it when you are done, because it takes several GB
 - It needs Linux on x86_64, Python 3.12 or later, `bubblewrap`, `xvfb`, `gcc`, `openssl`, `libxtst6`, `xrandr` and Mesa. No window is shown
-- If a jar fails in a PR of Renovate or `new-minecraft.yml`, CI opens an issue. In every PR, the logs are in the artifact `check-failed-<runtime>-<version>`
+- If a jar fails in a PR of Renovate or `new-minecraft.yml`, or in `new-loaders.yml`, an issue is opened. In every run, the logs are in the artifact `check-failed-<runtime>-<version>`
+  - Each jar has one open issue. Its other failures are added as a comment
+  - A failure that an issue of the jar already names is not reported again, also if the issue is closed
 
 ## CI/CD
 
@@ -212,7 +214,7 @@ mise run build Forge:26.4
 - A ruleset of `main` requires a PR, but no checks and no approval. If you add rules, make sure they do not stop `POST /merges` in `new-minecraft.yml` and the automatic merges of Renovate. Do not make the jar jobs required checks, because they do not run in some PRs
 - Before opening a PR to `dev`, build the modules you changed locally with `mise run build <runtime:version>`. CI builds all modules that the change can affect
 - PR checks (`.github/workflows/ci.yml`)
-  - The format and lint checks and the core tests always run
+  - The format and lint checks, the core tests and the tests of the scripts (`python3 -m unittest discover -s scripts/tests`) always run
   - Only the modules that the changes can affect are built (`scripts/minecraft/changed.py`), in PRs to `dev` and to `main`
 
 | Changed files | Modules built |
@@ -251,11 +253,19 @@ mise run build Forge:26.4
     - It is not merged if CI failed, has not finished, or has no result
     - To stop a PR, add the label `stop-updating`. If you only close it, it is created again and merged
   - It looks for new versions about every 4 hours. While no Renovate PR has ever been merged, this is once a day
-  - It proposes only versions for the newest Minecraft version of each module. It does not propose versions for snapshots, or for modules whose `loaderRange` has an end
+  - It proposes only versions for the newest Minecraft version of each module. `new-loaders.yml` checks the others. It does not propose versions for snapshots, or for modules whose `loaderRange` has an end
   - NeoForge betas are proposed only for Minecraft versions that use a beta. When the official release is out, that one is proposed
   - If the next version comes out before the merge, the same PR is updated
   - If the build does not pass, fix it on the branch of that PR, and raise `c` of the jars that the fix changes. After a manual commit, Renovate neither updates nor merges the PR, so a person merges it
   - The settings in `renovate.json` on `main` are used. To stop it, add `"enabled": false` in `main` and close the remaining PRs
+- New loaders for the older Minecraft versions of a range (`.github/workflows/new-loaders.yml`)
+  - Once a day, it looks for the newest loader and Fabric API of every Minecraft version in the range of each jar, except the newest checked one. It builds the jars that have not passed with them yet from `main`, and checks them in the real game
+  - It never opens a PR, and changes neither a commit nor a version. If a jar fails, it opens an issue
+  - What passed is kept for 90 days in the artifact `checked-versions` of its last run, by the name of the jar. After a jar gets a new version, everything is checked again
+    - If the artifact is damaged, delete it, and the one before it is used. To check everything again, delete all of them
+  - What failed is checked again every day, and the run is red until it passes, a newer loader is out, or the jar gets a new version. If a download fails three times, the run is red too, but there is no issue
+  - Not checked: a build that a newer one replaced on the same day, a Fabric API that does not name its exact Minecraft version (some before 1.18.2), and a loader after the end of a closed `loaderRange`
+  - GitHub stops scheduled workflows after 60 days without activity in the repository. Enable them again in Actions
 
 ## License
 
