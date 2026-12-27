@@ -2,6 +2,7 @@ package dev.sugawa.serverunneedglobalip.core.relay;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import dev.sugawa.serverunneedglobalip.core.TestData;
@@ -17,6 +18,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 
@@ -82,6 +84,29 @@ class RelayTest {
             try (Socket player = connect(destination)) {
                 assertArrayEquals(MESSAGE, TestData.readAll(player.getInputStream()));
             }
+        }
+    }
+
+    @Test
+    void addressIsKeptUntilSlowMinecraftHandlesPlayerWhoLeft() throws Exception {
+        try (SugPeer server = new SugPeer(CONFIG);
+                SugPeer client = new SugPeer(CONFIG)) {
+            SugPeer.Link link = SugPeer.link(server, client);
+            CountDownLatch forgotten = closedLatch(link.server);
+            ServerRelay.start(link.server, minecraft.getLocalPort(), addresses);
+            try (Socket player = connect(ClientRelay.start(link.client))) {
+                player.getOutputStream().write(1);
+            }
+            assertFalse(forgotten.await(1500, TimeUnit.MILLISECONDS));
+
+            try (Socket onServer = withTimeout(minecraft.accept())) {
+                assertEquals(
+                        Optional.of(client.address.getAddress()),
+                        addresses.find((InetSocketAddress) onServer.getRemoteSocketAddress()));
+                assertEquals(1, onServer.getInputStream().read());
+                assertEquals(-1, onServer.getInputStream().read());
+            }
+            forgotten.await();
         }
     }
 
