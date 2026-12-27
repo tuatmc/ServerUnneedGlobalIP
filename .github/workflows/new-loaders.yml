@@ -57,6 +57,7 @@ jobs:
         with:
           name: passed-before
           path: state/checked-versions
+          overwrite: true
           retention-days: 7
 
   check:
@@ -79,7 +80,7 @@ jobs:
         with:
           pattern: passed-*
           path: passed
-      - run: find passed -type f -exec cat {} + | sort -u | tee checked-versions
+      - run: find passed -type f ! -name attempt -exec cat {} + | sort -u | tee checked-versions
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: checked-versions

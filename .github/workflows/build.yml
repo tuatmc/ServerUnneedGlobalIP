@@ -136,18 +136,24 @@ jobs:
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" $VERSIONS
         env:
           VERSIONS: ${{ matrix.versions }}
+      # A re-run replaces the results of the earlier attempt only if it has a file to upload
+      - if: always()
+        run: mkdir -p build/compatibility/results && echo "$GITHUB_RUN_ATTEMPT" > build/compatibility/results/attempt
       # A job that reaches its time limit is cancelled, but its results count
       - if: ${{ always() && matrix.versions }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: passed-${{ matrix.runtime }}-${{ matrix.minecraft }}
-          path: build/compatibility/results/*/passed
-          if-no-files-found: ignore
+          path: |
+            build/compatibility/results/attempt
+            build/compatibility/results/*/passed
+          overwrite: true
           retention-days: 7
       # There is no report if only a download failed
-      - if: ${{ always() && hashFiles('build/compatibility/results/*/report.md') != '' }}
+      - if: ${{ always() && (github.run_attempt > 1 || hashFiles('build/compatibility/results/*/report.md') != '') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: check-failed-${{ matrix.runtime }}-${{ matrix.minecraft }}
           path: build/compatibility/results
+          overwrite: true
           retention-days: 7
