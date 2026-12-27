@@ -2,9 +2,11 @@
 
 Host a Minecraft server without a global IP or port forwarding.
 
+For Forge (Minecraft 1.7.10 and later), Fabric (1.14 and later) and NeoForge (1.20.1 and later).
+
 ## How to use
 
-1. Install on server and client.
+1. [Choose the jar](docs/en/usage.md#choose-the-jar) for your loader and Minecraft version, and install it on server and client.
 2. Start server.
 3. Share the address printed in server console. (`<randnum>.srv.us`)
 4. Add it to the server list and join.

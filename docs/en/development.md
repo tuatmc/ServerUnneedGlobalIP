@@ -22,8 +22,10 @@ mise run raise <a|b|c> <target>...
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
   - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 run the tests of `core/java8`. JDK 8, 16 and 17 run Minecraft 1.20.4 and earlier in development
+  - Run `mise install` again when `mise.toml` changes. If one JDK is missing, `JDK8`, `JDK16` and `JDK17` are all empty
 - Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.2`)
   - `client` and `server` run the oldest Minecraft and loader of the module, or the newest ones with `newest`
+  - They start the mod too. With the default settings, `server` contacts the STUN servers and opens a real tunnel to srv.us. NeoForge does not ask for the EULA first. To keep it local, run it without a network
 - `mise run build` builds everything if nothing is specified, which prepares every Minecraft. Build the modules you changed instead
   - If a version is specified, only that version is built, without the format and lint checks
 
@@ -121,17 +123,6 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 - Raise the version of every jar that changes for users, before opening the PR from `dev` to `main`. Changing only the `newest...` keys does not change the jar
   - A PR to `main` shows a notice for each module whose jar can change while its version stays. `./scripts/minecraft/changed.py --unraised <base> <head>` prints them locally
 
-## Supported versions
-
-| Runtime | Modules |
-| --- | --- |
-| Fabric | 1.17, 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
-| Forge | 1.18, 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
-| NeoForge | 1.20.2, 1.21, 1.21.11, 26.2, 26.4 |
-
-- The ranges are in `gradle.properties` of each module
-- Fabric needs Fabric API
-
 ## Adding a new Minecraft version
 
 - First check whether the existing jar works with it. Add a module only if it does not
@@ -142,7 +133,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
     - Forge: a Forge for the release is out. The latest version is used
     - NeoForge: a NeoForge for the release is out. The newest official release is used, or the newest beta if there is none
   - It checks every 6 hours. It can also be run by hand. Snapshots and loaders for snapshots are not covered
-- The PR changes only the `gradle.properties` of one module, and on Forge also its `pack.mcmeta`
+- The PR changes only the `gradle.properties` of one module, and on Forge also its `pack.mcmeta`. If it widens a range, also the row of the jar in both `usage.md` files
 
 | Release | Change | Jar |
 | --- | --- | --- |
@@ -153,12 +144,12 @@ mise run raise b Forge:1.20.6 Fabric:26.4
   - Even if `main` advances in the meantime, it is merged without building again unless there is a conflict. Everything is built in the Release after the merge
   - PRs whose target is no longer `main`, and PRs that got more commits, are not merged
 - Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any other release after that range counts too, because the range would be widened over a release that may not work. For example, if the PR for 26.5 is not merged, nothing is proposed for 26.5.1 and 26.6 until the range of a module contains 26.5
-- After it is merged automatically, check startup, the display in the server list and joining in the real game, on the new release and on the version of the module name
+- When it widens a range, the script changes the Minecraft versions in the jar's row, such as `26.4.x` to `26.4 – 26.5.x`. If it does not find exactly one row for the jar in each `usage.md`, it stops with an error
 - If a PR remains as a draft, open the failed run from "CI" in the PR
   - If it is a temporary failure such as a network error, press "Re-run failed jobs", and it continues up to the merge
   - If the code can be changed so that one jar works with the whole range, do so on the branch of the PR. If the PR did not raise `version`, raise its `c`
   - Otherwise, add a module as below
-  - After a push, the CI of the PR runs. When it passes, test it in the real game, and a person reviews and merges it
+  - After a push, the CI of the PR runs. When it passes, a person reviews and merges it
 
 ### Adding a module
 
@@ -168,7 +159,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
    - The module before it stays as it is. Only if its range contained the release, the range now ends before the release, and `c` is raised
 3. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
 4. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
-5. Add the module to the table in "[Supported versions](#supported-versions)" and to `usage.md`
+5. Add the module to the tables in `usage.md`. If the range of the module before it changed, correct its row too
 
 - Detecting and rewriting can also be done locally. Python 3.11 or later is needed
 
@@ -214,7 +205,7 @@ mise run build Forge:26.4
 - A change to mod features is a change to files that can change the contents of the jars (`core/`, `Fabric/`, `Forge/`, `NeoForge/`, `gradle/`, `*.gradle.kts`, `gradle.properties`, `gradlew*`, `LICENSE`, `licenses/`). Changes to support new loaders and Minecraft versions are excluded
 - The person who merged into `main` checks that its Release run (including the merge into `dev`) succeeded
 - PRs from `dev` to `main`
-  - Before opening one, test in the real game. In Actions, also check for failures of runs started by a bot (such as the Release after an automatic merge), because failures are not notified
+  - Before opening one, test in the real game what CI does not check, such as changed settings, error screens and the real srv.us. In Actions, also check for failures of runs started by a bot (such as the Release after an automatic merge), because failures are not notified
   - Merge it with a merge commit. Do not squash. Do not delete `dev` after the merge
   - If `main` is merged into `dev` while the PR is open, the CI of the latest commit waits for approval. Press "Approve workflows to run" in the PR to run it
 - Write `Closes`, which closes an issue, in the PR to `main`. It does not close the issue in a PR to `dev`, so write them all in the PR from `dev` to `main`
@@ -293,7 +284,7 @@ mise run build Forge:26.4
 - Write source comments, Javadoc, commit messages and PRs in English
 - When you change `docs/ja` or `docs/en`, make the same change in both
 - When you change a config item, also change the example files in `docs/ja/config` and `docs/en/config`
-  - The ones in `docs/en/config` are the same as the files generated with the default values. The ones in `docs/ja/config` differ only in that the comments are in Japanese
+  - The ones in `docs/en/config` are the same as the files that the `core/java21` jars generate with the default values. `core/java8` differs only in the default and the comment of `GENERATE_KEY_TYPE` and in the example in the comment of `KEY`. The ones in `docs/ja/config` differ only in that the comments are in Japanese
 
 ### Config
 
@@ -304,12 +295,11 @@ mise run build Forge:26.4
 - Forge, NeoForge with `core/java21`
   - The config provider is implemented with the standard config feature of each
   - On NeoForge, the config type for servers (`SERVER`, or `SYNCED` on 26.3 and later) is not used, so that the server settings are not sent to players
-  - On NeoForge, the standard feature is not allowed to recreate files that cannot be read as toml or files edited while running. The values read at startup stay in use
-  - On NeoForge, when missing config items and the like are added, unknown items and comments written by the user are removed. The original file remains as `.bak`
+  - On NeoForge from 1.21, the standard feature is not allowed to recreate files that cannot be read as toml or files edited while running. The values read at startup stay in use
+  - When missing config items and the like are added, unknown items and comments written by the user are removed. The original file remains as `.bak`
     - The comments are compared too, so changing the description of a config item rewrites existing files once at the next start
-  - On Forge, the file is read only once with the standard config definition (`ForgeConfigSpec`), and it is not registered with Forge's management
+  - On Forge, and on NeoForge for 1.20.5 and 1.20.6, the file is read only once with the standard config definition (`ForgeConfigSpec`, `ModConfigSpec`), and it is not registered with the loader
     - If it were registered, it would be reread and rewritten on edits while running, and written back at shutdown too. The server that the player joins could also change the values
-    - Adding missing config items and the like works in the same way as on NeoForge, and the original file remains as `.bak`
 - `core/java8`, on every runtime
   - One config provider reads the files with Night Config, because Forge before 1.13 has no standard config feature for toml
   - When it adds missing config items, it keeps unknown items and comments. The original file remains as `.bak`
@@ -322,7 +312,7 @@ mise run build Forge:26.4
   - Relative paths are based on the game directory passed by the runtime
 - When core writes the value of a config item, on every runtime it rereads the file with Night Config, changes only that item, and writes the file
 - When missing config items are added and when a value is written, the file is overwritten in place instead of replaced, so that its permissions do not change. Night Config does the formatting
-  - The standard feature of NeoForge replaces the file, so before registering, the file is corrected and written with `ModConfigSpec`, and the standard feature is not left to correct it
+  - The standard feature of NeoForge from 1.21 replaces the file, so before registering, the file is corrected and written with `ModConfigSpec`, and the standard feature is not left to correct it
   - `.bak` is created with the same name as the standard of Forge and NeoForge. NeoForge's own backup does not run if the mod adds the items first, and it is private and cannot be called, so the mod makes its own. Fabric with `core/java21` does not create one
 - On every runtime, a file that cannot be read as toml is not rewritten
   - The server shows the reason and the action to take, and does not start ServerUnneedGlobalIP. Minecraft keeps running
