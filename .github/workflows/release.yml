@@ -7,14 +7,17 @@ on:
     inputs:
       jars:
         description: >-
-          Only for jars that an earlier run left over: build and upload just these, such as "Forge:1.20 Fabric:26.4".
-          Look at the Files tab on CurseForge first
+          Jars that are missing on CurseForge although an earlier run should have uploaded them, such as "Forge:1.20
+          Fabric:26.4". Look at the Files tab there first. Without this, nothing is uploaded
         type: string
 
 permissions:
   contents: read
 
-concurrency: release
+# The default cancels a waiting run when another one starts to wait
+concurrency:
+  group: release
+  queue: max
 
 defaults:
   run:
@@ -61,10 +64,10 @@ jobs:
       modules: ${{ needs.select.outputs.modules }}
 
   # scripts/curseforge/history.py finds the jobs and steps from here on by their names.
-  # A run that planned its uploads is the only one that does them, so a run for listed jars has another name
+  # A run that planned its uploads is the only one that does them
   plan:
     needs: build
-    name: ${{ inputs.jars && 'Plan the listed uploads' || 'Plan the uploads' }}
+    name: Plan the uploads
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -79,12 +82,7 @@ jobs:
           persist-credentials: false
       - id: plan
         run: |
-          if [ -n "$JARS" ]; then
-            uploads=$(./scripts/curseforge/plan.py --named "$JARS")
-          else
-            base=$(./scripts/curseforge/base.py)
-            uploads=$(./scripts/curseforge/plan.py --since "$base")
-          fi
+          uploads=$(./scripts/curseforge/plan.py --release "$JARS")
           echo "uploads=$uploads" >> "$GITHUB_OUTPUT"
           ./scripts/curseforge/table.py <<< "$uploads" | tee -a "$GITHUB_STEP_SUMMARY"
         env:
@@ -113,6 +111,7 @@ jobs:
           path: jars
       - id: prepare
         run: |
+          echo "::notice::Project ID on CurseForge: $CURSEFORGE_PROJECT_ID"
           uploads=$(./scripts/curseforge/prepare.py jars <<< "$UPLOADS")
           echo "uploads=$uploads" | tee -a "$GITHUB_OUTPUT"
         env:
@@ -120,12 +119,13 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
 
-  # One job for each jar, so that "Re-run failed jobs" uploads only what is missing
+  # One job for each jar, so that "Re-run failed jobs" uploads only what is missing. The first jar that is not stored
+  # stops the others, because the cause is probably the same, such as a wrong project
   upload:
     needs: check-uploads
     name: Upload ${{ matrix.jar }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       max-parallel: 1
       matrix:
         include: ${{ fromJSON(needs.check-uploads.outputs.uploads) }}
@@ -147,13 +147,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JAR: ${{ matrix.jar }}
-      - if: steps.before.outputs.result != 'stored'
+      - if: steps.before.outputs.result == 'not stored'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ matrix.artifact }}
           path: jars
       - id: send
-        if: steps.before.outputs.result != 'stored'
+        if: steps.before.outputs.result == 'not stored'
         name: Send the jar
         run: ./scripts/curseforge/send.py "jars/$JAR" | tee -a "$GITHUB_OUTPUT"
         env:
@@ -167,3 +167,21 @@ jobs:
         run: |
           echo "::error::CurseForge did not store the jar. The step before shows its answer. \"Re-run failed jobs\" sends it again."
           exit 1
+
+  # An unclear jar only fails its own job in the attempt that sent it, so that a re-run gets to the other jars
+  unclear:
+    needs: upload
+    if: ${{ always() && needs.upload.result != 'skipped' }}
+    name: Look for unclear uploads
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/curseforge/before.py --unclear
+        env:
+          GH_TOKEN: ${{ github.token }}

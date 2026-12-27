@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,19 +17,41 @@ from unittest import mock
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path += [str(SCRIPTS / folder) for folder in ("curseforge", "minecraft", "compatibility")]
 import api
+import history
 import modules
 import plan
 import prepare
 import send
 import targets
-from history import NOT_STORED, STORED, UNCLEAR, base_commit, result_before
+from history import NOT_STORED, STORED, UNCLEAR, results_before
 from modules import Module
+from versions import raised_since
 
 TOKEN = "secret-token"
 DECLARATION = "version={}\nchangelog={}\ncore=java21\nminecraftRange=[26.4,)\nnewestMinecraft={}\n"
 
+# The runs of the release workflow on main on 2026-12-28, from the oldest: event, actor and attempts. They are from before
+# the uploads, so none has a plan job
+OLD_RUNS = [
+    ("push", "sugawa197203", 1),
+    ("workflow_dispatch", "sugawa197203", 1),
+    *[("push", "sugawa197203", 1)] * 5,
+    ("workflow_dispatch", "github-actions[bot]", 1),
+    ("workflow_dispatch", "github-actions[bot]", 1),
+    *[("push", "sugawa197203", 1)] * 5,
+    ("push", "renovate[bot]", 1),
+    ("push", "sugawa197203", 2),
+    ("push", "renovate[bot]", 1),
+    ("push", "sugawa197203", 2),
+    *[("push", "sugawa197203", 1)] * 3,
+    ("push", "renovate[bot]", 2),
+    ("push", "sugawa197203", 2),
+    *[("push", "renovate[bot]", 1)] * 2,
+]
 
-class RaisedJars(unittest.TestCase):
+
+class Repository(unittest.TestCase):
+    """A repository with a main branch and one module."""
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -36,44 +59,175 @@ class RaisedJars(unittest.TestCase):
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(directory.name)
         self.enterContext(mock.patch.object(modules, "ROOT", Path(directory.name)))
+        self.enterContext(mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}))
         self.git("init", "-q")
-        self.declare("Fabric", "1.0.9", "First.")
-        self.declare("Forge", "1.0.0", "First.")
-        self.before = self.commit()
 
     def git(self, *arguments):
         identity = ["-c", "user.name=test", "-c", "user.email=test@localhost", "-c", "commit.gpgsign=false"]
         return subprocess.run(["git", *identity, *arguments], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
-    def declare(self, runtime, version, changelog, newest="26.4"):
+    def declare(self, runtime, version, changelog=None, newest="26.4"):
         file = Path(runtime, "26.4", "gradle.properties")
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(DECLARATION.format(version, changelog, newest))
+        file.write_text(DECLARATION.format(version, changelog or f"New in {version}.", newest))
 
     def commit(self):
         self.git("add", "-A")
         self.git("commit", "-qm", "test", "--allow-empty")
         return self.git("rev-parse", "HEAD")
 
-    def raised(self):
+
+class RaisedJars(Repository):
+
+    def setUp(self):
+        super().setUp()
+        self.declare("Fabric", "1.0.9", "First.")
+        self.declare("Forge", "1.0.0", "First.")
+        self.before = self.commit()
+
+    def raised(self, commit=None):
         self.commit()
-        return [module.directory for module in plan.raised_since(self.before)]
+        return [[module.runtime for module in found] for found in raised_since(commit or self.before)]
 
     def test_only_new_modules_and_higher_versions_count(self):
         self.declare("Fabric", "1.0.10", "Second.")
         self.declare("Forge", "1.0.0", "First.", newest="26.5")
         self.declare("NeoForge", "1.0.0", "First.")
-        self.assertEqual(["Fabric/26.4", "NeoForge/26.4"], self.raised())
+        self.assertEqual([["Fabric", "NeoForge"], []], self.raised())
 
     def test_a_lower_version_or_only_another_changelog_uploads_nothing(self):
         self.declare("Fabric", "1.0.8", "Undone.")
         self.declare("Forge", "1.0.0", "Better text.")
-        self.assertEqual([], self.raised())
+        self.assertEqual([[], []], self.raised())
+
+    def test_a_version_that_comes_back_after_a_revert_is_reported_but_not_uploaded(self):
+        self.git("rm", "-qr", "Forge")
+        self.declare("Fabric", "1.0.8")
+        reverted = self.commit()
+        self.declare("Fabric", "1.0.9", "First.")
+        self.declare("Forge", "1.0.0", "First.")
+        self.assertEqual([[], ["Fabric", "Forge"]], self.raised(reverted))
+        self.declare("Fabric", "1.0.10")
+        self.assertEqual([["Fabric"], ["Forge"]], self.raised(reverted))
 
     def test_a_raised_version_with_the_old_changelog_stops(self):
         self.declare("Fabric", "1.1.0", "First.")
         with self.assertRaisesRegex(SystemExit, "Fabric/26.4$"):
             self.raised()
+
+
+class EarlierRuns(Repository):
+    """The jars that a run uploads, with an answer of GitHub for every run and its jobs."""
+
+    def setUp(self):
+        super().setUp()
+        self.runs, self.jobs = [], {}
+        self.enterContext(mock.patch.object(history, "request", self.answer))
+        self.enterContext(mock.patch.object(history, "retried", lambda action, *arguments: action(*arguments)))
+        for event, actor, attempt in OLD_RUNS:
+            self.add(self.commit(), plan=None, event=event, actor=actor, attempt=attempt)
+        self.declare("Forge", "1.0.0")
+        self.declare("Fabric", "1.0.0")
+        self.first = self.add(self.commit())
+
+    def add(self, commit, plan="success", event="push", actor="person", attempt=1):
+        """Add a finished run. The plan is the result of its plan job, or None if it has no such job."""
+        number = len(self.runs) + 1
+        self.runs.append({"id": number, "workflow_id": 9, "head_branch": "main", "head_sha": commit, "event": event,
+                          "actor": {"login": actor}, "status": "completed", "run_attempt": attempt})
+        names = {"build": "success", **({history.PLAN_JOB: plan} if plan else {})}
+        self.jobs[number] = [{"id": index, "name": name, "conclusion": result, "run_attempt": 1}
+                             for index, (name, result) in enumerate(names.items())]
+        return self.runs[-1]
+
+    def answer(self, path):
+        if path.startswith("git/ref"):
+            return {"object": {"sha": self.runs[-1]["head_sha"]}}
+        if found := re.match(r"actions/runs/(\d+)/jobs", path):
+            return {"total_count": len(self.jobs[int(found[1])]), "jobs": self.jobs[int(found[1])]}
+        commit = re.search(r"head_sha=(\w+)", path)[1]
+        found = [run for run in self.runs if run["head_sha"] == commit]
+        return {"total_count": len(found), "workflow_runs": found}
+
+    def uploads(self, own, *listed):
+        """Return the jars that a run uploads, and what it warns about."""
+        self.git("checkout", "-q", own["head_sha"])
+        own["status"] = "in_progress"
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            found = plan.release(own, modules.named(listed))
+        own["status"] = "completed"
+        return [module.runtime for module in found], log.getvalue().count("::warning::")
+
+    def push(self, forge=None, **values):
+        if forge:
+            self.declare("Forge", forge)
+        return self.add(self.commit(), **values)
+
+    def test_the_first_run_uploads_everything_without_a_warning(self):
+        self.assertEqual((["Fabric", "Forge"], 0), self.uploads(self.first))
+        self.jobs[self.first["id"]][1]["conclusion"] = "skipped"
+        self.assertEqual((["Fabric", "Forge"], 0), self.uploads(self.push()))
+
+    def test_a_push_uploads_what_was_raised_since_the_last_plan(self):
+        self.assertEqual(([], 0), self.uploads(self.push(plan="skipped")))
+        self.assertEqual((["Forge"], 0), self.uploads(self.push("1.0.1", plan="skipped")))
+        self.assertEqual((["Forge"], 0), self.uploads(self.push(plan="failure")))
+        self.assertEqual((["Forge"], 0), self.uploads(self.push()))
+        self.assertEqual(([], 0), self.uploads(self.push()))
+
+    def test_what_github_does_not_show_counts_as_uploaded_with_a_warning(self):
+        jobs = self.jobs[self.first["id"]]
+        for damage in (lambda: jobs[1].update(name="Renamed"), jobs.clear, lambda: self.runs.remove(self.first)):
+            damage()
+            for version, expected in ((None, []), ("1.0.1", ["Forge"])):
+                self.assertEqual((expected, 1), self.uploads(self.push(version)))
+                self.runs.pop()
+            self.git("reset", "-q", "--hard", self.first["head_sha"])
+
+    def test_a_run_without_the_jobs_of_an_attempt_counts_as_uploaded(self):
+        self.first["run_attempt"] = 2
+        self.jobs[self.first["id"]][1]["conclusion"] = "skipped"
+        self.assertEqual(([], 1), self.uploads(self.push()))
+
+    def test_a_push_after_all_history_has_expired_uploads_only_its_own_jars(self):
+        self.runs.clear()
+        self.assertEqual((["Forge"], 1), self.uploads(self.push("1.0.1")))
+
+    def test_an_incomplete_answer_stops(self):
+        own = self.push("1.0.1")
+        with mock.patch.object(history, "request", lambda path: {**self.answer(path), "total_count": 40}):
+            self.assertRaises(ValueError, self.uploads, own)
+
+    def test_a_re_run_uploads_only_if_no_later_run_can_have_taken_over(self):
+        failed = self.push("1.0.1", plan="skipped", attempt=2)
+        self.assertEqual((["Forge"], 0), self.uploads(failed))
+        later = self.push()
+        self.assertRaises(SystemExit, self.uploads, failed)
+        self.jobs[later["id"]][1]["conclusion"] = "success"
+        self.jobs[failed["id"]][1]["conclusion"] = "success"
+        self.assertEqual((["Forge"], 0), self.uploads(failed))
+        self.jobs[failed["id"]].clear()
+        self.assertRaises(SystemExit, self.uploads, failed)
+
+    def test_an_unfinished_run_stops_the_next_one(self):
+        self.push("1.0.1", plan="skipped")["status"] = "queued"
+        self.assertRaises(SystemExit, self.uploads, self.push())
+
+    def test_a_start_by_hand_uploads_only_what_no_push_will_upload(self):
+        by_hand = {"event": "workflow_dispatch", "commit": self.first["head_sha"]}
+        self.assertEqual((["Forge"], 0), self.uploads(self.add(**by_hand), "Forge:26.4"))
+        self.assertEqual(([], 1), self.uploads(self.add(**by_hand)))
+        failed = self.push("1.0.1", plan="skipped")
+        by_hand["commit"] = failed["head_sha"]
+        self.assertRaises(SystemExit, self.uploads, self.add(**by_hand), "Forge:26.4")
+        self.assertEqual((["Fabric"], 0), self.uploads(self.add(**by_hand), "Fabric:26.4"))
+        self.assertEqual((["Forge"], 0), self.uploads(self.push()))
+
+    def test_the_start_after_an_automatic_merge_counts_like_a_push(self):
+        self.push("1.0.1", plan="skipped")
+        started = {"event": "workflow_dispatch", "actor": "github-actions[bot]"}
+        self.assertEqual((["Forge"], 0), self.uploads(self.push(**started)))
+        self.assertEqual(([], 0), self.uploads(self.push(**started)))
 
 
 class Marks(unittest.TestCase):
@@ -106,36 +260,13 @@ class Marks(unittest.TestCase):
             prepare.prepared([fabric], prepare.group_ids(types, versions[1:]))
 
 
-class EarlierRuns(unittest.TestCase):
-    """Runs are numbered by their pushes, and run 3 is the current one."""
-
-    def base(self, *planned):
-        found = [{"id": number, "run_number": number, "head_sha": f"commit {number}"} for number in (4, 3, 2, 1)]
-
-        def jobs_of(number):
-            return [{"name": "Plan the listed uploads", "conclusion": "success"},
-                    {"name": "Plan the uploads", "conclusion": "success" if number in planned else "skipped"}]
-        return base_commit(found[1], found, jobs_of)
-
-    def test_a_run_whose_check_failed_leaves_its_jars_to_the_next_one(self):
-        self.assertEqual("commit 2", self.base(2, 1))
-        self.assertEqual("commit 1", self.base(1))
-        self.assertEqual("commit 1", self.base())
-
-    def test_a_late_re_run_uploads_nothing_that_a_newer_run_has_taken_over(self):
-        self.assertRaises(SystemExit, self.base, 4, 1)
-
-    def test_a_re_run_of_all_jobs_keeps_the_jars_of_the_run(self):
-        self.assertEqual("commit 1", self.base(4, 3, 1))
-
-
 class EarlierAttempts(unittest.TestCase):
 
     def before(self, *attempts):
-        return result_before("Upload a.jar", len(attempts) + 1, [
+        return results_before(len(attempts) + 1, [
             {"name": name, "run_attempt": number, "conclusion": conclusion,
              "steps": [{"name": step, "conclusion": result} for step, result in steps.items()]}
-            for number, (conclusion, steps) in enumerate(attempts, 1) for name in ("Upload a.jar", "Upload b.jar")])
+            for number, (conclusion, steps) in enumerate(attempts, 1) for name in ("a.jar", "b.jar")])["a.jar"]
 
     def steps(self, sent, refused):
         return {"Send the jar": sent, "Fail if CurseForge refused the jar": refused}
@@ -149,9 +280,10 @@ class EarlierAttempts(unittest.TestCase):
         lost_runner = ("failure", {})
         no_setup = ("failure", {"Set up job": "failure"})
         cancelled = ("cancelled", self.steps("cancelled", "skipped"))
-        for attempts in ([], [refused], [stopped_early], [never_started], [no_setup]):
+        cancelled_after_sending = ("cancelled", self.steps("success", "skipped"))
+        for attempts in ([refused], [stopped_early], [never_started], [no_setup]):
             self.assertEqual(NOT_STORED, self.before(*attempts))
-        for attempts in ([unclear], [lost_runner], [cancelled], [unclear, stopped_early]):
+        for attempts in ([unclear], [lost_runner], [cancelled], [cancelled_after_sending], [unclear, stopped_early]):
             self.assertEqual(UNCLEAR, self.before(*attempts))
         self.assertEqual(STORED, self.before(refused, stored))
 
