@@ -25,14 +25,34 @@ LOGIN = rf"{PLAYER}\[/([\d.]+):\d+\] logged in"
 MOD_NAME = r"(serverunneedglobalip(?!-\w+\.toml)|dev\.sugawa|de\.su\.se\.)"
 MOD_ERROR = re.compile(rf"([/\t](WARN|ERROR|FATAL)[\]\t]|^(log_raw)?\s+at ).*{MOD_NAME}", re.IGNORECASE)
 
+# Forge for 1.14.4 to 1.20.1 can crash on its own config before it loads any mod
+FORGE_CONFIG_CRASH = "FMLConfig.loadFrom("
+
 
 class Program:
     """A game that writes a log."""
 
     def __init__(self, command, directory, log: Path, **environment):
-        self._log = log
-        self._process = subprocess.Popen(command, cwd=directory, env={**os.environ, **environment},
-                                         stdin=subprocess.PIPE, stdout=log.open("wb"), stderr=subprocess.STDOUT)
+        self._command, self._directory, self._log = command, directory, log
+        self._environment = {**os.environ, **environment}
+        self._start()
+
+    def _start(self):
+        self._process = subprocess.Popen(self._command, cwd=self._directory, env=self._environment,
+                                         stdin=subprocess.PIPE, stdout=self._log.open("wb"), stderr=subprocess.STDOUT)
+
+    def becomes_ready(self, is_ready):
+        """Wait until the game is ready. Start it once more if Forge crashed on its own config."""
+        result = wait(is_ready, 240, self)
+        if result or self.is_running() or FORGE_CONFIG_CRASH not in self.text():
+            return result
+        self._start_again()
+        return wait(is_ready, 240, self)
+
+    def _start_again(self):
+        crash = self._log.rename(self._log.with_suffix(".crash.log"))
+        print(f"Forge crashed on its own config, starting again: {crash.name}", file=sys.stderr, flush=True)
+        self._start()
 
     def text(self):
         return self._log.read_text(errors="replace")
@@ -42,7 +62,10 @@ class Program:
 
     def finds(self, pattern, seconds):
         """Wait until the log contains the pattern."""
-        return wait(lambda: re.search(pattern, self.text()), seconds, self)
+        return wait(lambda: self.has(pattern), seconds, self)
+
+    def has(self, pattern):
+        return re.search(pattern, self.text())
 
     def stop(self):
         """Give it a moment only. Minecraft can wait long for the disk, also without the mod."""
@@ -93,7 +116,7 @@ class Play:
         self.network.start()
         log = self.results / "server.log"
         self.server = Program(self.game["server_command"], self.game["server"], log, **self.shim)
-        if not self.server.finds(r"Done \(", 240):
+        if not self.server.becomes_ready(lambda: self.server.has(r"Done \(")):
             return "The server did not start"
         if not self.server.finds(r"\[ServerUnneedGlobalIP\] Ready\b", 30):
             return "The mod did not become ready on the server"
@@ -106,7 +129,7 @@ class Play:
             **self.shim, JAVA_TOOL_OPTIONS=options, DISPLAY=Screen.NAME,
             LIBGL_ALWAYS_SOFTWARE="1", ALSOFT_DRIVERS="null",
             SDL_VIDEO_FORCE_EGL="1")  # Minecraft 26.4 finds no graphics otherwise
-        if not wait(self._ask_for_status, 240, self.client):
+        if not self.client.becomes_ready(self._ask_for_status):
             return "The client did not start, or the mod did not ask for the status over https"
 
     def _ask_for_status(self):
