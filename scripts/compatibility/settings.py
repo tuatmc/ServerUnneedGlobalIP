@@ -19,6 +19,8 @@ MOD_CONFIG = {
 SERVER_PROPERTIES = [
     "server-ip=127.0.0.1", f"server-port={SERVER_PORT}", "online-mode=false", "white-list=false", "level-type=flat",
     "view-distance=4", "max-tick-time=-1", "sync-chunk-writes=false",
+    # The first Forge for 1.9 crashes when a villager harvests beetroots
+    "generate-structures=false",
 ]
 OPTIONS = [
     "lang:en_us", "guiScale:2", "renderDistance:4", "pauseOnLostFocus:false", "onboardAccessibility:false",
