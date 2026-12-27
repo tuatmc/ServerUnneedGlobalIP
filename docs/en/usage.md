@@ -310,7 +310,7 @@ These are the config items that are changed most often. See the table in [howtow
 | The server is receiving too many join requests. | Many requests are reaching the server at once. Wait a while and try again |
 | Couldn't get valid information from the server over HTTPS. | Ask the server owner to check that the server is running and connected to srv.us or the tunnel |
 | The config file has an invalid value. | Fix the config item named in the text that follows, in `config/serverunneedglobalip-common.toml` of the client |
-| "Can't resolve hostname" in the server list | Try to join anyway. Joining through this mod can work even so. If it does not, check the spelling of the address |
+| "Can't resolve hostname" in the server list | Check the spelling of the address. If it is correct, ask the server owner to check that the server is running and connected to srv.us or the tunnel |
 | An unexpected error occurred. | Report it to the developer with the log |
 
 - The client log shows the reason, with IP addresses replaced by `<IP>`
