@@ -7,6 +7,7 @@ import dev.sugawa.serverunneedglobalip.minecraft.client.Message;
 import dev.sugawa.serverunneedglobalip.minecraft.client.SugConnector;
 import java.net.InetSocketAddress;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.DialogTexts;
 import net.minecraft.client.gui.screen.ConnectingScreen;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
@@ -19,6 +20,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -29,6 +31,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ConnectingScreenMixin extends Screen {
     /** Screen to return to. */
     @Shadow @Final private Screen parent;
+
+    /** Entry used to join. Null if another mod connects by host and port. */
+    @Unique private ServerData sugEntry;
 
     /** Connection by this mod. Null if not started. */
     @Unique private SugConnector sugConnector;
@@ -49,18 +54,37 @@ abstract class ConnectingScreenMixin extends Screen {
         throw new AssertionError();
     }
 
-    /** Does the same process again after the destination is decided. */
+    /**
+     * Remembers the entry. {@link Minecraft#getCurrentServer} may still have the one of an earlier
+     * attempt.
+     */
+    @ModifyArg(
+            method =
+                    "<init>(Lnet/minecraft/client/gui/screen/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/ServerData;)V",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/Minecraft;setCurrentServer(Lnet/minecraft/client/multiplayer/ServerData;)V"))
+    private ServerData rememberEntry(ServerData entry) {
+        sugEntry = entry;
+        return entry;
+    }
+
+    /**
+     * Does the same process again after the destination is decided. The host can differ from the
+     * entry, because Minecraft before 1.17 has already followed its SRV record.
+     */
     @Inject(method = "connect", at = @At("HEAD"), cancellable = true)
     private void connectToSug(String host, int port, CallbackInfo info) {
-        ServerData server = minecraft.getCurrentServer();
-        if (server == null || !HttpModeServers.contains(host, server.ip)) {
+        if (sugConnector != null || sugEntry == null || !HttpModeServers.contains(sugEntry.ip)) {
             return;
         }
         info.cancel();
         updateStatus(Texts.translate("serverunneedglobalip.connect.checking"));
         sugConnector =
                 new SugConnector(
-                        new TargetServer(host, Optional.empty()),
+                        new TargetServer(sugEntry.ip, Optional.empty()),
                         minecraft,
                         () -> updateStatus(Texts.translate("connect.connecting")),
                         this::connectTo,

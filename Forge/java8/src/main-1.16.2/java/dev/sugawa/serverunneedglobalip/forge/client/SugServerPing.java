@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.multiplayer.ServerAddress;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
@@ -43,7 +42,7 @@ public final class SugServerPing {
                 || !SugClient.mayBeHttpServer(data.ip)) {
             return false;
         }
-        String host = ServerAddress.parseString(data.ip).getHost();
+        String host = data.ip;
         HttpModePing.ping(
                 new TargetServer(host, Optional.empty()),
                 normalPing,
