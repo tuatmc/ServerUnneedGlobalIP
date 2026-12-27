@@ -6,29 +6,90 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 サーバとプレイヤーは,UDP hole punchingで直接通信します.
 仕組みは [howtowork.md](howtowork.md) を参照してください.
 
-## 対応するローダーとバージョン
+## jarを選ぶ
 
-| ローダー | Minecraft | 必要なもの |
+使うローダーの表 ([Forge](#forge),[NeoForge](#neoforge),[Fabric](#fabric)) で,Minecraftのバージョンの行を探してください.最後の列がjarのファイル名です.
+
+- `<バージョン>` は `1.0.0` のような,このModのバージョンです.jarごとに違うことがあります.最も新しいものを使ってください
+- `.x` は,その数字で始まる全てのリリースを表します.例: 26.1.xは26.1,26.1.1,26.1.2
+- ローダーは,表の最低のバージョンか,それより新しいものが必要です.ベータでも構いません
+- サーバとプレイヤーは,それぞれ自分のローダーとMinecraftのバージョンに合うjarを使います
+- Javaは,使うMinecraftのバージョン用のものだけで足ります
+- 表に無いMinecraftのバージョン,スナップショット,LANに公開したシングルプレイには対応しません
+
+### Forge
+
+| Minecraft | Forgeの最低バージョン | jar |
 | --- | --- | --- |
-| Fabric | 26.4, 26.3, 26.2, 26.1, 1.21.1 | 下の表のバージョン以上のFabric Loader,Fabric API |
-| Forge | 26.4, 26.3, 26.2, 26.1, 1.21.1 | 下の表のバージョン以上のForge |
-| NeoForge | 26.4, 26.3, 26.2, 26.1, 1.21.1 | 下の表のバージョン以上のNeoForge |
+| 1.7.10 | 10.13.2.1300 | `serverunneedglobalip-1.7.10-<バージョン>-forge.jar` |
+| 1.8 – 1.8.9 | 11.14.0.1296 | `serverunneedglobalip-1.8-<バージョン>-forge.jar` |
+| 1.9 – 1.12.2 | 12.16.0.1766 | `serverunneedglobalip-1.9-<バージョン>-forge.jar` |
+| 1.13.2 | 25.0.107 | `serverunneedglobalip-1.13.2-<バージョン>-forge.jar` |
+| 1.14.2 – 1.15.2 | 26.0.13 | `serverunneedglobalip-1.14.2-<バージョン>-forge.jar` |
+| 1.16.1 | 32.0.19 | `serverunneedglobalip-1.16.1-<バージョン>-forge.jar` |
+| 1.16.2 – 1.16.5 | 33.0.2 | `serverunneedglobalip-1.16.2-<バージョン>-forge.jar` |
+| 1.17.1 | 37.0.59 | `serverunneedglobalip-1.17.1-<バージョン>-forge.jar` |
+| 1.18 – 1.18.2 | 38.0.6 | `serverunneedglobalip-1.18-<バージョン>-forge.jar` |
+| 1.19 – 1.19.2 | 41.0.1 | `serverunneedglobalip-1.19-<バージョン>-forge.jar` |
+| 1.19.3 | 44.0.0 | `serverunneedglobalip-1.19.3-<バージョン>-forge.jar` |
+| 1.19.4 | 45.0.0 | `serverunneedglobalip-1.19.4-<バージョン>-forge.jar` |
+| 1.20 – 1.20.1 | 46.0.1 | `serverunneedglobalip-1.20-<バージョン>-forge.jar` |
+| 1.20.2 – 1.20.4 | 48.0.0 | `serverunneedglobalip-1.20.2-<バージョン>-forge.jar` |
+| 1.20.6 – 1.21.5 | 50.0.0 | `serverunneedglobalip-1.20.6-<バージョン>-forge.jar` |
+| 1.21.6 – 1.21.10 | 56.0.0 | `serverunneedglobalip-1.21.6-<バージョン>-forge.jar` |
+| 1.21.11 – 26.1.x | 61.0.0 | `serverunneedglobalip-1.21.11-<バージョン>-forge.jar` |
+| 26.2 – 26.3.x | 65.0.0 | `serverunneedglobalip-26.2-<バージョン>-forge.jar` |
+| 26.4.x | 67.0.4 | `serverunneedglobalip-26.4-<バージョン>-forge.jar` |
 
-| Minecraft | Fabric Loader | Forge | NeoForge | Java |
-| --- | --- | --- | --- | --- |
-| 26.4 | 0.20.0 | 67.0.6 | 26.4.0.34-beta | 25 |
-| 26.3 | 0.19.3 | 66.1.0 | 26.3.0.76 | 25 |
-| 26.2 | 0.18.4 | 65.1.0 | 26.2.0.57 | 25 |
-| 26.1 | 0.18.4 | 62.0.0 | 26.1.0.1-beta | 25 |
-| 1.21.1 | 0.15.11 | 52.0.0 | 21.1.1 | 21 |
+### NeoForge
 
-- 使うローダーとMinecraftのバージョンに合うjarを選んでください.例: Forgeの26.4用は `serverunneedglobalip-<Modのバージョン>-forge-26.4-<Forgeのバージョン>.jar`
-  - 最後の数字はビルドに使ったローダーのバージョンです.同じでなくても,上の表のバージョン以上なら動きます
-- 各jarは,そのバージョン以上で,次のバージョンより前のMinecraftで動きます.例: 26.1用は26.1,26.1.1,26.1.2
-- 1.21.1用のjarは1.21.1だけで動きます
-- Minecraftのスナップショットには対応しません.正式リリースのMinecraft向けのローダーは,上の表のバージョン以上ならベータにも対応します
-  - 26.1と26.1.1用のNeoForgeはベータだけです
-- 専用サーバだけに対応します.LANに公開したシングルプレイには対応しません
+| Minecraft | NeoForgeの最低バージョン | jar |
+| --- | --- | --- |
+| 1.20.1 | 47.1.60 | `serverunneedglobalip-1.20-<バージョン>-forge.jar` |
+| 1.20.2 – 1.20.4 | 20.2.21-beta | `serverunneedglobalip-1.20.2-<バージョン>-neoforge.jar` |
+| 1.20.5 – 1.20.6 | 20.5.0-beta | `serverunneedglobalip-1.20.5-<バージョン>-neoforge.jar` |
+| 1.21 – 1.21.10 | 21.0.82-beta | `serverunneedglobalip-1.21-<バージョン>-neoforge.jar` |
+| 1.21.11 – 26.1.x | 21.11.0-beta | `serverunneedglobalip-1.21.11-<バージョン>-neoforge.jar` |
+| 26.2 – 26.3.x | 26.2.0.0-beta | `serverunneedglobalip-26.2-<バージョン>-neoforge.jar` |
+| 26.4.x | 26.4.0.0-beta | `serverunneedglobalip-26.4-<バージョン>-neoforge.jar` |
+
+- 1.20.1用のNeoForgeでは,Forge用のjarを使います
+
+### Fabric
+
+| Minecraft | Fabric Loaderの最低バージョン | Fabric APIの最低バージョン | jar |
+| --- | --- | --- | --- |
+| 1.14 – 1.15.2 | 0.12.0 | 0.2.7+build.127 | `serverunneedglobalip-1.14-<バージョン>-fabric.jar` |
+| 1.16 – 1.16.1 | 0.11.0 | 0.14.0+build.371-1.16 | `serverunneedglobalip-1.16-<バージョン>-fabric.jar` |
+| 1.16.2 – 1.16.5 | 0.11.0 | 0.17.2+build.396-1.16 | `serverunneedglobalip-1.16.2-<バージョン>-fabric.jar` |
+| 1.17 – 1.18.2 | 0.11.3 | 0.34.9+1.17 | `serverunneedglobalip-1.17-<バージョン>-fabric.jar` |
+| 1.19 – 1.19.2 | 0.14.6 | 0.55.1+1.19 | `serverunneedglobalip-1.19-<バージョン>-fabric.jar` |
+| 1.19.3 | 0.14.10 | 0.68.1+1.19.3 | `serverunneedglobalip-1.19.3-<バージョン>-fabric.jar` |
+| 1.19.4 | 0.14.14 | 0.75.3+1.19.4 | `serverunneedglobalip-1.19.4-<バージョン>-fabric.jar` |
+| 1.20 – 1.20.1 | 0.14.21 | 0.83.0+1.20 | `serverunneedglobalip-1.20-<バージョン>-fabric.jar` |
+| 1.20.2 – 1.20.4 | 0.14.22 | 0.89.0+1.20.2 | `serverunneedglobalip-1.20.2-<バージョン>-fabric.jar` |
+| 1.20.5 – 1.21.10 | 0.15.10 | 0.97.5+1.20.5 | `serverunneedglobalip-1.20.5-<バージョン>-fabric.jar` |
+| 1.21.11 | 0.17.3 | 0.139.4+1.21.11 | `serverunneedglobalip-1.21.11-<バージョン>-fabric.jar` |
+| 26.1.x | 0.18.4 | 0.144.0+26.1 | `serverunneedglobalip-26.1-<バージョン>-fabric.jar` |
+| 26.2 – 26.3.x | 0.18.4 | 0.152.1+26.2 | `serverunneedglobalip-26.2-<バージョン>-fabric.jar` |
+| 26.4.x | 0.20.0 | 0.169.2+26.4 | `serverunneedglobalip-26.4-<バージョン>-fabric.jar` |
+
+- [Fabric API](https://modrinth.com/mod/fabric-api) も `mods` フォルダに入れます.使うMinecraftのバージョン用のものを選んでください
+
+### Minecraftのバージョンによる違い
+
+どのバージョンでも同じように動きます.主な違いは次のとおりです.
+
+| Minecraft | 違い |
+| --- | --- |
+| 1.7.10 – 1.16.1のForge | このModのサーバのpingのアイコンが,httpsの応答にかかった時間を表します.ほかでは,pingのアイコンは出ません |
+| 1.16より前 | `enable-status` が無いので,サーバは一覧の情報を必ず出します |
+| 1.17より前 | `ED25519` の鍵は使えません |
+| 1.18より前 | `hide-online-players` が無いので,参加しているプレイヤーの名前を隠せません |
+| 1.20.2より前 | `log-ips` が無いので,接続できなかったプレイヤーのアドレスが必ずコンソールに出ます |
+| 1.20.4以前 | 自動で作る鍵は `ECDSA` です.1.20.5からは `ED25519` です |
+| 26.3以降 | 新しく作ったサーバは,ホワイトリストが有効です |
+| 26.4以降 | `allowed-connection-ids` を設定すると,IDを知っている人だけが参加できます |
 
 ## 導入
 
@@ -48,7 +109,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 
 - サーバのグローバルIPは,サーバアドレスを知っている人とsrv.usの運営者に見えます
 - プレイヤーのグローバルIPは,サーバとsrv.usの運営者に見えます.参加する人にも伝えてください
-- 参加しているプレイヤーの名前とUUIDは,サーバアドレスを知っている人とsrv.usの運営者に見えます.`server.properties` の `hide-online-players` を `true` にすると隠せます
+- 参加しているプレイヤーの名前とUUIDは,サーバアドレスを知っている人とsrv.usの運営者に見えます.Minecraft 1.18以降では,`server.properties` の `hide-online-players` を `true` にすると隠せます
 - srv.usは,このModとは関係のない第三者が無料で提供しているサービスです.[公式ページ](https://srv.us) の記載に従って使ってください
   - 止まることがあります.使いすぎると,費用の負担を求められることがあります
   - 接続元のIPとポート,SSHのユーザー名と鍵,接続,転送量が最大1日記録されます.通信の中身は記録しないとされています
@@ -66,7 +127,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 1. Modを入れてサーバを起動します.設定は要りません.コンソールに次のような行が出ます
 
 ```
-Saved the srv.us host key. ssh-ed25519 SHA256:... (...)
+Saved the srv.us host key. <鍵の種類> SHA256:... (...)
 [ServerUnneedGlobalIP] Server address: <ランダムな文字>.srv.us
 [ServerUnneedGlobalIP] Ready. Players can join with the server address above
 ```
@@ -76,11 +137,10 @@ Saved the srv.us host key. ssh-ed25519 SHA256:... (...)
 - 1行目は,srv.usのホスト鍵を保存したことを表します.初めてつないだときだけ出ます
 - 3行目は,準備ができて,上のアドレスで参加できることを表します
 - ポート開放は不要です.外向きの通信は,TCPの22番ポート (srv.us) とUDPを使います
-- アドレスは,起動し直しても変わりません
+- アドレスは,起動し直しても変わりません.`config` フォルダを残せば,Minecraftを更新しても変わりません
 - srv.usとの接続が切れると,自動でつなぎ直します.遊んでいるプレイヤーは切れません
 - Minecraft 26.3以降で新しく作ったサーバは,ホワイトリストが有効です.`/whitelist add <プレイヤー名>` で追加してください
-- Minecraft 26.4の `allowed-connection-ids` にIDを書いたサーバには,`<ID>@<サーバアドレス>` で参加します.IDを知らない人は,参加も一覧の情報を見ることもできません
-  - サーバとプレイヤーの両方で,v0.1.1以上のこのModを使ってください.v0.1.0のサーバは,IDを知らない人にも一覧の情報を見せます
+- `allowed-connection-ids` (Minecraft 26.4以降) にIDを書いたサーバには,`<ID>@<サーバアドレス>` で参加します.IDを知らない人は,参加も一覧の情報を見ることもできません
   - IDが見える相手は「[プライバシー](#プライバシー)」を参照してください
 - `server.properties` の `server-ip` は,空か `127.0.0.1` にしてください.それ以外では始まりません
 - 一覧に出すアイコンは,通常のサーバと同じく,サーバのディレクトリに `server-icon.png` (64x64,約23KBまで) を置きます.ForgeではMODが多いほど上限が小さくなります
@@ -92,10 +152,10 @@ Saved the srv.us host key. ssh-ed25519 SHA256:... (...)
 3. 一覧から選んで参加します
 
 - 一覧でこのModのサーバと分かってから参加してください.分かる前の参加は通常の接続になり,失敗します
-- 一覧には,ping以外が通常のサーバと同じように出ます.人数に重ねると,参加しているプレイヤーの名前が出ます
+- 一覧には,ping以外が通常のサーバと同じように出ます.1.7.10から1.16.1のForgeでは,pingのアイコンはhttpsの応答にかかった時間を表します.人数に重ねると,参加しているプレイヤーの名前が出ます
 - 「更新」を押しても,約15秒前までの人数が出ることがあります
 - 人数が `???` のときは,サーバが情報を出していません.そのまま参加できます
-- MODの互換性は,お使いのローダーが通常の一覧で出すものだけが出ます.NeoForgeと,Fabricの26.2,26.1,1.21.1では何も出ません
+- MODの互換性は,お使いのローダーが通常の一覧で出すものだけが出ます.何も出ないローダーもあります ([howtowork.md](howtowork.md#serverinfo) の表を参照)
 - 人数の欄に赤い文で「NATチェック失敗」と出たら,自分の回線では参加できません (下の「よくあるエラー」を参照)
 - サーバが止まっていると,約30秒後に「サーバーに接続できません」と出ます
 - 待っている間に「サーバーを追加」などの画面を開くと,pingの動く絵が残ることがあります.「更新」を押すと直ります
@@ -106,7 +166,7 @@ Saved the srv.us host key. ssh-ed25519 SHA256:... (...)
 
 | ファイル (`config/ServerUnneedGlobalIP/`) | 内容 |
 | --- | --- |
-| `ed25519` (`GENERATE_KEY_TYPE` によって `ecdsa`,`rsa`) | 秘密鍵.人に渡さないでください |
+| `GENERATE_KEY_TYPE` によって `ecdsa`,`ed25519`,`rsa` | 秘密鍵.人に渡さないでください |
 | 上の名前 + `.pub` | 公開鍵 |
 | `known_hosts` | srv.usのホスト鍵 |
 
@@ -126,6 +186,7 @@ KEY = "C:/Users/<名前>/minecraft_key"
 - `.pub` は付けません.鍵の中身も貼らないでください
 - 区切りは,Windowsでも `/` と書きます
 - パスワード付きの鍵は使えません
+- Minecraft 1.17より前では,ECDSAかRSAの鍵を使ってください.ED25519の鍵は動きません
 - 相対パスは,サーバのディレクトリから始めます
 
 ### 読みやすいアドレスにする
@@ -210,7 +271,7 @@ ngrok http http://127.0.0.1:8080
 | `serverunneedglobalip-common.toml` | サーバとクライアント |
 | `serverunneedglobalip-server.toml` | サーバ |
 
-標準の値の例は [`serverunneedglobalip-common.toml`](config/serverunneedglobalip-common.toml) と [`serverunneedglobalip-server.toml`](config/serverunneedglobalip-server.toml) にあります.このModが作るファイルのコメントは英語ですが,例には日本語のコメントを付けています.
+標準の値の例は [`serverunneedglobalip-common.toml`](config/serverunneedglobalip-common.toml) と [`serverunneedglobalip-server.toml`](config/serverunneedglobalip-server.toml) にあります.Minecraft 1.20.5以降用のjarが作るファイルと同じ値です.1.20.4以前用のjarでは,`GENERATE_KEY_TYPE` の標準の値が `ECDSA` です.このModが作るファイルのコメントは英語ですが,例には日本語のコメントを付けています.
 
 よく変える項目は次のとおりです.全項目は [howtowork.md](howtowork.md#config) の表を参照してください.
 
@@ -219,7 +280,7 @@ ngrok http http://127.0.0.1:8080
 | `MODE` | server | `SRV_US` | `SRV_US` か `HTTP` (大文字小文字を区別します) |
 | `KEY` | server | `""` | SRV_USモードで使うSSHの秘密鍵のファイル.空のときは `config/ServerUnneedGlobalIP/` の鍵を使い (無ければ作る),そのパスをここに書く |
 | `GITHUBLAB_USER` | server | `""` | `KEY` の公開鍵を登録したGitHubかGitLabのユーザー名.空でもよい |
-| `GENERATE_KEY_TYPE` | server | `ED25519` | `KEY` が空のときに使う鍵の種類 (無ければ作る).`ED25519`,`ECDSA`,`RSA` |
+| `GENERATE_KEY_TYPE` | server | `ED25519` (1.20.4以前は `ECDSA`) | `KEY` が空のときに使う鍵の種類 (無ければ作る).`ED25519` (1.17以降),`ECDSA`,`RSA` |
 | `HTTP_PORT` | server | `8080` | 両方のモードで待ち受ける `127.0.0.1` のTCPのポート |
 | `SUG_PORT` | server | `8080` | UDP hole punchingに使うUDPのポート.ルータでの開放は不要 |
 | `SERVER_IP` | server | `""` | サーバのLANのIPv4アドレス.空のときは自動で取得する |
@@ -230,8 +291,8 @@ ngrok http http://127.0.0.1:8080
 - tomlとして読めないファイルは書き換えません
   - サーバは,理由と対処をコンソールに出し,このModを始めません.Minecraftのサーバは動き続けます
   - クライアントは,エラーをログに出して標準の値を使います
-- 欠けた項目を補うときも,ファイルの権限は変わりません.ForgeとNeoForgeでは,元のファイルを残す `.bak` にも同じ権限が付きます.Fabricは `.bak` を作りません
-- ForgeとNeoForgeでは,日本語のコメントが付いたファイル (以前のバージョンが作ったものや,上の例をコピーしたもの) は,次の起動で1回だけ英語のコメントに書き換わります.値と権限は変わりません.自分で書いたコメントは消え,元のファイルは `.bak` に残ります.Fabricでは,今あるコメントは変わりません
+- 欠けた項目を補うときも,ファイルの権限は変わりません.元のファイルは,同じ権限の `.bak` に残ります.1.20.5以降のFabricは `.bak` を作りません
+- 1.20.5以降のForgeとNeoForgeでは,欠けた項目を補うときに,自分で書いたコメントが消えます.日本語のコメントが付いたファイル (以前のバージョンが作ったものや,上の例をコピーしたもの) は,次の起動で1回だけ英語のコメントに書き換わります.値は変わりません
 
 ## よくあるエラー
 
@@ -281,15 +342,15 @@ ngrok http http://127.0.0.1:8080
 | ... is not a private key | `KEY` から `.pub` を除きます |
 | Set KEY to the path of the private key file, not the contents of the key | 鍵の中身を消し,ファイルのパスを書きます |
 | The public key file ... does not match the private key ... | `.pub` を正しいものに直すか,`.pub` を消します |
-| ...could not be read: Invalid integer... など (Fabric) | tomlの書き方の誤りです.Windowsのパスを `\` で書いたときにも出ます.`/` に直します.`the file is not UTF-8` と出たら,ファイルをBOM無しのUTF-8で保存し直します |
-| ... could not be read as TOML (UTF-8 without BOM): ... (ForgeとNeoForge) | 同じくtomlの書き方の誤りです.`\` の後の文字によっては `Invalid escapement` と出ます.`/` に直します.`the file is not UTF-8` と出たら,ファイルをBOM無しのUTF-8で保存し直します |
+| ... could not be read: ...<br>... could not be read as TOML (UTF-8 without BOM): ... | tomlの書き方の誤りです.`Invalid integer` や `Invalid escapement` は,Windowsのパスを `\` で書いたときによく出ます.`/` に直します.`the file is not UTF-8` と出たら,ファイルをBOM無しのUTF-8で保存し直します |
+| Could not create the SSH key at ... | ディレクトリの権限と空き容量を確かめます.`NoClassDefFoundError` と `Ed25519` が続くときは,`GENERATE_KEY_TYPE` を `ECDSA` にします |
 | Could not use the srv.us host key file ... | ファイルとディレクトリの権限を確かめます |
 
 SRV_USモードの動作中に出るもの:
 
 | 表示 | 対処 |
 | --- | --- |
-| Cannot connect to srv.us. Reconnecting automatically. ... | `Reconnected to srv.us` か `Server address` が出れば,何もしなくてかまいません.続くときは,TCPの22番ポートへの外向きの通信が止められていないかを確かめます.遊んでいるプレイヤーは切れませんが,直るまで新しく参加できません |
+| Cannot connect to srv.us. Reconnecting automatically. ... | `Reconnected to srv.us` か `Server address` が出れば,何もしなくてかまいません.続くときは,TCPの22番ポートへの外向きの通信が止められていないかを確かめます.Minecraft 1.17より前では,`KEY` がED25519の鍵でないかも確かめます.遊んでいるプレイヤーは切れませんが,直るまで新しく参加できません |
 | The srv.us host key differs from the saved one, so the connection was stopped. ... | すぐに `known_hosts` を消さないでください.srv.usの公式の情報や別の回線で,本当に鍵が変わったかを確かめます.確かめられたときだけ,表示されたファイルを消して起動し直します |
 | The address named after GITHUBLAB_USER was not assigned. ... | 表示された `Server address` のアドレスで参加できます.ユーザー名と,鍵の登録を確かめて,起動し直します |
 | Could not write ... to KEY in the config file. ... | そのまま使えます.設定ファイルの権限を確かめます |
@@ -299,6 +360,18 @@ SRV_USモードの動作中に出るもの:
   - `so the server icon is not shown` と続くときは,アイコンだけが出ません.`server-icon.png` を小さくして,起動し直してください
   - `even without the server icon` と続くときは,MOTD,バージョン,人数も出ません.MODの数かMOTDの長さが原因です
 - `A player could not connect` の `Reason:` に `No HELLO arrived from the peer` が続くときは,下の「WANからのパケットを落とさないNAT」を確かめてください
+
+### Minecraftとローダーの問題
+
+このModが無くても起きるものです.
+
+| バージョン | 問題 | 対処 |
+| --- | --- | --- |
+| Minecraft 1.7.10,1.8 | 接続中に,まれにゲームが落ちます | もう一度起動します |
+| Forge 12.16.0.1766 (1.9) | 村人がビートルートを収穫すると,サーバが落ちます | より新しいForgeを使います |
+| 1.13.2と1.14.2用のForge | 通常のサーバの確認が終わらず,「サーバーに接続できません」と出ます | 「更新」を押します |
+| 1.17.1用のForge | 最近のJava 17では起動しないことがあります | Java 16を使います |
+| Forge 49.0.2 (1.20.3) | ランチャーがゲームのフォルダを分けていると,クライアントが「Library directory: `libraries` does not exist」で止まります | より新しいForgeを使います |
 
 ## 対応するNATと制限事項
 
@@ -324,7 +397,7 @@ WAN側に届いた新しいパケットを落とさないNAT (ファイアウォ
 
 どちらのモードでも同じです.
 
-- サーバには一覧から参加します.一覧でこのModのサーバと分かる前の「ダイレクト接続」,`--quickPlayMultiplayer`,転送は通常の接続になります
+- サーバには一覧から参加します.一覧でこのModのサーバと分かる前の「ダイレクト接続」,`--quickPlayMultiplayer` (1.20より前は `--server`),転送 (1.20.5以降) は通常の接続になります
 - 一覧では,まず通常の接続を試します.5秒以内に接続できなかったときだけ,`https://<ホスト名>/` に問い合わせます.srv.usもトンネルも25565番ポートに答えないため,一覧に出るまで5秒以上かかります
 - 止まっている通常のサーバ (ポートの無いホスト名) にも,`https://<ホスト名>/` へ1回問い合わせます.表示が最大10秒遅れることがあります
 - サーバは参加の要求の送り主を区別できません.アドレスを知っている第三者が要求を送り続けると,ほかのプレイヤーも参加できなくなることがあります
@@ -355,11 +428,14 @@ net.core.rmem_max = 4194304
 
 - サーバは,次のものをhttpsで公開します.サーバアドレスを知っている人と,srv.usかトンネルの運営者に見えます
   - グローバルIPとポート,LANのIPとMinecraftのポート
-  - 通常のサーバが一覧のために答えるものと同じ情報: MOTD,バージョン,アイコン,人数,参加しているプレイヤーの名前とUUID (最大12人),署名付きチャットを必須にしているか
-  - MODの情報.ForgeではMODの一覧とバージョン,Fabric 26.3以降では互換性の確認を宣言したMODだけ,NeoForgeではMODが入っていることだけ
+  - 通常のサーバが一覧のために答えるものと同じ情報: MOTD,バージョン,アイコン,人数,参加しているプレイヤーの名前とUUID (最大12人),新しいバージョンでは署名付きチャットを必須にしているか
+  - MODの情報.ローダーで違います
+    - Forgeと,20.4.70-beta (1.20.4) より前のNeoForge: MODの一覧とバージョン
+    - 20.4.70-beta以降のNeoForge: MODが入っていることだけ
+    - Fabric: 26.3以降は,互換性の確認を宣言したMODだけ.それより前は無し
 - `server.properties` で,公開する情報と相手を減らせます
-  - `hide-online-players=true`: 参加しているプレイヤーの名前とUUIDを出しません.人数は出ます
-  - `enable-status=false`: アドレスだけを出します.一覧のMOTDは空になり,人数は `???` になります
+  - `hide-online-players=true` (Minecraft 1.18以降): 参加しているプレイヤーの名前とUUIDを出しません.人数は出ます
+  - `enable-status=false` (Minecraft 1.16以降): アドレスだけを出します.一覧のMOTDは空になり,人数は `???` になります
   - `allowed-connection-ids=<ID>` (Minecraft 26.4以降): IDを知っている人だけに出します
     - IDは,srv.usかトンネルの運営者に見えます.参加するときの直接の通信でも暗号化されないので,経路の途中で見えることがあります.ほかで使っているパスワードを書かないでください
 - プレイヤーのグローバルIPとポートは,サーバと,srv.usかトンネルの運営者に見えます (httpsの暗号を解いて中継するため)
@@ -367,7 +443,7 @@ net.core.rmem_max = 4194304
 - srv.usの初回の接続では,相手が本物のsrv.usかを確かめられません.srv.usが,照合に使うホスト鍵の指紋を公開していないためです.2回目からは,保存した鍵と同じかを確かめます
 - 自動で作る鍵には,ユーザー名やホスト名を入れません.`GITHUBLAB_USER` が空なら,srv.usにはユーザー名として `nomatch` を送ります
 - `GITHUBLAB_USER` に名前を書くと,srv.usはその名前をGitHubとGitLabの両方に問い合わせて,`KEY` の公開鍵が登録されているかを調べます
-- サーバのコンソールの `A player could not connect` に相手のアドレスが付くのは,`server.properties` の `log-ips` が `true` のときだけです
+- サーバのコンソールの `A player could not connect` には,相手のアドレスが付きます.Minecraft 1.20.2以降では,`server.properties` の `log-ips` を `false` にすると付きません
 - `/ban-ip` は,プレイヤーの実際のIPアドレスに対して動きます
 
 ## 確かめていないこと
@@ -381,4 +457,6 @@ net.core.rmem_max = 4194304
 - `GITHUBLAB_USER` を使った,名前のアドレス
 - srv.usとの長時間の接続
 - 実際のCloudflare Tunnelとngrokを使ったHTTPモード
-- 26.2と26.1でのSRV_USモードの参加
+- 上の表のjarでの,実際のsrv.usを使ったSRV_USモード
+- 上の表の行の,最初と最後の間にあるMinecraftのバージョンのほとんど
+- ほかのMODとの組み合わせ
