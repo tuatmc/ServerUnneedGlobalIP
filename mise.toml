@@ -1,10 +1,11 @@
 [tools]
-java = ["temurin-25", "temurin-21", "zulu-8", "temurin-17"]
+java = ["temurin-25", "temurin-21", "zulu-8", "temurin-17", "zulu-16"]
 
 [env]
 JDK21 = { value = "{% if tools.java %}{{ tools.java[1].path }}{% endif %}", tools = true }
-JDK8 = { value = "{% if tools.java is defined and tools.java | length == 4 %}{{ tools.java[2].path }}{% endif %}", tools = true }
-JDK17 = { value = "{% if tools.java is defined and tools.java | length == 4 %}{{ tools.java[3].path }}{% endif %}", tools = true }
+JDK8 = { value = "{% if tools.java is defined and tools.java | length == 5 %}{{ tools.java[2].path }}{% endif %}", tools = true }
+JDK17 = { value = "{% if tools.java is defined and tools.java | length == 5 %}{{ tools.java[3].path }}{% endif %}", tools = true }
+JDK16 = { value = "{% if tools.java is defined and tools.java | length == 5 %}{{ tools.java[4].path }}{% endif %}", tools = true }
 
 [tasks.setup]
 run = './gradlew -p core testClasses'
