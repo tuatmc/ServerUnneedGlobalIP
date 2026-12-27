@@ -1,6 +1,7 @@
 pluginManagement {
     repositories {
-        gradlePluginPortal()
+        // The portal redirects what it does not have to Maven Central
+        gradlePluginPortal { content { excludeGroupByRegex("net\\.fabricmc(\\..*)?") } }
         maven("https://maven.fabricmc.net/")
         maven("https://maven.minecraftforge.net/")
     }
