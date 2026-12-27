@@ -101,7 +101,9 @@ newestLoader=64.1.8
 - The jar is built with the oldest Minecraft, loader and Fabric API of its ranges, so it does not change when a new loader comes out
   - With `-Pend=newest`, Gradle compiles the same code with the newest ones instead, into `build/newest`, and creates no jar
   - For `core/java8`, it also creates the jar there, only to compare it. Names in these jars are changed after compiling, so the classes before that do not show everything
-- End `minecraftRange` with `]` if a newer 1.x version needs another jar. In 26.x, end it with `)` at the next version that needs another jar or is not out yet, so that patch releases are included
+- End `minecraftRange` with `]` if a newer 1.x version needs another jar. In 26.x, end it with `)` at the next version that needs another jar, so that patch releases are included
+- Only the newest module of each loader has no upper limit (`[26.4,)`), so that its jar may also work when a new Minecraft comes out. The tests of the scripts fail if the newest module has one, if another module has none, or if two ranges of a loader overlap
+  - `max_format` in `pack.mcmeta` of the newest Forge module is the highest possible number for the same reason
 - Set only the start of `loaderRange`. A loader whose development ended also gets an end
 - Minecraft snapshots are not supported. Loaders for official Minecraft releases are supported from the start of the range, including betas
 - What does not depend on the Minecraft version is in `gradle/libs.versions.toml`
@@ -109,10 +111,11 @@ newestLoader=64.1.8
 ## Versions and jar names
 
 - The name of a jar is `serverunneedglobalip-<module>-<version>-<runtime>.jar`. Example: `serverunneedglobalip-26.2-2.0.0-neoforge.jar`
-- Each jar has its own version `a.b.c`, which a person decides. Only `new-minecraft.yml` raises `c` by itself, when it widens the range of a jar
+- Each jar has its own version `a.b.c`, which a person decides. No workflow changes it
   - `a`: the core was rewritten. It starts at 1 for `core/java8` and at 2 for `core/java21`
   - `b`: a new feature
-  - `c`: a bug fix or a compatibility fix
+  - `c`: a bug fix or a compatibility fix, such as a new upper limit
+  - A jar for a new Minecraft that the jar before it does not work with starts at `a.b.0`, with the same `a.b` as that jar
 - `mise run raise` raises one of them and sets the lower ones to 0. The target is a core or a module
 
 ```
@@ -125,7 +128,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 
 ## Adding a new Minecraft version
 
-- First check whether the existing jar works with it. Add a module only if it does not
+- The newest jar has no upper limit, so it already starts on a new Minecraft. Check whether it works. If it does, nothing is published. Add a module only if it does not
   - Never choose code by the version at run time. The compiler and linters cannot check such code
 - When a loader supports a new official release, GitHub Actions (`.github/workflows/new-minecraft.yml`) does this check. It opens a PR for that loader only, from the branch `minecraft/<runtime>/<version>` to `main`
   - What counts as support, and the loader version used, depend on the loader
@@ -133,33 +136,29 @@ mise run raise b Forge:1.20.6 Fabric:26.4
     - Forge: a Forge for the release is out. The latest version is used
     - NeoForge: a NeoForge for the release is out. The newest official release is used, or the newest beta if there is none
   - It checks every 6 hours. It can also be run by hand. Snapshots and loaders for snapshots are not covered
-- The PR changes only the `gradle.properties` of one module, and on Forge also its `pack.mcmeta`. If it widens a range, also the row of the jar in both `usage.md` files
-
-| Release | Change | Jar |
-| --- | --- | --- |
-| In the range of a module (26.4.2 for `[26.4,26.5)`) | Raises the `newest...` keys | Stays the same |
-| After the last range (26.5 for `[26.4,26.5)`) | Widens the range of the newest module so that it ends at the drop after the release (`[26.4,26.6)`), raises the `newest...` keys and `c` of `version`. On Forge, also raises `max_format` | Needs a new release |
-
-- If the format and lint checks, the core tests and the build of that module with the oldest and the newest versions succeed, it is merged into `main` automatically and Release is run. If they fail, the draft PR remains
+- The PR raises only the `newest...` keys in the `gradle.properties` of one module, both for a patch release (26.4.2) and for a new drop (26.5). CI uses these versions, and they do not go into the jar. The jar, its range and its version stay the same
+- If the format and lint checks, the core tests and the build of that module with the oldest and the newest versions succeed, it is merged into `main` automatically and Release is run
   - Even if `main` advances in the meantime, it is merged without building again unless there is a conflict. Everything is built in the Release after the merge
   - PRs whose target is no longer `main`, and PRs that got more commits, are not merged
-- Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any other release after that range counts too, because the range would be widened over a release that may not work. For example, if the PR for 26.5 is not merged, nothing is proposed for 26.5.1 and 26.6 until the range of a module contains 26.5
-- When it widens a range, the script changes the Minecraft versions in the jar's row, such as `26.4.x` to `26.4 – 26.5.x`. If it does not find exactly one row for the jar in each `usage.md`, it stops with an error
-- If a PR remains as a draft, open the failed run from "CI" in the PR
-  - If it is a temporary failure such as a network error, press "Re-run failed jobs", and it continues up to the merge
-  - If the code can be changed so that one jar works with the whole range, do so on the branch of the PR. If the PR did not raise `version`, raise its `c`
-  - Otherwise, add a module as below
+- Nothing is done if there is already a PR (including closed ones) for that runtime and release. Until it is merged or the range of the module ends before that release, nothing is proposed for later releases in the range either. For example, if the PR for 26.5 is not merged, 26.4.2 is still checked, but not 26.5.1 and 26.6
+- If CI fails, nothing is merged and the PR remains as a draft
+  - If the jar fails in the game or its code does not compile with the new Minecraft, an issue says what to do (see "[Check in the real game](#check-in-the-real-game)" for how issues are opened). A person adds a module as below
+    - If the code can be changed so that one jar works with the whole range, that is possible too. Do so on the branch of the PR, and raise `c`
+  - For anything else there is no issue. Open the failed run from "CI" in the PR and look at the failed job
+    - If a download failed, press "Re-run failed jobs", and it continues up to the merge
+    - Otherwise, fix the cause on the branch of the PR, such as a Gradle plugin that is too old to prepare the new Minecraft
   - After a push, the CI of the PR runs. When it passes, a person reviews and merges it
 
 ### Adding a module
 
 1. Undo the automatic commit on the branch of the PR with `git revert HEAD`
-2. Run `./scripts/minecraft/update.py <runtime> <version> --new-module`
-   - It copies the module before the new one. The new module supports the versions from the release up to the next drop, and its `version` is `a.0.0` with the same `a`
-   - The module before it stays as it is. Only if its range contained the release, the range now ends before the release, and `c` is raised
-3. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
-4. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
-5. Add the module to the tables in `usage.md`. If the range of the module before it changed, correct its row too
+2. End `minecraftRange` of the module that does not work with the release after the versions that work, such as `[26.4,26.5)`, and raise its `c`, such as `mise run raise c Fabric:26.4`
+3. Run `./scripts/minecraft/update.py <runtime> <version> --new-module`
+   - It copies the module before the new one. The new module has no upper limit, or ends at the next module if there is one. Its `version` is `a.b.0` with the same `a.b`
+   - It does not change the module before it
+4. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
+5. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
+6. Add the module to the tables in `usage.md`, and give the row of the module before it an end, such as `26.4.x`
 
 - Detecting and rewriting can also be done locally. Python 3.11 or later is needed
 
@@ -186,6 +185,7 @@ mise run build Forge:26.4
 - The logs and screenshots are in `build/compatibility/results`. The games stay in `build/compatibility` for the next time. Delete it when you are done, because it takes several GB
 - It needs Linux on x86_64, Python 3.12 or later, `bubblewrap`, `xvfb`, `gcc`, `openssl`, `libxtst6`, `xrandr` and Mesa. No window is shown
 - If a jar fails in a PR of Renovate or `new-minecraft.yml`, or in `new-loaders.yml`, an issue is opened. In every run, the logs are in the artifact `check-failed-<runtime>-<version>`
+  - If the code does not compile with the newest versions in such a PR, that is reported too. PRs of people never open an issue
   - Each jar has one open issue. Its other failures are added as a comment
   - A failure that an issue of the jar already names is not reported again, also if the issue is closed
 

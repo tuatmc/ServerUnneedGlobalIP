@@ -20,11 +20,10 @@ def releases():
     return found
 
 
-def pack_formats(minecraft):
-    """Return the resource pack and data pack format numbers."""
+def resource_format(minecraft):
+    """Return the resource pack format, which is lower than the one of data packs."""
     with zipfile.ZipFile(io.BytesIO(_server_jar(minecraft))) as jar:
-        pack = json.loads(jar.read("version.json"))["pack_version"]
-    return int(pack["resource_major"]), int(pack["data_major"])
+        return int(json.loads(jar.read("version.json"))["pack_version"]["resource_major"])
 
 
 def _server_jar(minecraft):

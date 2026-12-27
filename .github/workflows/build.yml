@@ -98,7 +98,8 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ github.ref == 'refs/heads/main' && !matrix.versions && 30 || 1 }}
       # On Forge, compiling again deletes the classes of the build, so compare with a copy
-      - name: Compile with the newest versions and compare the classes
+      - id: newest
+        name: Compile with the newest versions and compare the classes
         if: ${{ !matrix.versions }}
         run: |
           build=$RUNTIME/$MINECRAFT/build
@@ -108,7 +109,8 @@ jobs:
             unzip -q "$build/libs/*.jar" -d "$build/jar"
           fi
           cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
-          ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
+          ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest ||
+            { echo "status=$?" >> "$GITHUB_OUTPUT"; exit 1; }
           if [ "$CLASSES" = jar ]; then unzip -q "$build/newest/libs/*.jar" -d "$build/newest/jar"; fi
           # diff exits with 1 if the classes differ, and with 2 if it fails
           differing=$(diff -rq --exclude=test --exclude=MANIFEST.MF "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ') || [ $? = 1 ]
@@ -131,6 +133,10 @@ jobs:
       - name: Play with the newest versions
         if: ${{ !cancelled() && !matrix.versions && steps.tools.outcome == 'success' }}
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" newest
+      # The games do not reach all of the code. 65 means that it does not compile
+      - name: Write a report if the code does not compile with the newest versions
+        if: ${{ !cancelled() && steps.newest.outputs.status == '65' }}
+        run: ./scripts/compatibility/uncompiled.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT"
       - name: Play with the versions in between
         if: matrix.versions
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" $VERSIONS
@@ -149,7 +155,7 @@ jobs:
             build/compatibility/results/*/passed
           overwrite: true
           retention-days: 7
-      # There is no report if only a download failed
+      # There is no report if only a download or the preparation of the build failed
       - if: ${{ always() && (github.run_attempt > 1 || hashFiles('build/compatibility/results/*/report.md') != '') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

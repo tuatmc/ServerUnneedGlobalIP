@@ -3,8 +3,8 @@
 import subprocess
 import sys
 
-from modules import ROOT, Module, drop_after, parse
-from mojang import pack_formats
+from modules import ROOT, Module, new_range, new_version
+from mojang import resource_format
 
 
 def add_module(previous, minecraft, loader):
@@ -14,8 +14,7 @@ def add_module(previous, minecraft, loader):
     properties = declare(previous, minecraft, loader)
     module.declaration.write_text("".join(f"{name}={value}\n" for name, value in properties.items()))
     if module.runtime == "Forge":
-        resource, data = pack_formats(minecraft)
-        module.set_pack_formats(min_format=resource, max_format=data)
+        module.set_min_format(resource_format(minecraft))
 
 
 def copy_directory(source, target):
@@ -33,11 +32,10 @@ def copy_directory(source, target):
 def declare(previous, minecraft, loader):
     """Return the properties. The found loader is the minimum until an older one is confirmed to work."""
     kept = {name: value for name, value in previous.properties.items() if not name.startswith("oldestBuildable")}
-    version = f"{parse(kept['version'])[0]}.0.0"
-    ranges = {"minecraftRange": f"[{minecraft},{drop_after(minecraft)})", "loaderRange": from_newest(loader, "Loader")}
+    ranges = {"minecraftRange": new_range(previous.runtime, minecraft), "loaderRange": from_newest(loader, "Loader")}
     if "fabricApiRange" in kept:
         ranges["fabricApiRange"] = from_newest(loader, "FabricApi")
-    return {**kept, "version": version, **ranges, **loader.newest}
+    return {**kept, "version": new_version(previous), **ranges, **loader.newest}
 
 
 def from_newest(loader, name):
