@@ -7,7 +7,9 @@ on:
         description: Commit to build instead of the one that triggered the workflow
         type: string
       modules:
-        description: Modules to build, in the form that scripts/minecraft/changed.py prints. All modules if omitted
+        description: >-
+          Modules to build, in the form that scripts/minecraft/changed.py prints. All modules if omitted.
+          With versions, the jar is only checked with these Minecraft versions, not with the ends of its ranges
         type: string
 
 permissions:
@@ -71,7 +73,8 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.modules.outputs.modules) }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    # A game that hangs takes up to 10 minutes
+    timeout-minutes: ${{ matrix.versions && 120 || 60 }}
     env:
       RUNTIME: ${{ matrix.runtime }}
       MINECRAFT: ${{ matrix.minecraft }}
@@ -93,9 +96,10 @@ jobs:
           name: jar-${{ matrix.runtime }}-${{ matrix.minecraft }}
           path: ${{ matrix.runtime }}/${{ matrix.minecraft }}/build/libs/*.jar
           if-no-files-found: error
-          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 1 }}
+          retention-days: ${{ github.ref == 'refs/heads/main' && !matrix.versions && 30 || 1 }}
       # On Forge, compiling again deletes the classes of the build, so compare with a copy
       - name: Compile with the newest versions and compare the classes
+        if: ${{ !matrix.versions }}
         run: |
           build=$RUNTIME/$MINECRAFT/build
           # The names in the jars of core/java8 are changed after compiling, so compare the jars
@@ -115,19 +119,33 @@ jobs:
           TASK: ${{ matrix.runtime == 'Fabric' && 'clientClasses' || 'classes' }}
           CLASSES: ${{ matrix.runtime == 'Forge' && 'sourceSets' || 'classes' }}
       # A compile error with the newest versions does not mean that the jar is broken
-      - name: Install what the games need
+      - id: tools
+        name: Install what the games need
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends bubblewrap xvfb libgl1-mesa-dri libegl1 libxtst6 x11-xserver-utils
+          sudo apt-get update -q -o Acquire::Retries=3
+          sudo apt-get install -yq -o Acquire::Retries=3 --no-install-recommends bubblewrap xvfb libgl1-mesa-dri libegl1 libxtst6 x11-xserver-utils
       - name: Play with the oldest versions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && !matrix.versions && steps.tools.outcome == 'success' }}
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" oldest
       - name: Play with the newest versions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && !matrix.versions && steps.tools.outcome == 'success' }}
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" newest
+      - name: Play with the versions in between
+        if: matrix.versions
+        run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" $VERSIONS
+        env:
+          VERSIONS: ${{ matrix.versions }}
+      # A job that reaches its time limit is cancelled, but its results count
+      - if: ${{ always() && matrix.versions }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passed-${{ matrix.runtime }}-${{ matrix.minecraft }}
+          path: build/compatibility/results/*/passed
+          if-no-files-found: ignore
+          retention-days: 7
       # There is no report if only a download failed
-      - if: ${{ !cancelled() && hashFiles('build/compatibility/results/*/report.md') != '' }}
+      - if: ${{ always() && hashFiles('build/compatibility/results/*/report.md') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: check-failed-${{ matrix.runtime }}-${{ matrix.minecraft }}

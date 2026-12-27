@@ -40,10 +40,14 @@ def _run(*command):
     subprocess.run([str(part) for part in command], check=True, capture_output=True)
 
 
-def java_options(directory):
-    """Return the options that make the client use the proxy and trust the certificate."""
+def java_options(directory, libraries):
+    """Return the options that make the client use the proxy and trust the certificate.
+
+    Some versions of Forge look for the libraries in the directory of the client if nothing else is set.
+    """
     return (f"-Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort={PROXY_PORT} "
-            f"-Djavax.net.ssl.trustStore={directory}/trusted.jks -Djavax.net.ssl.trustStorePassword={PASSWORD}")
+            f"-Djavax.net.ssl.trustStore={directory}/trusted.jks -Djavax.net.ssl.trustStorePassword={PASSWORD} "
+            f"-DlibraryDirectory={libraries}")
 
 
 class Network:

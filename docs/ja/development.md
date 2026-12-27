@@ -171,7 +171,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 
 ## 実際のゲームでの確認
 
-- `scripts/compatibility/check.py`は,jarを実際のサーバとクライアントで確かめる.範囲の片方の端のバージョンを使う.CIは両方の端で行う
+- `scripts/compatibility/check.py`は,jarを実際のサーバとクライアントで確かめる.範囲の片方の端のバージョン (`oldest`か`newest`) か,範囲の中のMinecraftのバージョン (`26.4`など) とその最も新しいローダーを使う.CIは両方の端で,`new-loaders.yml`は範囲の中のバージョンで行う
 
 ```
 mise run build Forge:26.4
@@ -185,7 +185,9 @@ mise run build Forge:26.4
 - jarが不合格なら1,ダウンロードに3回失敗したら75で終わる
 - ログとスクリーンショットは`build/compatibility/results`にある.ゲームは次に使うために`build/compatibility`に残る.数GBになるので,終わったら消す
 - x86_64のLinux,Python 3.12以降,`bubblewrap`,`xvfb`,`gcc`,`openssl`,`libxtst6`,`xrandr`,Mesaが必要.ウィンドウは出ない
-- Renovateと`new-minecraft.yml`のPRでjarが不合格なら,CIがIssueを作る.どのPRでも,ログはartifactの`check-failed-<ランタイム>-<バージョン>`にある
+- Renovateと`new-minecraft.yml`のPRか,`new-loaders.yml`でjarが不合格なら,Issueを作る.どの実行でも,ログはartifactの`check-failed-<ランタイム>-<バージョン>`にある
+  - 開いているIssueはjarごとに1つにする.同じjarの他の失敗はコメントで足す
+  - そのjarのIssueに既に書かれた失敗は,Issueが閉じていても,もう知らせない
 
 ## CI/CD
 
@@ -212,7 +214,7 @@ mise run build Forge:26.4
 - `main`のrulesetはPRを必須にするが,チェックと承認は必須にしない.規則を足すなら,`new-minecraft.yml`の`POST /merges`とRenovateの自動のマージが止まらない形にする.jarのjobはPRによって動かないので,必須のチェックにしない
 - `dev`へPRを出す前に,変えたモジュールを手元で`mise run build <runtime:version>`でビルドする.CIは,その変更が影響しうる全てのモジュールをビルドする
 - PRの確認 (`.github/workflows/ci.yml`)
-  - 整形と検査,coreのテストはいつも行う
+  - 整形と検査,coreのテスト,スクリプトのテスト (`python3 -m unittest discover -s scripts/tests`) はいつも行う
   - `dev`へのPRでも`main`へのPRでも,変更が影響しうるモジュールだけをビルドする (`scripts/minecraft/changed.py`)
 
 | 変えたファイル | ビルドするモジュール |
@@ -251,11 +253,19 @@ mise run build Forge:26.4
     - CIが失敗したとき,終わっていないとき,結果が無いときはマージしない
     - 止めたいPRには`stop-updating`のラベルを付ける.閉じるだけでは作り直され,マージされる
   - 新しいバージョンは約4時間ごとに調べる.RenovateのPRを1つもマージしていない間は1日1回
-  - 各モジュールで最も新しいMinecraft用のものだけを提案する.スナップショット用のものと,`loaderRange`に終わりがあるモジュールのものは提案しない
+  - 各モジュールで最も新しいMinecraft用のものだけを提案する.他は`new-loaders.yml`が確かめる.スナップショット用のものと,`loaderRange`に終わりがあるモジュールのものは提案しない
   - NeoForgeのベータは,ベータを使っているMinecraftにだけ提案する.正式リリースが出れば,それを提案する
   - マージする前に次のバージョンが出ると,同じPRが更新される
   - ビルドが通らなければそのPRのブランチで直し,直して変わるjarの`c`を上げる.手でコミットした後は,RenovateはそのPRを更新もマージもしないので,人がマージする
   - 設定は`main`の`renovate.json`が使われる.止めるときは`"enabled": false`を足して`main`に入れ,残ったPRを閉じる
+- 範囲の中の古いMinecraft用の新しいローダー (`.github/workflows/new-loaders.yml`)
+  - 1日1回,各jarの範囲にあるMinecraftの全てのバージョンについて,最も新しいローダーとFabric APIを調べる.確認済みの最も新しいMinecraftは除く.まだ合格していないjarを`main`からビルドし,実際のゲームで確かめる
+  - PRもコミットも作らず,バージョンも変えない.jarが不合格ならIssueを作る
+  - 合格したものは,最後の実行のartifactの`checked-versions`に,jarの名前で90日間残す.jarのバージョンを上げると,全てを確かめ直す
+    - artifactが壊れたら消す.その前のものが使われる.全てを確かめ直すときは,残っているものを全て消す
+  - 不合格のものは毎日確かめ直す.合格するか,より新しいローダーが出るか,jarのバージョンを上げるまで,実行は失敗になる.ダウンロードに3回失敗したときも実行は失敗になるが,Issueは作らない
+  - 確かめないもの: 同じ日のうちにより新しいものが出たビルド,Minecraftの正確なバージョンが名前に無いFabric API (1.18.2より前の一部),終わりのある`loaderRange`より後のローダー
+  - GitHubは,リポジトリに60日間動きが無いと,定期実行のworkflowを止める.Actionsでもう一度有効にする
 
 ## ライセンス
 

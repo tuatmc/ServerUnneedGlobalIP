@@ -34,6 +34,7 @@ class Game:
     server: Path
     client: Path
     network: Path
+    libraries: Path
     server_command: list[str]
     client_command: list[str]
 
@@ -58,7 +59,8 @@ class Installer:
                 _install_fabric_api(target.fabric_api, game / "mods")
         java = self._java(target)
         network.prepare(fake, java)
-        return Game(server, client, fake, _server_command(java, server), self._client_command(target, client))
+        commands = _server_command(java, server), self._client_command(target, client)
+        return Game(server, client, fake, self.minecraft / "libraries", *commands)
 
     def _install_portablemc(self):
         if not self.portablemc.exists():
@@ -140,7 +142,11 @@ def _full_version(target):
     if target.runtime == "NeoForge":
         return f"1.20.1-{target.loader}" if target.minecraft == "1.20.1" else target.loader
     version = f"{target.minecraft}-{target.loader}"
-    return next(v for v in maven_versions(f"{FORGE}/maven-metadata.xml") if v == version or v.startswith(f"{version}-"))
+    published = maven_versions(f"{FORGE}/maven-metadata.xml")
+    full = next((v for v in published if v == version or v.startswith(f"{version}-")), None)
+    if full is None:
+        raise OSError(f"Forge {version} is not in the Maven repository yet")
+    return full
 
 
 def _install_fabric_api(version, mods):
@@ -163,7 +169,6 @@ def _published_checksum(url):
 def _fetch(url, target, algorithm, checksum):
     content = download(url)
     if hashlib.new(algorithm, content).hexdigest() != checksum:
-        download.cache_clear()
         raise OSError(f"Wrong checksum: {url}")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)

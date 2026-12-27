@@ -58,8 +58,8 @@ def _forge(minecraft):
 
 
 def _neoforge(minecraft):
-    """Versions are the three Minecraft numbers plus a build number: 26.4.0.1 for 26.4, 26.4.1.1 for 26.4.1."""
-    prefix = minecraft if minecraft.count(".") == 2 else f"{minecraft}.0"
+    """Versions are the Minecraft numbers without 1. plus a build number: 26.4.0.1 for 26.4, 21.1.1 for 1.21.1."""
+    prefix = (minecraft if minecraft.count(".") == 2 else f"{minecraft}.0").removeprefix("1.")
     versions = [v for v in maven_versions(NEOFORGE) if re.fullmatch(re.escape(prefix) + r"\.\d+(-beta)?", v)]
     releases = [v for v in versions if not v.endswith("-beta")]
     newest = max(releases or versions, key=lambda v: parse(v.removesuffix("-beta")), default=None)
