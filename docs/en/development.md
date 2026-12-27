@@ -22,8 +22,10 @@ mise run raise <a|b|c> <target>...
 
 - `mise install` installs the tools in `mise.toml`, and `mise run setup` does the setup needed for development
   - JDK 25 runs Gradle and JDK 21 compiles the core. JDK 8 and 17 run the tests of `core/java8`. JDK 8, 16 and 17 run Minecraft 1.20.4 and earlier in development
+  - Run `mise install` again when `mise.toml` changes. If one JDK is missing, `JDK8`, `JDK16` and `JDK17` are all empty
 - Write `<runtime:version>` with the same spelling as the directory names (example: `mise run client Fabric:26.2`)
   - `client` and `server` run the oldest Minecraft and loader of the module, or the newest ones with `newest`
+  - They start the mod too. With the default settings, `server` contacts the STUN servers and opens a real tunnel to srv.us. NeoForge does not ask for the EULA first. To keep it local, run it without a network
 - `mise run build` builds everything if nothing is specified, which prepares every Minecraft. Build the modules you changed instead
   - If a version is specified, only that version is built, without the format and lint checks
 
@@ -121,17 +123,6 @@ mise run raise b Forge:1.20.6 Fabric:26.4
 - Raise the version of every jar that changes for users, before opening the PR from `dev` to `main`. Changing only the `newest...` keys does not change the jar
   - A PR to `main` shows a notice for each module whose jar can change while its version stays. `./scripts/minecraft/changed.py --unraised <base> <head>` prints them locally
 
-## Supported versions
-
-| Runtime | Modules |
-| --- | --- |
-| Fabric | 1.17, 1.20.5, 1.21.11, 26.1, 26.2, 26.4 |
-| Forge | 1.18, 1.20.6, 1.21.6, 1.21.11, 26.2, 26.4 |
-| NeoForge | 1.20.2, 1.21, 1.21.11, 26.2, 26.4 |
-
-- The ranges are in `gradle.properties` of each module
-- Fabric needs Fabric API
-
 ## Adding a new Minecraft version
 
 - First check whether the existing jar works with it. Add a module only if it does not
@@ -153,12 +144,12 @@ mise run raise b Forge:1.20.6 Fabric:26.4
   - Even if `main` advances in the meantime, it is merged without building again unless there is a conflict. Everything is built in the Release after the merge
   - PRs whose target is no longer `main`, and PRs that got more commits, are not merged
 - Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any other release after that range counts too, because the range would be widened over a release that may not work. For example, if the PR for 26.5 is not merged, nothing is proposed for 26.5.1 and 26.6 until the range of a module contains 26.5
-- After it is merged automatically, check startup, the display in the server list and joining in the real game, on the new release and on the version of the module name
+- If it widened a range, add the new release to the tables in `usage.md` after the merge. No script changes them
 - If a PR remains as a draft, open the failed run from "CI" in the PR
   - If it is a temporary failure such as a network error, press "Re-run failed jobs", and it continues up to the merge
   - If the code can be changed so that one jar works with the whole range, do so on the branch of the PR. If the PR did not raise `version`, raise its `c`
   - Otherwise, add a module as below
-  - After a push, the CI of the PR runs. When it passes, test it in the real game, and a person reviews and merges it
+  - After a push, the CI of the PR runs. When it passes, a person reviews and merges it
 
 ### Adding a module
 
@@ -168,7 +159,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
    - The module before it stays as it is. Only if its range contained the release, the range now ends before the release, and `c` is raised
 3. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
 4. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
-5. Add the module to the table in "[Supported versions](#supported-versions)" and to `usage.md`
+5. Add the module to the tables in `usage.md`
 
 - Detecting and rewriting can also be done locally. Python 3.11 or later is needed
 
@@ -214,7 +205,7 @@ mise run build Forge:26.4
 - A change to mod features is a change to files that can change the contents of the jars (`core/`, `Fabric/`, `Forge/`, `NeoForge/`, `gradle/`, `*.gradle.kts`, `gradle.properties`, `gradlew*`, `LICENSE`, `licenses/`). Changes to support new loaders and Minecraft versions are excluded
 - The person who merged into `main` checks that its Release run (including the merge into `dev`) succeeded
 - PRs from `dev` to `main`
-  - Before opening one, test in the real game. In Actions, also check for failures of runs started by a bot (such as the Release after an automatic merge), because failures are not notified
+  - Before opening one, test in the real game what CI does not check, such as changed settings, error screens and the real srv.us. In Actions, also check for failures of runs started by a bot (such as the Release after an automatic merge), because failures are not notified
   - Merge it with a merge commit. Do not squash. Do not delete `dev` after the merge
   - If `main` is merged into `dev` while the PR is open, the CI of the latest commit waits for approval. Press "Approve workflows to run" in the PR to run it
 - Write `Closes`, which closes an issue, in the PR to `main`. It does not close the issue in a PR to `dev`, so write them all in the PR from `dev` to `main`
@@ -293,7 +284,7 @@ mise run build Forge:26.4
 - Write source comments, Javadoc, commit messages and PRs in English
 - When you change `docs/ja` or `docs/en`, make the same change in both
 - When you change a config item, also change the example files in `docs/ja/config` and `docs/en/config`
-  - The ones in `docs/en/config` are the same as the files generated with the default values. The ones in `docs/ja/config` differ only in that the comments are in Japanese
+  - The ones in `docs/en/config` are the same as the files that the `core/java21` jars generate with the default values. `core/java8` differs only in the default and the comment of `GENERATE_KEY_TYPE` and in the example in the comment of `KEY`. The ones in `docs/ja/config` differ only in that the comments are in Japanese
 
 ### Config
 
