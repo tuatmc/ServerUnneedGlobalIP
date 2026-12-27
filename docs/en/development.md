@@ -234,8 +234,9 @@ mise run build Forge:26.4
 
 - Building the modules (`.github/workflows/build.yml`)
   - Each module has its own job, in parallel. The list of jobs is made from the `gradle.properties` files, so the workflow does not need changes when a module is added
-  - A job builds the jar, uploads it as an artifact, and compiles the code with the newest versions of the ranges. A notice is shown if the classes of both differ (for `core/java8`, the contents of the jars), because then the jar may fail with the newest versions
+  - A job builds the jar and compiles the code with the newest versions of the ranges. A notice is shown if the classes of both differ (for `core/java8`, the contents of the jars), because then the jar may fail with the newest versions
   - Then the jar is checked in the real game with the oldest and the newest versions (see "[Check in the real game](#check-in-the-real-game)")
+  - The jar is uploaded as an artifact only if all of this passed. A re-run replaces the artifact of the earlier attempt
   - If one fails, the others still run to the end. The failed jar can be identified by the job name, such as `Forge:26.2`
   - The core tests run only once, in a separate job. Locally, `mise run build <runtime:version>` builds the same jar
 - Cache
