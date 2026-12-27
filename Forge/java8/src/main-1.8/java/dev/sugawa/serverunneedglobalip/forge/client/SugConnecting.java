@@ -35,7 +35,10 @@ final class SugConnecting extends GuiScreen {
     /** Key of the text to show. The connection thread changes it. */
     private volatile String status = "serverunneedglobalip.connect.checking";
 
-    /** Whether the destination is not decided yet, and the player did not cancel. */
+    /** Destination for Minecraft. The connection thread sets it. Null until it is decided. */
+    private volatile InetSocketAddress destination;
+
+    /** Whether Minecraft does not connect yet, and the player did not cancel. */
     private volatile boolean preparing = true;
 
     private SugConnecting(GuiConnecting replaced, String host) {
@@ -74,18 +77,8 @@ final class SugConnecting extends GuiScreen {
                 new TargetServer(host, Optional.empty()),
                 mc::addScheduledTask,
                 () -> status = "connect.connecting",
-                destination -> mc.addScheduledTask(() -> join(destination)),
+                decided -> destination = decided,
                 this::showFailure);
-    }
-
-    /** Lets Minecraft connect, or closes the relay if the player cancelled just now. */
-    private void join(InetSocketAddress destination) {
-        if (mc.currentScreen == this) {
-            preparing = false;
-            mc.displayGuiScreen(new RelayConnecting(replaced.previousGuiScreen, mc, destination));
-        } else {
-            SugConnector.discard(destination);
-        }
     }
 
     /** Shows the same screen as when a vanilla connection fails. */
@@ -108,20 +101,27 @@ final class SugConnecting extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) {}
 
-    /** Called on every tick. */
+    /** Continues with the vanilla connection once the destination is decided. */
     @Override
     public void updateScreen() {
         closeReplacedConnection();
+        if (preparing && destination != null) {
+            preparing = false;
+            mc.displayGuiScreen(new RelayConnecting(replaced.previousGuiScreen, mc, destination));
+        }
     }
 
-    /** Cancels the connection. */
+    /** Cancels the connection, and closes the relay if Minecraft does not connect to it. */
     @Override
     public void onGuiClosed() {
-        preparing = false;
         closeReplacedConnection();
         if (connector != null) {
             connector.cancel();
         }
+        if (preparing && destination != null) {
+            SugConnector.discard(destination);
+        }
+        preparing = false;
     }
 
     /** Draws the text at the place of the vanilla one. */
