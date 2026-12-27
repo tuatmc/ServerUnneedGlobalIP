@@ -143,7 +143,7 @@ jobs:
           persist-credentials: false
       - id: before
         name: Look at the earlier attempts of this run
-        run: ./scripts/curseforge/before.py "Upload $JAR" | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/curseforge/before.py "$JAR" | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           JAR: ${{ matrix.jar }}

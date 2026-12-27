@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from collections import defaultdict
 from itertools import count
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from notice import BY_HAND
 
 # These names are in release.yml, too
 PLAN_JOB = "Plan the uploads"
+UPLOAD = "Upload "
 SEND_STEP = "Send the jar"
 REFUSED_STEP = "Fail if CurseForge refused the jar"
 
@@ -137,14 +139,15 @@ def shows_attempts(attempts, run_jobs):
     return {job["run_attempt"] for job in run_jobs if job["name"] == PLAN_JOB} >= set(range(1, attempts + 1))
 
 
-def results_before(attempt, run_jobs):
-    """Return what the attempts before this one did, for each name of a job."""
+def uploads_until(attempt, run_jobs):
+    """Return what the attempts up to this one did with each jar. Without the jobs of an attempt, it is not clear."""
     found = {}
     for job in run_jobs:
-        if job["run_attempt"] < attempt:
-            found.setdefault(job["name"], set()).add(result(job))
-    return {name: next(known for known in (STORED, UNCLEAR, NOT_STORED) if known in results)
-            for name, results in found.items()}
+        if job["name"].startswith(UPLOAD) and job["status"] == "completed" and job["run_attempt"] <= attempt:
+            found.setdefault(job["name"].removeprefix(UPLOAD), set()).add(result(job))
+    otherwise = NOT_STORED if shows_attempts(attempt, run_jobs) else UNCLEAR
+    return defaultdict(lambda: otherwise, {
+        jar: next((known for known in (STORED, UNCLEAR) if known in results), otherwise) for jar, results in found.items()})
 
 
 def result(job):

@@ -3,42 +3,29 @@
 
 With --unclear, stop with an error that names the jars for which it is not clear after this attempt.
 
-Usage: before.py <name of the job>   (in GitHub Actions, with GH_TOKEN)
+Usage: before.py <jar>   (in GitHub Actions, with GH_TOKEN)
        before.py --unclear
 """
 
 import os
 import sys
 
-from history import NOT_STORED, UNCLEAR, jobs, results_before, shows_attempts
+from history import NOT_STORED, UNCLEAR, jobs, uploads_until
 from notice import BY_HAND
 
 
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+    run, attempt = os.environ["GITHUB_RUN_ID"], int(os.environ["GITHUB_RUN_ATTEMPT"])
     if sys.argv[1] == "--unclear":
-        stop_if_unclear(results_before(attempt + 1, uploads(jobs(os.environ["GITHUB_RUN_ID"]))))
+        stop_if_unclear(uploads_until(attempt, jobs(run)))
     else:
-        print(f"result={result_before(sys.argv[1], attempt)}")
+        print(f"result={uploads_until(attempt - 1, jobs(run))[sys.argv[1]] if attempt > 1 else NOT_STORED}")
 
 
-def result_before(name, attempt):
-    if attempt == 1:
-        return NOT_STORED
-    run_jobs = jobs(os.environ["GITHUB_RUN_ID"])
-    if not shows_attempts(attempt - 1, run_jobs):
-        return UNCLEAR
-    return results_before(attempt, uploads(run_jobs)).get(name, NOT_STORED)
-
-
-def uploads(run_jobs):
-    return [job for job in run_jobs if job["name"].startswith("Upload ") and job["status"] == "completed"]
-
-
-def stop_if_unclear(results):
-    unclear = [name.removeprefix("Upload ") for name, result in sorted(results.items()) if result == UNCLEAR]
+def stop_if_unclear(uploads):
+    unclear = [jar for jar, result in sorted(uploads.items()) if result == UNCLEAR]
     if unclear:
         sys.exit(f"::error::It is not clear whether CurseForge stored {', '.join(unclear)}. No re-run sends this again. "
                  f"{BY_HAND}")

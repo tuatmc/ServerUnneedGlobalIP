@@ -23,7 +23,7 @@ import plan
 import prepare
 import send
 import targets
-from history import NOT_STORED, STORED, UNCLEAR, results_before
+from history import NOT_STORED, STORED, UNCLEAR, uploads_until
 from modules import Module
 from versions import raised_since
 
@@ -263,10 +263,12 @@ class Marks(unittest.TestCase):
 class EarlierAttempts(unittest.TestCase):
 
     def before(self, *attempts):
-        return results_before(len(attempts) + 1, [
-            {"name": name, "run_attempt": number, "conclusion": conclusion,
+        """Return the result for a jar after attempts, each with the result of its upload job and of its steps."""
+        shown = [(number, *attempt) for number, attempt in enumerate(attempts, 1) if attempt]
+        return uploads_until(len(attempts), [
+            {"name": name, "run_attempt": number, "conclusion": conclusion, "status": "completed",
              "steps": [{"name": step, "conclusion": result} for step, result in steps.items()]}
-            for number, (conclusion, steps) in enumerate(attempts, 1) for name in ("a.jar", "b.jar")])["a.jar"]
+            for number, conclusion, steps in shown for name in (history.PLAN_JOB, "Upload a.jar")])["a.jar"]
 
     def steps(self, sent, refused):
         return {"Send the jar": sent, "Fail if CurseForge refused the jar": refused}
@@ -286,6 +288,7 @@ class EarlierAttempts(unittest.TestCase):
         for attempts in ([unclear], [lost_runner], [cancelled], [cancelled_after_sending], [unclear, stopped_early]):
             self.assertEqual(UNCLEAR, self.before(*attempts))
         self.assertEqual(STORED, self.before(refused, stored))
+        self.assertEqual(UNCLEAR, self.before(refused, None, stopped_early))
 
 
 class Answers(unittest.TestCase):
