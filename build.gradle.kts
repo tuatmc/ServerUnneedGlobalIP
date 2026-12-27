@@ -11,13 +11,18 @@ plugins {
     alias(libs.plugins.spotless) apply false
 }
 
-// Maven Central answers 429 when asked too much, so it is not asked for what only other repositories have
+// Maven Central answers 429 when asked too much, so it is not asked for what it lacks. It has some net.fabricmc and
+// net.neoforged libraries, which also come from the repositories of their projects, to leave out the whole groups
 subprojects {
     repositories {
         mavenCentral {
             content {
                 excludeGroupByRegex("(remapped\\.)?net\\.(fabricmc|minecraft|minecraftforge|neoforged)(\\..*)?")
-                excludeGroupByRegex("loom|com\\.mojang|cpw\\.mods|de\\.oceanlabs\\.mcp|net\\.jodah")
+                excludeGroupByRegex("loom|com\\.mojang|cpw\\.mods|de\\.oceanlabs\\.mcp")
+                excludeGroupByRegex("com\\.paulscode|tv\\.twitch|lzma|oshi-project")
+                excludeModule("com.ibm.icu", "icu4j-core-mojang")
+                excludeVersion("java3d", "vecmath", "1.5.2")
+                excludeVersionByRegex("net\\.jodah", "typetools", "0\\.8\\..*")
                 excludeModule("org.spongepowered", "mixin")
                 excludeVersionByRegex("org\\.lwjgl|com\\.google\\.jimfs", ".*", ".*-(mojang|fabric).*")
             }
