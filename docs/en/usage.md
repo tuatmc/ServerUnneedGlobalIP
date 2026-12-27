@@ -12,6 +12,7 @@ Go to the table of your loader ([Forge](#forge), [NeoForge](#neoforge), [Fabric]
 
 - `<version>` is the version of this mod, such as `1.0.0`. It can differ between the jars. Use the newest one
 - `.x` means every release that starts with that number. Example: 26.1.x is 26.1, 26.1.1 and 26.1.2
+- The jar in the last row of each table has no upper limit. It may also start on Minecraft versions newer than those it was tested with. If it does not work there, wait for a new jar
 - Your loader must be the minimum version or newer. Betas count too
 - The server and the players each need the jar for their own loader and Minecraft version
 - No other Java is needed than the one for your Minecraft version
@@ -39,7 +40,7 @@ Go to the table of your loader ([Forge](#forge), [NeoForge](#neoforge), [Fabric]
 | 1.21.6 – 1.21.10 | 56.0.0 | `serverunneedglobalip-1.21.6-<version>-forge.jar` |
 | 1.21.11 – 26.1.x | 61.0.0 | `serverunneedglobalip-1.21.11-<version>-forge.jar` |
 | 26.2 – 26.3.x | 65.0.0 | `serverunneedglobalip-26.2-<version>-forge.jar` |
-| 26.4.x | 67.0.4 | `serverunneedglobalip-26.4-<version>-forge.jar` |
+| 26.4 and later | 67.0.4 | `serverunneedglobalip-26.4-<version>-forge.jar` |
 
 ### NeoForge
 
@@ -51,7 +52,7 @@ Go to the table of your loader ([Forge](#forge), [NeoForge](#neoforge), [Fabric]
 | 1.21 – 1.21.10 | 21.0.82-beta | `serverunneedglobalip-1.21-<version>-neoforge.jar` |
 | 1.21.11 – 26.1.x | 21.11.0-beta | `serverunneedglobalip-1.21.11-<version>-neoforge.jar` |
 | 26.2 – 26.3.x | 26.2.0.0-beta | `serverunneedglobalip-26.2-<version>-neoforge.jar` |
-| 26.4.x | 26.4.0.0-beta | `serverunneedglobalip-26.4-<version>-neoforge.jar` |
+| 26.4 and later | 26.4.0.0-beta | `serverunneedglobalip-26.4-<version>-neoforge.jar` |
 
 - NeoForge for 1.20.1 uses the Forge jar
 
@@ -72,7 +73,7 @@ Go to the table of your loader ([Forge](#forge), [NeoForge](#neoforge), [Fabric]
 | 1.21.11 | 0.17.3 | 0.139.4+1.21.11 | `serverunneedglobalip-1.21.11-<version>-fabric.jar` |
 | 26.1.x | 0.18.4 | 0.144.0+26.1 | `serverunneedglobalip-26.1-<version>-fabric.jar` |
 | 26.2 – 26.3.x | 0.18.4 | 0.152.1+26.2 | `serverunneedglobalip-26.2-<version>-fabric.jar` |
-| 26.4.x | 0.20.0 | 0.169.2+26.4 | `serverunneedglobalip-26.4-<version>-fabric.jar` |
+| 26.4 and later | 0.20.0 | 0.169.2+26.4 | `serverunneedglobalip-26.4-<version>-fabric.jar` |
 
 - Put [Fabric API](https://modrinth.com/mod/fabric-api) in the `mods` folder too. Use one that is made for your Minecraft version
   - On 1.14 – 1.15.2, check this yourself. Fabric does not always stop you from using one for another version, such as another 1.14.x
@@ -463,4 +464,5 @@ The mod has not been tested in the following environments.
 - HTTP mode with the real Cloudflare Tunnel and ngrok
 - SRV_US mode with the real srv.us, with the jars in the tables above
 - Minecraft versions in the middle of a row in the tables above that have no Forge or NeoForge build of their own, or on Fabric no Fabric API build with exactly that version in its name. The first and the last version of each row are tested, and so are the other versions in the middle, but those only with their newest loader
+- Minecraft versions that just came out, in the last row of each table. They are tested once the loader supports them
 - Use together with other mods

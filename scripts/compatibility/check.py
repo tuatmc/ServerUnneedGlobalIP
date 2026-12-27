@@ -73,7 +73,7 @@ def check(target, jar):
     print(f"{target}: {'failed' if problems else 'passed'} after {time.monotonic() - start:.0f} s", flush=True)
     if problems:
         print(problems, flush=True)
-        _write_report(target, jar, problems)
+        write_report(target, jar, problems)
         return 1
     (results / "passed").write_text(f"{passed_line(jar.name, target)}\n")
     return 0
@@ -99,7 +99,7 @@ def _play(game, results):
     return result.stdout.strip() or ("The check itself failed, see the log of the job" if result.returncode else "")
 
 
-def _write_report(target, jar, problems):
+def write_report(target, jar, problems):
     """Write the title and the text of an issue."""
     results = HOME / "results" / str(target)
     fabric_api = f" and Fabric API {target.fabric_api}" if target.fabric_api else ""

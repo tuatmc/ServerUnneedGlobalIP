@@ -12,6 +12,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 
 - `<バージョン>` は `1.0.0` のような,このModのバージョンです.jarごとに違うことがあります.最も新しいものを使ってください
 - `.x` は,その数字で始まる全てのリリースを表します.例: 26.1.xは26.1,26.1.1,26.1.2
+- 各表の最後の行のjarには,上限がありません.動作を確認したものより新しいMinecraftのバージョンでも,起動することがあります.そこで動かなければ,新しいjarを待ってください
 - ローダーは,表の最低のバージョンか,それより新しいものが必要です.ベータでも構いません
 - サーバとプレイヤーは,それぞれ自分のローダーとMinecraftのバージョンに合うjarを使います
 - Javaは,使うMinecraftのバージョン用のものだけで足ります
@@ -39,7 +40,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 | 1.21.6 – 1.21.10 | 56.0.0 | `serverunneedglobalip-1.21.6-<バージョン>-forge.jar` |
 | 1.21.11 – 26.1.x | 61.0.0 | `serverunneedglobalip-1.21.11-<バージョン>-forge.jar` |
 | 26.2 – 26.3.x | 65.0.0 | `serverunneedglobalip-26.2-<バージョン>-forge.jar` |
-| 26.4.x | 67.0.4 | `serverunneedglobalip-26.4-<バージョン>-forge.jar` |
+| 26.4以降 | 67.0.4 | `serverunneedglobalip-26.4-<バージョン>-forge.jar` |
 
 ### NeoForge
 
@@ -51,7 +52,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 | 1.21 – 1.21.10 | 21.0.82-beta | `serverunneedglobalip-1.21-<バージョン>-neoforge.jar` |
 | 1.21.11 – 26.1.x | 21.11.0-beta | `serverunneedglobalip-1.21.11-<バージョン>-neoforge.jar` |
 | 26.2 – 26.3.x | 26.2.0.0-beta | `serverunneedglobalip-26.2-<バージョン>-neoforge.jar` |
-| 26.4.x | 26.4.0.0-beta | `serverunneedglobalip-26.4-<バージョン>-neoforge.jar` |
+| 26.4以降 | 26.4.0.0-beta | `serverunneedglobalip-26.4-<バージョン>-neoforge.jar` |
 
 - 1.20.1用のNeoForgeでは,Forge用のjarを使います
 
@@ -72,7 +73,7 @@ ServerUnneedGlobalIPは,グローバルIPアドレスやポート開放が無く
 | 1.21.11 | 0.17.3 | 0.139.4+1.21.11 | `serverunneedglobalip-1.21.11-<バージョン>-fabric.jar` |
 | 26.1.x | 0.18.4 | 0.144.0+26.1 | `serverunneedglobalip-26.1-<バージョン>-fabric.jar` |
 | 26.2 – 26.3.x | 0.18.4 | 0.152.1+26.2 | `serverunneedglobalip-26.2-<バージョン>-fabric.jar` |
-| 26.4.x | 0.20.0 | 0.169.2+26.4 | `serverunneedglobalip-26.4-<バージョン>-fabric.jar` |
+| 26.4以降 | 0.20.0 | 0.169.2+26.4 | `serverunneedglobalip-26.4-<バージョン>-fabric.jar` |
 
 - [Fabric API](https://modrinth.com/mod/fabric-api) も `mods` フォルダに入れます.使うMinecraftのバージョン用のものを選んでください
   - 1.14 – 1.15.2では,特に注意してください.別の1.14.x用など,バージョンの違うものを入れても,Fabricが止めないことがあります
@@ -463,4 +464,5 @@ net.core.rmem_max = 4194304
 - 実際のCloudflare Tunnelとngrokを使ったHTTPモード
 - 上の表のjarでの,実際のsrv.usを使ったSRV_USモード
 - 上の表の行の途中にあるMinecraftのバージョンのうち,そのバージョン用のForgeやNeoForgeのビルドが無いもの.Fabricでは,名前にそのバージョンが正確に入ったFabric APIのビルドが無いもの.行の最初と最後のバージョンと,途中のほかのバージョンは確かめています.ただし途中のものは,最も新しいローダーでだけ確かめています
+- 各表の最後の行で,出たばかりのMinecraftのバージョン.ローダーが対応してから確かめます
 - ほかのMODとの組み合わせ

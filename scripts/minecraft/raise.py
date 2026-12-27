@@ -8,7 +8,7 @@ Examples: raise.py c java21       (every jar of core/java21, after a fix in it)
 
 import sys
 
-from modules import modules, raised
+from modules import modules, parse
 
 
 def main():
@@ -20,6 +20,12 @@ def main():
         new = raised(old, "abc".index(part))
         module.write(version=new)
         print(f"{module.directory}: {old} -> {new}")
+
+
+def raised(version, index):
+    """Raise one number of a version and set the lower ones to 0."""
+    numbers = parse(version)
+    return ".".join(map(str, [*numbers[:index], numbers[index] + 1, *[0] * (len(numbers) - index - 1)]))
 
 
 def find(targets):

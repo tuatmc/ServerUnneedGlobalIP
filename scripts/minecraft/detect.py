@@ -42,20 +42,22 @@ def find_proposals():
 
 
 def find_updates(runtime, proposals):
-    """Return the versions to propose: those inside a range first, then the one after the last range."""
+    """Return the versions to propose, at most one for each module that can contain new releases."""
     proposed = [version for owner, version in proposals if owner == runtime]
     growing = [module for module in reversed(modules(runtime)) if module.newest_minecraft]
-    inside = [newest_supported(runtime, unchecked(module)) for module in growing]
-    # Until a module covers a release that was proposed before, a later one would widen the range over it
-    end = parse(growing[0].end)
-    is_waiting = any(parse(version) >= end for version in proposed)
-    after = None if is_waiting else newest_supported(runtime, [v for v in releases() if parse(v) >= end])
-    return [v for v in inside if v and v not in proposed] + ([after] if after else [])
+    newest = [newest_supported(runtime, untried(module, proposed)) for module in growing]
+    return [version for version in newest if version]
 
 
-def unchecked(module):
-    """Return the releases in the range of a module that are newer than the newest checked one."""
-    return [v for v in releases() if parse(module.newest_minecraft) < parse(v) < parse(module.end)]
+def untried(module, proposed):
+    """Return the releases in the range of a module that are newer than the newest checked one.
+
+    Stop at a release that was proposed but not merged, because the range has to end there if the jar does not work.
+    """
+    checked = parse(module.newest_minecraft)
+    waiting = [parse(version) for version in proposed if parse(version) > checked]
+    newer = [version for version in releases() if parse(version) > checked and module.ends_after(version)]
+    return [version for version in newer if all(parse(version) < other for other in waiting)]
 
 
 def newest_supported(runtime, versions):

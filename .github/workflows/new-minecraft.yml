@@ -62,11 +62,12 @@ jobs:
 
   # CI of a PR opened with GITHUB_TOKEN waits for approval, so run the same checks here
   check:
-    needs: propose
+    needs: [detect, propose]
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.propose.outputs.commit }}
       modules: ${{ needs.propose.outputs.modules }}
+      minecraft: ${{ needs.detect.outputs.version }}
     permissions:
       contents: read
       issues: write

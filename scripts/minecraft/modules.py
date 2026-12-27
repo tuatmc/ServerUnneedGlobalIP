@@ -19,18 +19,6 @@ def parse(version):
     return tuple(int(number) for number in version.split("."))
 
 
-def raised(version, index):
-    """Raise one number of a version and set the lower ones to 0."""
-    numbers = parse(version)
-    return ".".join(map(str, [*numbers[:index], numbers[index] + 1, *[0] * (len(numbers) - index - 1)]))
-
-
-def drop_after(minecraft):
-    """Return the drop after the one of a Minecraft: 26.5 for 26.4 and 26.4.1."""
-    year, drop, *_ = parse(minecraft)
-    return f"{year}.{drop + 1}"
-
-
 def read(text):
     """Return the properties of a gradle.properties file."""
     return dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
@@ -75,19 +63,21 @@ class Module:
 
     @property
     def end(self):
-        """The Minecraft at which an open range ends. It is not in the range."""
-        return self.properties["minecraftRange"].strip("[)").split(",")[-1]
+        """The Minecraft at which an open range ends, or None without an upper limit. It is not in the range."""
+        return self.properties["minecraftRange"].strip("[)").split(",")[-1] or None
+
+    def ends_after(self, minecraft):
+        """Does an open range end after the Minecraft, or never?"""
+        return self.end is None or parse(minecraft) < parse(self.end)
 
     def write(self, **values):
         """Replace the values of existing properties."""
         for name, value in values.items():
             substitute(self.declaration, rf"^{name}=.*$", f"{name}={value}")
 
-    def set_pack_formats(self, **formats):
-        """Replace numbers such as max_format. Only Forge has the file."""
-        for name, number in formats.items():
-            file = ROOT / self.directory / "src/main/resources/pack.mcmeta"
-            substitute(file, rf'"{name}": \d+', f'"{name}": {number}')
+    def set_min_format(self, number):
+        """Replace the oldest pack format. Only Forge has the file."""
+        substitute(ROOT / self.directory / "src/main/resources/pack.mcmeta", r'"min_format": \d+', f'"min_format": {number}')
 
 
 def modules(runtime=None):
@@ -95,3 +85,14 @@ def modules(runtime=None):
     runtimes = [runtime] if runtime else RUNTIMES
     found = [Module(r, file.parent.name) for r in runtimes for file in (ROOT / r).glob(f"*/{DECLARATION}")]
     return sorted(found, key=lambda module: (RUNTIMES.index(module.runtime), parse(module.name)))
+
+
+def new_range(runtime, minecraft):
+    """Return the range of a new module: up to the next module, or without an upper limit if it is the newest one."""
+    newer = [module.name for module in modules(runtime) if parse(module.name) > parse(minecraft)]
+    return f"[{minecraft},{newer[0] if newer else ''})"
+
+
+def new_version(previous):
+    """Return the version of a new module: a.b.0 with the a.b of the module before it."""
+    return ".".join([*previous.properties["version"].split(".")[:2], "0"])

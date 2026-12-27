@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Make one loader support a new Minecraft, and print a description.
 
-Inside the range of a module, this raises only the newest versions to check. After the last range, it also widens the
-range, there and in the tables of usage.md. With --new-module, it adds a module instead, for when the jar cannot support
-the new Minecraft.
+This raises only the newest versions to check, so the jar stays the same. With --new-module, it adds a module instead, for
+when the jar cannot support the new Minecraft.
 
 Usage: ./scripts/minecraft/update.py <Fabric|Forge|NeoForge> <Minecraft version> [--new-module]
 """
@@ -11,10 +10,9 @@ Usage: ./scripts/minecraft/update.py <Fabric|Forge|NeoForge> <Minecraft version>
 import sys
 
 from loaders import find_loader
-from modules import RUNTIMES, drop_after, modules, parse, raised
-from mojang import pack_formats, releases
+from modules import RUNTIMES, modules, parse
+from mojang import releases
 from scaffold import add_module
-from usage import show_widened
 
 
 def main():
@@ -31,7 +29,7 @@ def main():
 
 
 def find_module(runtime, minecraft):
-    """Return the module whose range contains the Minecraft or can be widened to it."""
+    """Return the module whose range contains the Minecraft or ends before it."""
     older = [module for module in modules(runtime) if parse(module.name) <= parse(minecraft)]
     if not older or older[-1].newest_minecraft is None:
         sys.exit(f"No {runtime} module has an open range before {minecraft}")
@@ -42,32 +40,16 @@ def find_module(runtime, minecraft):
 
 
 def extend(module, minecraft, loader):
-    is_in_range = parse(minecraft) < parse(module.end)
-    if not is_in_range:
-        widen(module, minecraft)
+    if not module.ends_after(minecraft):
+        sys.exit(f"The range of {module.directory} ends before {minecraft}. Use --new-module")
     module.write(**loader.newest)
-    return f"{'Check' if is_in_range else 'Widen the range of'} {module.directory} with Minecraft {minecraft}."
-
-
-def widen(module, minecraft):
-    change_range(module, drop_after(minecraft))
-    show_widened(module, minecraft)
-    if module.runtime == "Forge":
-        _, data = pack_formats(minecraft)
-        module.set_pack_formats(max_format=data)
+    return f"Check {module.directory} with Minecraft {minecraft}."
 
 
 def split(module, minecraft, loader):
-    """Leave the module as it is, unless its range contains the Minecraft."""
-    if parse(minecraft) < parse(module.end):
-        change_range(module, minecraft)
+    """Leave the range and the version of the module before the new one to a person."""
     add_module(module, minecraft, loader)
     return f"Add {module.runtime}/{minecraft}, copied from {module.directory}."
-
-
-def change_range(module, end):
-    """Change where the range ends. This changes the jar, so raise its version too."""
-    module.write(minecraftRange=f"[{module.name},{end})", version=raised(module.properties["version"], 2))
 
 
 if __name__ == "__main__":

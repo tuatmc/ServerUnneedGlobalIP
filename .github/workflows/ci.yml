@@ -13,6 +13,10 @@ on:
         description: Modules to build, in the form that scripts/minecraft/changed.py prints
         type: string
         required: true
+      minecraft:
+        description: New Minecraft version that the commit adds to the checks
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -68,7 +72,7 @@ jobs:
       ref: ${{ inputs.ref }}
       modules: ${{ inputs.modules || needs.changes.outputs.modules }}
 
-  # Nobody watches the PRs for new loaders and Minecraft versions, so open an issue for each jar that fails in the game
+  # Nobody watches the PRs for new loaders and Minecraft versions, so open an issue for each jar that fails
   report:
     needs: build
     # The result is cancelled if a job reached its time limit
@@ -77,6 +81,8 @@ jobs:
       && (inputs.ref || (startsWith(github.head_ref, 'renovate/')
       && github.event.pull_request.head.repo.full_name == github.repository)) }}
     uses: ./.github/workflows/report-failures.yml
+    with:
+      minecraft: ${{ inputs.minecraft }}
     permissions:
       contents: read
       issues: write

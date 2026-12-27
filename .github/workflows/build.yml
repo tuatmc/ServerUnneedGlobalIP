@@ -98,7 +98,8 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ github.ref == 'refs/heads/main' && !matrix.versions && 30 || 1 }}
       # On Forge, compiling again deletes the classes of the build, so compare with a copy
-      - name: Compile with the newest versions and compare the classes
+      - id: newest
+        name: Compile with the newest versions and compare the classes
         if: ${{ !matrix.versions }}
         run: |
           build=$RUNTIME/$MINECRAFT/build
@@ -108,7 +109,8 @@ jobs:
             unzip -q "$build/libs/*.jar" -d "$build/jar"
           fi
           cp -R "$build/$CLASSES" "$RUNNER_TEMP/oldest"
-          ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest
+          ./.github/scripts/retry-download.sh ./gradlew ":$RUNTIME:$MINECRAFT:$TASK" -Pend=newest ||
+            { echo "failed=$?" >> "$GITHUB_OUTPUT"; exit 1; }
           if [ "$CLASSES" = jar ]; then unzip -q "$build/newest/libs/*.jar" -d "$build/newest/jar"; fi
           # diff exits with 1 if the classes differ, and with 2 if it fails
           differing=$(diff -rq --exclude=test --exclude=MANIFEST.MF "$RUNNER_TEMP/oldest" "$build/newest/$CLASSES" | tr '\n' ' ') || [ $? = 1 ]
@@ -131,6 +133,10 @@ jobs:
       - name: Play with the newest versions
         if: ${{ !cancelled() && !matrix.versions && steps.tools.outcome == 'success' }}
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" newest
+      # The games do not reach all of the code. 75 means that only a download failed
+      - name: Report that the code does not compile with a new Minecraft
+        if: ${{ !cancelled() && inputs.ref && steps.newest.outputs.failed && steps.newest.outputs.failed != '75' }}
+        run: ./scripts/compatibility/uncompiled.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT"
       - name: Play with the versions in between
         if: matrix.versions
         run: ./scripts/compatibility/check.py "$RUNTIME/$MINECRAFT/build/libs/"*.jar "$RUNTIME:$MINECRAFT" $VERSIONS
