@@ -6,6 +6,7 @@
   "license": "MIT",
   "description": "Host a Minecraft server without a global IP or port forwarding.",
   "authors": ["tuatmc"],
+  "icon": "serverunneedglobalip.png",
   "environment": "*",
   "entrypoints": {
     "server": ["dev.sugawa.serverunneedglobalip.fabric.server.SugServerMod"],

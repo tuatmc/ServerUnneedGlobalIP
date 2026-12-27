@@ -9,6 +9,10 @@ version = "${version}"
 displayName = "ServerUnneedGlobalIP"
 authors = "tuatmc"
 description = "Host a Minecraft server without a global IP or port forwarding."
+logoFile = "serverunneedglobalip.png"
+# Newer versions also show a small icon
+iconFile = "serverunneedglobalip.png"
+iconBlur = true
 
 [[mixins]]
 config = "serverunneedglobalip.mixins.json"
