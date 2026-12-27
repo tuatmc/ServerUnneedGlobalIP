@@ -280,6 +280,7 @@ mise run build Forge:26.4
   - The scripts are in `scripts/curseforge/`
 - A file is marked with every Minecraft release in the range of the jar up to the newest checked one, its loader, `Client` and `Server`. `Forge/1.20` also gets NeoForge. Fabric jars require Fabric API
 - When a published jar passes the check on a new Minecraft version, a person adds that version to its file on CurseForge. The PR of `new-minecraft.yml` reminds of it
+- If a version is raised again before it was published, its `changelog` has to cover everything since the last published one
 - Never set a version back to one that was already published. Raise `c` again instead
 
 ### Settings

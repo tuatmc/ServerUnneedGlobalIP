@@ -280,6 +280,7 @@ mise run build Forge:26.4
   - スクリプトは`scripts/curseforge/`にある
 - ファイルには,jarの範囲のうち確かめた最も新しいものまでの全てのMinecraftのリリース,ローダー,`Client`と`Server`を付ける.`Forge/1.20`にはNeoForgeも付ける.FabricのjarはFabric APIを必須にする
 - 公開済みのjarが新しいMinecraftのバージョンで合格したら,人がCurseForgeでそのファイルにバージョンを足す.`new-minecraft.yml`のPRにもそう書かれる
+- 公開する前にもう一度上げたら,`changelog`には,最後に公開したものからの変更を全て書く
 - 一度公開したバージョンに戻してはいけない.代わりに`c`をもう一度上げる
 
 ### 設定
