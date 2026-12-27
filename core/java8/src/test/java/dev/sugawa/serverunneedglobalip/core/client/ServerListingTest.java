@@ -10,6 +10,7 @@ import dev.sugawa.serverunneedglobalip.core.signaling.ServerInfo;
 import dev.sugawa.serverunneedglobalip.core.signaling.SignalingException;
 import java.io.InterruptedIOException;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -115,6 +116,23 @@ class ServerListingTest {
         assertEquals(0, checks.get());
         assertListed(Optional.empty(), listing.list(WITH_ID, () -> INFO, check));
         assertEquals(1, checks.get());
+    }
+
+    @Test
+    void keepsTheAnswerTimeWhenReused() throws Exception {
+        Callable<ServerInfo> fetch =
+                () -> {
+                    now.addAndGet(5);
+                    return INFO;
+                };
+        Callable<InetSocketAddress> check =
+                () -> {
+                    now.addAndGet(100);
+                    return GLOBAL;
+                };
+        for (int i = 0; i < 2; i++) {
+            assertEquals(Duration.ofNanos(5), listing.list(SERVER, fetch, check).answerTime());
+        }
     }
 
     private static void assertListed(Optional<Exception> natFailure, ListedServer listed) {
