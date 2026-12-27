@@ -295,12 +295,11 @@ mise run build Forge:26.4
 - Forge, NeoForge with `core/java21`
   - The config provider is implemented with the standard config feature of each
   - On NeoForge, the config type for servers (`SERVER`, or `SYNCED` on 26.3 and later) is not used, so that the server settings are not sent to players
-  - On NeoForge, the standard feature is not allowed to recreate files that cannot be read as toml or files edited while running. The values read at startup stay in use
-  - On NeoForge, when missing config items and the like are added, unknown items and comments written by the user are removed. The original file remains as `.bak`
+  - On NeoForge from 1.21, the standard feature is not allowed to recreate files that cannot be read as toml or files edited while running. The values read at startup stay in use
+  - When missing config items and the like are added, unknown items and comments written by the user are removed. The original file remains as `.bak`
     - The comments are compared too, so changing the description of a config item rewrites existing files once at the next start
-  - On Forge, the file is read only once with the standard config definition (`ForgeConfigSpec`), and it is not registered with Forge's management
+  - On Forge, and on NeoForge for 1.20.5 and 1.20.6, the file is read only once with the standard config definition (`ForgeConfigSpec`, `ModConfigSpec`), and it is not registered with the loader
     - If it were registered, it would be reread and rewritten on edits while running, and written back at shutdown too. The server that the player joins could also change the values
-    - Adding missing config items and the like works in the same way as on NeoForge, and the original file remains as `.bak`
 - `core/java8`, on every runtime
   - One config provider reads the files with Night Config, because Forge before 1.13 has no standard config feature for toml
   - When it adds missing config items, it keeps unknown items and comments. The original file remains as `.bak`
@@ -313,7 +312,7 @@ mise run build Forge:26.4
   - Relative paths are based on the game directory passed by the runtime
 - When core writes the value of a config item, on every runtime it rereads the file with Night Config, changes only that item, and writes the file
 - When missing config items are added and when a value is written, the file is overwritten in place instead of replaced, so that its permissions do not change. Night Config does the formatting
-  - The standard feature of NeoForge replaces the file, so before registering, the file is corrected and written with `ModConfigSpec`, and the standard feature is not left to correct it
+  - The standard feature of NeoForge from 1.21 replaces the file, so before registering, the file is corrected and written with `ModConfigSpec`, and the standard feature is not left to correct it
   - `.bak` is created with the same name as the standard of Forge and NeoForge. NeoForge's own backup does not run if the mod adds the items first, and it is private and cannot be called, so the mod makes its own. Fabric with `core/java21` does not create one
 - On every runtime, a file that cannot be read as toml is not rewritten
   - The server shows the reason and the action to take, and does not start ServerUnneedGlobalIP. Minecraft keeps running

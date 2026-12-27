@@ -340,6 +340,7 @@ ngrok http http://127.0.0.1:8080
 | The SSH private key ... does not exist | `KEY` のパスを直します.空にすると,既定の場所の鍵を使い,無ければ作ります |
 | A key protected by a passphrase cannot be used | パスワード (passphrase) の無い鍵を使います.自動で作った鍵なら,パスワードはありません |
 | ... is not a private key | `KEY` から `.pub` を除きます |
+| ... cannot be read as an SSH private key | `ssh-keygen` で作ったED25519,ECDSA,RSAの鍵を使います.PuTTYなど別のツールの鍵は,OpenSSHの形式に変換します |
 | Set KEY to the path of the private key file, not the contents of the key | 鍵の中身を消し,ファイルのパスを書きます |
 | The public key file ... does not match the private key ... | `.pub` を正しいものに直すか,`.pub` を消します |
 | ... could not be read: ...<br>... could not be read as TOML (UTF-8 without BOM): ... | tomlの書き方の誤りです.`Invalid integer` や `Invalid escapement` は,Windowsのパスを `\` で書いたときによく出ます.`/` に直します.`the file is not UTF-8` と出たら,ファイルをBOM無しのUTF-8で保存し直します |
@@ -368,10 +369,10 @@ SRV_USモードの動作中に出るもの:
 | バージョン | 問題 | 対処 |
 | --- | --- | --- |
 | Minecraft 1.7.10,1.8 | 接続中に,まれにゲームが落ちます | もう一度起動します |
-| Forge 12.16.0.1766 (1.9) | 村人がビートルートを収穫すると,サーバが落ちます | より新しいForgeを使います |
-| 1.13.2と1.14.2用のForge | 通常のサーバの確認が終わらず,「サーバーに接続できません」と出ます | 「更新」を押します |
+| 12.16.0.1803より前のForge (1.9) | 村人がビートルートを収穫すると,サーバが落ちます | 12.16.0.1803以上を使います |
+| 1.13.2と1.14.2用のForge | 通常のサーバが「応答待機中…」のまま進まず,「サーバーに接続できません」と出ます | 「更新」を押します |
 | 1.17.1用のForge | 最近のJava 17では起動しないことがあります | Java 16を使います |
-| Forge 49.0.2 (1.20.3) | ランチャーがゲームのフォルダを分けていると,クライアントが「Library directory: `libraries` does not exist」で止まります | より新しいForgeを使います |
+| Forge 49.0.1から49.0.3 (1.20.3,1.20.4) | ランチャーがゲームのフォルダを分けていると,クライアントが「Library directory: `libraries` does not exist」で止まります | 1.20.4では,Forge 49.0.4以上を使います.1.20.3では,ランチャーの標準のゲームフォルダを使います |
 
 ## 対応するNATと制限事項
 

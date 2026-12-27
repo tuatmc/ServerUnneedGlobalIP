@@ -340,6 +340,7 @@ Examples of reasons about keys and config files:
 | The SSH private key ... does not exist | Fix the path in `KEY`. If you leave it empty, the key in the default location is used, or created if there is none |
 | A key protected by a passphrase cannot be used | Use a key without a passphrase. Automatically created keys have no passphrase |
 | ... is not a private key | Remove `.pub` from `KEY` |
+| ... cannot be read as an SSH private key | Use an ED25519, ECDSA or RSA key made with `ssh-keygen`. Convert a key of another tool, such as PuTTY, to the OpenSSH format |
 | Set KEY to the path of the private key file, not the contents of the key | Delete the contents of the key and write the path of the file |
 | The public key file ... does not match the private key ... | Replace the `.pub` file with the correct one, or delete it |
 | ... could not be read: ...<br>... could not be read as TOML (UTF-8 without BOM): ... | The toml syntax is wrong. `Invalid integer` or `Invalid escapement` often means that a Windows path is written with `\`. Change it to `/`. If it says `the file is not UTF-8`, save the file as UTF-8 without BOM |
@@ -367,11 +368,11 @@ These also happen without this mod.
 
 | Version | Problem | What to do |
 | --- | --- | --- |
-| Minecraft 1.7.10, 1.8 | The game rarely crashes while connecting | Start it again |
-| Forge 12.16.0.1766 (1.9) | The server crashes when a villager harvests beetroots | Use a newer Forge |
+| Minecraft 1.7.10, 1.8 | In rare cases, the game crashes while connecting | Start it again |
+| Forge before 12.16.0.1803 (1.9) | The server crashes when a villager harvests beetroots | Use 12.16.0.1803 or later |
 | Forge for 1.13.2 and 1.14.2 | A normal server stays at "Pinging...", then "Can't connect to server" appears | Press "Refresh" |
 | Forge for 1.17.1 | The game may not start on a current Java 17 | Use Java 16 |
-| Forge 49.0.2 (1.20.3) | The client stops with "Library directory: `libraries` does not exist" if the launcher uses a separate game folder | Use a newer Forge |
+| Forge 49.0.1 to 49.0.3 (1.20.3, 1.20.4) | The client stops with "Library directory: `libraries` does not exist" if the launcher uses a separate game folder | On 1.20.4, use Forge 49.0.4 or later. On 1.20.3, use the default game folder of the launcher |
 
 ## Supported NATs and limitations
 
