@@ -22,8 +22,10 @@ final class RelayConnecting extends GuiConnecting {
     /** Remembers the cancel, and does it at once if possible. */
     @Override
     protected void actionPerformed(GuiButton button) {
-        cancelled = true;
-        updateScreen();
+        if (button.id == 0) {
+            cancelled = true;
+            updateScreen();
+        }
     }
 
     /**
