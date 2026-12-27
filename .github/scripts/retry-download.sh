@@ -4,7 +4,7 @@
 set -u
 # Gradle prints only the messages of exceptions, but its plugins print the names too
 uncompiled='Compilation failed; see the compiler '
-transient="Could not (GET|HEAD) '|Failed to download|UnknownHostException|SSLHandshakeException|HttpTimeoutException|HttpConnectTimeoutException|SocketTimeoutException|java\.net\.(Connect|Socket)Exception|Connection reset|status code (408|429|5[0-9]{2})"
+transient="Could not (GET|HEAD|get resource) '|Failed to download|UnknownHostException|SSLHandshakeException|HttpTimeoutException|HttpConnectTimeoutException|SocketTimeoutException|java\.net\.(Connect|Socket)Exception|Connection reset|Premature EOF|(status|response) code:? (408|429|5[0-9]{2})"
 attempts=3
 pause=${RETRY_PAUSE:-30}
 log=$(mktemp)
