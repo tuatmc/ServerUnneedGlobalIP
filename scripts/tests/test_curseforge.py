@@ -123,7 +123,7 @@ class EarlierRuns(unittest.TestCase):
         self.assertEqual("commit 1", self.base())
 
     def test_a_late_re_run_uploads_nothing_that_a_newer_run_has_taken_over(self):
-        self.assertEqual("commit 3", self.base(4, 1))
+        self.assertRaises(SystemExit, self.base, 4, 1)
 
     def test_a_re_run_of_all_jobs_keeps_the_jars_of_the_run(self):
         self.assertEqual("commit 1", self.base(4, 3, 1))

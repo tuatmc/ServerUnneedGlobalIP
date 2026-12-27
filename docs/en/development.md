@@ -299,6 +299,7 @@ mise run build Forge:26.4
 - If the log says that it is not clear whether CurseForge stored the jar, such as after a time-out, a re-run does not send it again. First look at the "Files" tab of the project on CurseForge
   - If the jar is there, do nothing. The run stays red
   - If it is not there after some minutes, run Release by hand on `main` with the module in `jars`, such as `Forge:1.20 Fabric:26.4`. This builds, checks and uploads just these jars, without looking at what was uploaded before
+- If a newer run has taken over the jars of a failed one, a re-run of the failed one stops at "Plan the uploads" and says so. Nothing has to be done
 - A re-run is possible for 30 days. After that, run Release by hand in the same way
 
 ## License

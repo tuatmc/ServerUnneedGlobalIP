@@ -52,16 +52,15 @@ def is_planned(run_jobs):
 def base_commit(own, found, jobs_of):
     """Return the commit that the versions are compared with, given all runs from the newest.
 
-    This is the commit of the last run that planned its uploads. If a newer run did, it has taken over the jars of this
-    one, so return the own commit. The oldest known run counts if none did.
+    This is the commit of the last run that planned its uploads, or of the oldest known run if none did. Stop if a newer
+    run planned first, because it has taken over the jars of this one.
     """
-    has_planned = is_planned(jobs_of(own["id"]))
-    for run in found:
-        is_newer = run["run_number"] > own["run_number"]
-        if run["id"] == own["id"] or is_newer and has_planned or not is_planned(jobs_of(run["id"])):
-            continue
-        return own["head_sha"] if is_newer else run["head_sha"]
-    return found[-1]["head_sha"]
+    newer = [run for run in found if run["run_number"] > own["run_number"]]
+    older = [run for run in found if run["run_number"] < own["run_number"]]
+    if newer and not is_planned(jobs_of(own["id"])) and any(is_planned(jobs_of(run["id"])) for run in newer):
+        sys.exit("::error::A newer run has taken over the jars of this one, so there is nothing to do here.")
+    planned = (run for run in older if is_planned(jobs_of(run["id"])))
+    return next(planned, found[-1])["head_sha"]
 
 
 def result_before(name, attempt, run_jobs):
