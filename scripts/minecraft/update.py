@@ -2,7 +2,8 @@
 """Make one loader support a new Minecraft, and print a description.
 
 Inside the range of a module, this raises only the newest versions to check. After the last range, it also widens the
-range. With --new-module, it adds a module instead, for when the jar cannot support the new Minecraft.
+range, there and in the tables of usage.md. With --new-module, it adds a module instead, for when the jar cannot support
+the new Minecraft.
 
 Usage: ./scripts/minecraft/update.py <Fabric|Forge|NeoForge> <Minecraft version> [--new-module]
 """
@@ -13,6 +14,7 @@ from loaders import find_loader
 from modules import RUNTIMES, drop_after, modules, parse, raised
 from mojang import pack_formats, releases
 from scaffold import add_module
+from usage import show_widened
 
 
 def main():
@@ -49,6 +51,7 @@ def extend(module, minecraft, loader):
 
 def widen(module, minecraft):
     change_range(module, drop_after(minecraft))
+    show_widened(module, minecraft)
     if module.runtime == "Forge":
         _, data = pack_formats(minecraft)
         module.set_pack_formats(max_format=data)

@@ -38,10 +38,10 @@ def read(text):
 
 def substitute(file, pattern, replacement):
     """Replace exactly one match. Any other count means the file changed its form, so stop."""
-    text, replaced = re.subn(pattern, lambda _: replacement, file.read_text(), flags=re.MULTILINE)
+    text, replaced = re.subn(pattern, lambda _: replacement, file.read_text(encoding="utf-8"), flags=re.MULTILINE)
     if replaced != 1:
         raise SystemExit(f"{file}: {replaced} matches of {pattern} instead of 1")
-    file.write_text(text)
+    file.write_text(text, encoding="utf-8")
 
 
 @dataclass(frozen=True)

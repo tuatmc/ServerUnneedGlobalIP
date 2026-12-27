@@ -133,7 +133,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
     - Forge: a Forge for the release is out. The latest version is used
     - NeoForge: a NeoForge for the release is out. The newest official release is used, or the newest beta if there is none
   - It checks every 6 hours. It can also be run by hand. Snapshots and loaders for snapshots are not covered
-- The PR changes only the `gradle.properties` of one module, and on Forge also its `pack.mcmeta`
+- The PR changes only the `gradle.properties` of one module, and on Forge also its `pack.mcmeta`. If it widens a range, also the row of the jar in both `usage.md` files
 
 | Release | Change | Jar |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
   - Even if `main` advances in the meantime, it is merged without building again unless there is a conflict. Everything is built in the Release after the merge
   - PRs whose target is no longer `main`, and PRs that got more commits, are not merged
 - Nothing is done if there is already a PR (including closed ones) for that runtime and release. For a release after the last range, a PR for any other release after that range counts too, because the range would be widened over a release that may not work. For example, if the PR for 26.5 is not merged, nothing is proposed for 26.5.1 and 26.6 until the range of a module contains 26.5
-- If it widened a range, add the new release to the tables in `usage.md` after the merge. No script changes them
+- When it widens a range, the script changes the Minecraft versions in the jar's row, such as `26.4.x` to `26.4 – 26.5.x`. If it does not find exactly one row for the jar in each `usage.md`, it stops with an error
 - If a PR remains as a draft, open the failed run from "CI" in the PR
   - If it is a temporary failure such as a network error, press "Re-run failed jobs", and it continues up to the merge
   - If the code can be changed so that one jar works with the whole range, do so on the branch of the PR. If the PR did not raise `version`, raise its `c`
@@ -159,7 +159,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4
    - The module before it stays as it is. Only if its range contained the release, the range now ends before the release, and `c` is raised
 3. If code differs, add folders with the new version, such as `core/java21/src/minecraft-26.5`, as in "[Directories](#directories)". Start from a copy of the folder that the module before it reads
 4. The loader and Fabric API that were found are the start of `loaderRange` and `fabricApiRange`. Lower them if older ones are confirmed to work
-5. Add the module to the tables in `usage.md`
+5. Add the module to the tables in `usage.md`. If the range of the module before it changed, correct its row too
 
 - Detecting and rewriting can also be done locally. Python 3.11 or later is needed
 
