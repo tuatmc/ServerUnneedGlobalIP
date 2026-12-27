@@ -43,7 +43,7 @@ public final class SugConnector {
      * @param renderThread render thread
      * @param onNatChecked called on the connection thread when the NAT check succeeds
      * @param onConnected called on the connection thread when the destination for Minecraft is
-     *     decided
+     *     decided. Must not need another lock, because {@link #cancel} waits for it
      * @param onFailed called on the render thread with the reason on failure
      */
     public SugConnector(
