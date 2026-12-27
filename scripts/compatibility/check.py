@@ -4,13 +4,14 @@
 Downloads the games first. Then plays in a sandbox without a network, so the mod never contacts anything outside.
 Everything is stored in build/compatibility, with the logs and screenshots of each game in results.
 
+A Minecraft version inside the range is checked with its newest loader. The newest checked one is refused, use newest.
+
 Exits with 1 if the jar failed, and with 75 if the games could not be downloaded.
 
-Usage: check.py <jar> <Runtime:version> <oldest|newest>
+Usage: check.py <jar> <Runtime:version> <oldest|newest|Minecraft version>...
 """
 
 import dataclasses
-import http.client
 import json
 import shutil
 import subprocess
@@ -20,53 +21,62 @@ from pathlib import Path
 
 import settings
 from install import Installer
-from targets import targets
+from targets import is_between, newest_target, passed_line, targets
 
+from download import DOWNLOAD_ERRORS, retried
 from modules import ROOT, RUNTIMES, Module
 
 HOME = ROOT / "build/compatibility"
+ENDS = ("oldest", "newest")
 DOWNLOAD_FAILED = 75
-DOWNLOAD_ERRORS = (OSError, http.client.HTTPException, subprocess.SubprocessError)
 
 
 def main():
-    if len(sys.argv) != 4 or sys.argv[3] not in ("oldest", "newest"):
+    if len(sys.argv) < 4:
         sys.exit(__doc__)
-    jar, (runtime, _, minecraft), end = Path(sys.argv[1]), sys.argv[2].partition(":"), sys.argv[3]
+    jar, (runtime, _, minecraft), versions = Path(sys.argv[1]), sys.argv[2].partition(":"), sys.argv[3:]
     module = Module(runtime, minecraft)
     if runtime not in RUNTIMES or not module.declaration.exists() or not jar.is_file():
         sys.exit(__doc__)
-    codes = {check(target, jar) for target in targets(module, end)}
+    if not all(version in ENDS or is_between(module, version) for version in versions):
+        sys.exit(__doc__)
+    codes = {code for version in versions for code in check_version(module, version, jar)}
     sys.exit(1 if 1 in codes else max(codes))
+
+
+def check_version(module, version, jar):
+    """Return the exit codes for the targets of one end of the ranges or of one Minecraft."""
+    if version in ENDS:
+        return [check(target, jar) for target in targets(module, version)]
+    try:
+        target = newest_target(module, version)
+        if target is None:
+            raise OSError("no loader supports it")
+    except DOWNLOAD_ERRORS as error:
+        print(f"{module.runtime} {version}: found no loader: {error}", flush=True)
+        return [DOWNLOAD_FAILED]
+    return [check(target, jar)]
 
 
 def check(target, jar):
     """Return the exit code for a target."""
     print(f"{target}: installing", flush=True)
     try:
-        game = _install(target)
+        game = retried(Installer(HOME).install, target)
     except DOWNLOAD_ERRORS as error:
         print(f"{target}: could not install the game: {error}", flush=True)
         return DOWNLOAD_FAILED
     settings.write(game, jar)
     start = time.monotonic()
-    problems = _play(game, _new_directory(HOME / "results" / str(target)))
+    results = _new_directory(HOME / "results" / str(target))
+    problems = _play(game, results)
     print(f"{target}: {'failed' if problems else 'passed'} after {time.monotonic() - start:.0f} s", flush=True)
     if problems:
         print(problems, flush=True)
         _write_report(target, jar, problems)
-    return 1 if problems else 0
-
-
-def _install(target, tries=3):
-    for remaining in reversed(range(tries)):
-        try:
-            return Installer(HOME).install(target)
-        except DOWNLOAD_ERRORS as error:
-            if not remaining:
-                raise
-            print(f"{target}: trying again after an error: {error}", flush=True)
-            time.sleep(20)
+        return 1
+    (results / "passed").write_text(f"{passed_line(jar.name, target)}\n")
+    return 0
 
 
 def _new_directory(directory):

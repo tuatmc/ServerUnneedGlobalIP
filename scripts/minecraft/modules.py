@@ -64,6 +64,11 @@ class Module:
         return read(self.declaration.read_text())
 
     @property
+    def jar_name(self):
+        """The file name, as gradle/mod.gradle.kts sets it."""
+        return f"serverunneedglobalip-{self.name}-{self.properties['version']}-{self.runtime.lower()}.jar"
+
+    @property
     def newest_minecraft(self):
         """The newest Minecraft that is checked, or None if the range is closed."""
         return self.properties.get("newestMinecraft")

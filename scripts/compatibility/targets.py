@@ -6,7 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "minecraft"))
-from modules import Module
+from download import retried
+from loaders import find_loader
+from modules import Module, is_release, parse
+from mojang import releases
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,30 @@ def targets(module: Module, end):
     if "neoForgeRange" in properties:
         result.append(Target("NeoForge", "1.20.1", _version(properties, "neoForge", end)))
     return list(dict.fromkeys(result))
+
+
+def is_between(module: Module, version):
+    """Is it a Minecraft from the start of the range up to, but without, the newest checked one?"""
+    oldest, newest = (parse(_version(module.properties, "minecraft", end)) for end in ("oldest", "newest"))
+    return is_release(version) and oldest <= parse(version) < newest
+
+
+def between(module: Module):
+    """Return the Minecraft releases before the newest checked one, from the oldest."""
+    return sorted((version for version in retried(releases) if is_between(module, version)), key=parse)
+
+
+def newest_target(module: Module, minecraft):
+    """Return the target with the newest loader for a Minecraft, or None if no loader supports it."""
+    loader = retried(find_loader, module.runtime, minecraft)
+    if loader is None:
+        return None
+    return Target(module.runtime, minecraft, loader.newest["newestLoader"], loader.newest.get("newestFabricApi"))
+
+
+def passed_line(jar_name, target: Target):
+    """Return the line that stands for a passed check in the artifact checked-versions."""
+    return f"{jar_name} {target}"
 
 
 def _version(properties, name, end):

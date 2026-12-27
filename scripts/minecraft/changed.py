@@ -32,11 +32,17 @@ def main():
     if option == "--unraised":
         print("\n".join(unraised(*commits)))
     else:
-        print_matrix(modules() if option == "--all" else affected(changed_files(*commits)))
+        found = modules() if option == "--all" else affected(changed_files(*commits))
+        print_matrix(job(module) for module in found)
 
 
-def print_matrix(found):
-    print(json.dumps([{"runtime": module.runtime, "minecraft": module.name} for module in found], separators=(",", ":")))
+def job(module, **more):
+    """Return the matrix values of build.yml for a module."""
+    return {"runtime": module.runtime, "minecraft": module.name, **more}
+
+
+def print_matrix(jobs):
+    print(json.dumps(list(jobs), separators=(",", ":")))
 
 
 def changed_files(base, head):

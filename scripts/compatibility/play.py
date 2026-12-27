@@ -100,9 +100,10 @@ class Play:
 
     def open_server_list(self):
         self.screen = Screen(Path("/tmp"))
+        options = network.java_options(self.game["network"], self.game["libraries"])
         self.client = Program(
             [*self.game["client_command"], "--username", PLAYER], self.game["client"], self.results / "client.log",
-            **self.shim, JAVA_TOOL_OPTIONS=network.java_options(self.game["network"]), DISPLAY=Screen.NAME,
+            **self.shim, JAVA_TOOL_OPTIONS=options, DISPLAY=Screen.NAME,
             LIBGL_ALWAYS_SOFTWARE="1", ALSOFT_DRIVERS="null",
             SDL_VIDEO_FORCE_EGL="1")  # Minecraft 26.4 finds no graphics otherwise
         if not wait(self._ask_for_status, 240, self.client):
