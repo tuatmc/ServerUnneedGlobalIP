@@ -75,6 +75,7 @@ Go to the table of your loader ([Forge](#forge), [NeoForge](#neoforge), [Fabric]
 | 26.4.x | 0.20.0 | 0.169.2+26.4 | `serverunneedglobalip-26.4-<version>-fabric.jar` |
 
 - Put [Fabric API](https://modrinth.com/mod/fabric-api) in the `mods` folder too. Use one that is made for your Minecraft version
+  - On 1.14 – 1.15.2, check this yourself. Fabric does not always stop you from using one for another version, such as another 1.14.x
 
 ### Differences between Minecraft versions
 
@@ -309,6 +310,7 @@ These are the config items that are changed most often. See the table in [howtow
 | The server is receiving too many join requests. | Many requests are reaching the server at once. Wait a while and try again |
 | Couldn't get valid information from the server over HTTPS. | Ask the server owner to check that the server is running and connected to srv.us or the tunnel |
 | The config file has an invalid value. | Fix the config item named in the text that follows, in `config/serverunneedglobalip-common.toml` of the client |
+| "Can't resolve hostname" in the server list | Try to join anyway. Joining through this mod can work even so. If it does not, check the spelling of the address |
 | An unexpected error occurred. | Report it to the developer with the log |
 
 - The client log shows the reason, with IP addresses replaced by `<IP>`
