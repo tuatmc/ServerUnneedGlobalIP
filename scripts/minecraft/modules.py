@@ -1,6 +1,7 @@
 """The modules and what their gradle.properties declare."""
 
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -44,6 +45,11 @@ class Module:
         return f"{self.runtime}/{self.name}"
 
     @property
+    def target(self):
+        """The name in commands."""
+        return f"{self.runtime}:{self.name}"
+
+    @property
     def declaration(self):
         return ROOT / self.directory / DECLARATION
 
@@ -85,6 +91,15 @@ def modules(runtime=None):
     runtimes = [runtime] if runtime else RUNTIMES
     found = [Module(r, file.parent.name) for r in runtimes for file in (ROOT / r).glob(f"*/{DECLARATION}")]
     return sorted(found, key=lambda module: (RUNTIMES.index(module.runtime), parse(module.name)))
+
+
+def named(targets):
+    """Return the modules that a target names, by their core or by themselves, such as java21 or Fabric:26.4."""
+    names = {module: {module.properties["core"], module.target} for module in modules()}
+    unknown = set(targets) - set().union(*names.values())
+    if unknown:
+        sys.exit(f"Unknown: {', '.join(sorted(unknown))}")
+    return [module for module, own in names.items() if own & set(targets)]
 
 
 def new_range(runtime, minecraft):

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Print the modules to build for the changes between two commits, as a JSON list for a job matrix.
 
-With --all, print every module. With --unraised, print the directories of the modules whose jar can change although
-their version stays.
+With --all, print every module. With --named, print those of a list such as "Forge:1.20 java21". With --unraised, print
+the directories of the modules whose jar can change although their version stays.
 
 Usage: changed.py --all
+       changed.py --named <modules>
        changed.py [--unraised] <base> <head>
 """
 
@@ -13,7 +14,7 @@ import re
 import subprocess
 import sys
 
-from modules import DECLARATION, RUNTIMES, modules, read
+from modules import DECLARATION, RUNTIMES, modules, named, read
 
 # Nothing to build
 UNRELATED = re.compile(
@@ -25,15 +26,21 @@ ONLY_CHECKS = re.compile(r"(scripts|\.github)/|[^/]+/[^/]+/src/test/")
 
 
 def main():
-    option = sys.argv[1] if sys.argv[1:] and sys.argv[1].startswith("--") else None
-    commits = sys.argv[2:] if option else sys.argv[1:]
-    if option not in (None, "--all", "--unraised") or len(commits) != (0 if option == "--all" else 2):
-        sys.exit(__doc__)
-    if option == "--unraised":
-        print("\n".join(unraised(*commits)))
-    else:
-        found = modules() if option == "--all" else affected(changed_files(*commits))
-        print_matrix(job(module) for module in found)
+    match sys.argv[1:]:
+        case ["--all"]:
+            print_modules(modules())
+        case ["--named", targets]:
+            print_modules(named(targets.split()))
+        case ["--unraised", base, head]:
+            print("\n".join(unraised(base, head)))
+        case [base, head] if not base.startswith("--"):
+            print_modules(affected(changed_files(base, head)))
+        case _:
+            sys.exit(__doc__)
+
+
+def print_modules(found):
+    print_matrix(job(module) for module in found)
 
 
 def job(module, **more):
@@ -81,8 +88,8 @@ def is_unraised(module, files, base, head):
 
 
 def jar_properties(properties):
-    """Leave out the newest versions, which are only checked and do not go into the jar."""
-    return {name: value for name, value in properties.items() if not name.startswith("newest")}
+    """Leave out what does not go into the jar: the newest versions, which are only checked, and the changelog."""
+    return {name: value for name, value in properties.items() if not name.startswith(("newest", "changelog"))}
 
 
 def git(*arguments, missing=None):

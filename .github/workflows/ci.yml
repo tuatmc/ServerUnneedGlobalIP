@@ -63,6 +63,21 @@ jobs:
             echo "::notice file=$module/gradle.properties::The jar of $module can change, but its version stays. Raise the version if the mod changed."
           done
 
+  uploads:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Show what a release would upload because of this PR
+        run: |
+          uploads=$(./scripts/curseforge/plan.py --since HEAD^1)
+          ./scripts/curseforge/table.py <<< "$uploads" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
   build:
     needs: changes
     # Also build when changes does not run (called from new-minecraft.yml)

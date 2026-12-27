@@ -35,7 +35,8 @@ def declare(previous, minecraft, loader):
     ranges = {"minecraftRange": new_range(previous.runtime, minecraft), "loaderRange": from_newest(loader, "Loader")}
     if "fabricApiRange" in kept:
         ranges["fabricApiRange"] = from_newest(loader, "FabricApi")
-    return {**kept, "version": new_version(previous), **ranges, **loader.newest}
+    text = {"version": new_version(previous), "changelog": f"Support Minecraft {minecraft}."}
+    return {**kept, **text, **ranges, **loader.newest}
 
 
 def from_newest(loader, name):
