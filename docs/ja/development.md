@@ -130,7 +130,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4 "Add a button to copy the address."
 
 ## 新しいMinecraftのバージョンの追加
 
-- 最新のjarには上限が無いので,新しいMinecraftでもそのまま起動する.動くか確かめ,動けば何も公開しない.動かないときだけモジュールを足す
+- 最新のjarには上限が無いので,新しいMinecraftでもそのまま起動する.動くか確かめ,動けばjarは公開せず,CurseForgeのファイルにバージョンを足すだけにする.動かないときだけモジュールを足す
   - 実行時にバージョンでコードを選んではいけない.コンパイラとリンターが検査できないため
 - 新しい正式リリースに対応するローダーが出ると,GitHub Actions (`.github/workflows/new-minecraft.yml`) がこれを確かめる.そのローダーだけのPRを`minecraft/<ランタイム>/<バージョン>`のブランチから`main`へ出す
   - 対応したとみなす条件と,使うローダーのバージョンは,ローダーごとに違う
@@ -284,7 +284,7 @@ mise run build Forge:26.4
   - プロジェクトIDが正しいプロジェクトのものかは確かめられないので,最初のマージの前にCurseForgeと見比べる.job「Check the uploads」にも表示される
   - スクリプトは`scripts/curseforge/`にある
 - ファイルには,jarの範囲のうち確かめた最も新しいものまでの全てのMinecraftのリリース,ローダー,`Client`と`Server`を付ける.`Forge/1.20`にはNeoForgeも付ける.FabricのjarはFabric APIを必須にする
-- 公開済みのjarが新しいMinecraftのバージョンで合格したら,人がCurseForgeでそのファイルにバージョンを足す.`new-minecraft.yml`のPRにもそう書かれる
+- 公開済みのjarが新しいMinecraftのバージョンで合格したら,そのファイルに自動でバージョンを足す (「[公開済みのファイルにMinecraftのバージョンを足す](#公開済みのファイルにminecraftのバージョンを足す)」を参照)
 - 公開する前にもう一度上げたら,`changelog`には,最後に公開したものからの変更を全て書く
 - 取り消しの後など,`main`に前にあったバージョンは,もう一度は上げない.代わりに`c`を上げる
 
@@ -303,13 +303,29 @@ mise run build Forge:26.4
 
 - 保存されなかった最初のjarで,残りも止まる.「Send the jar」のログでCurseForgeの答えを見て,原因を直し,「Re-run failed jobs」を押す.足りないjarだけを送る
 - タイムアウトの後など,CurseForgeがjarを保存したか分からないときは,やり直しても送らず,job「Look for unclear uploads」が赤いまま残る.CurseForgeのプロジェクトの「Files」タブを見る
-  - jarがあれば,何もしない
+  - jarがあり,`files.json`に載せるjarなら,そのファイルIDを書き込む (「[公開済みのファイルにMinecraftのバージョンを足す](#公開済みのファイルにminecraftのバージョンを足す)」を参照).他のjarなら何もしない
   - 数分たっても無ければ,下のように手で上げる
 - ビルドか確認に失敗したら,`main`の最も新しいコミットの実行をやり直すか,直したものをpushする.それより古い実行は,やり直しても何も上げない
 - 足りないjarを手で上げるには,`main`でReleaseを動かし,`jars`にモジュールを`Forge:1.20 Fabric:26.4`のように書く.そのjarだけをビルドし,確かめ,上げる
   - 前に上げたかどうかは分からないので,先に「Files」タブを見る.その後,同じjarを上げるのに失敗した前の実行をやり直してはいけない
   - 次の実行がどのみち上げるjarは断る.`jars`を書かずに手で動かすと,何も上げない
 - やり直せるのは30日間.その後は,足りないjarを手で上げる
+
+### 公開済みのファイルにMinecraftのバージョンを足す
+
+- 6時間ごとに`.github/workflows/add-minecraft-versions.yml`が,公開済みのファイルに無いMinecraftのリリースを足す.対象は,`main`でのjarの範囲のうち,確かめた最も新しいものまでの全て.26.2.1のように後から間に出たものも,`new-loaders.yml`が確かめる前でも足す.ビルドはしない.`main`で手動でも動かせる
+- アップロード用のAPIではファイルの一覧を取れないので,どのファイルがあるかをブランチ`curseforge-files`の`files.json`に残す.このブランチは消してはいけない
+  - 範囲がまだ広がりうるjar (`newestMinecraft`があるもの) ごとに,`version`,ファイルのID (`file`),ファイルに付いているMinecraftのバージョン (`minecraft`),ビルドしたコミット (`commit`) がある.Releaseが上げた後に書く
+  - サイトでファイルのバージョンを変えたら,`minecraft`も変える.変えないと,次に足すときに元に戻ることがある
+  - バージョンを自動で外すことは無い.手で外す前に,`main`からそのバージョンを無くす.残っていると,また足される
+- 失敗したら6時間ごとにやり直す.どのjarかはログに出る
+
+| エラー | すること |
+| --- | --- |
+| The file ID is not known | Releaseがまだそのjarを上げていなければ,先に上げる.上げていれば`files.json`に書く.IDとバージョンは「Files」タブにある |
+| The code changed after the upload | そのjarの`c`を上げる.Minecraftに関係の無い変更なら,エラーのとおりに`commit`を変える |
+| CurseForge did not confirm the version | サイトにそのバージョンが出ていれば,`minecraft`に足す.エラーが続くなら,サイトでも足す |
+| CurseForge does not list the version,またはIDが複数 | 待つ.エラーが続くなら,CurseForgeのサポートに聞く |
 
 ## ライセンス
 
