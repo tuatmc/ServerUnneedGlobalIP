@@ -21,11 +21,14 @@ from history import STORED
 from modules import modules, parse
 from mojang import release_time
 from send import send_for_id
+from versions import declared_at
 
-# A new Minecraft often needs newer tools, and they do not change what the jar does
+# A new Minecraft often needs newer tools. jsch and night-config are in the same file but also in the jars, so a change of
+# them is not noticed here
 TOOLS = re.compile(r"gradle/(libs\.versions\.toml$|wrapper/)|gradlew")
 # CurseForge lists a new Minecraft some hours after its release
 LISTED_AFTER = timedelta(days=3)
+FIELDS = ("version", "file", "minecraft", "commit")
 UNKNOWN_ID = ("The file ID is not known. If Release has not uploaded this jar yet, finish that first. Otherwise enter the "
               f"jar in {files.PLACE}, with the ID and the versions in the Files tab and the commit it was built from.")
 BY_HAND = f'If the website shows the version, add it to "minecraft" in {files.PLACE}.'
@@ -54,16 +57,27 @@ def show(kind, module, text):
 
 def add_missing(module, entry):
     """Add what is missing if it is certain that the jar on CurseForge works with it. Return the errors."""
-    if entry is None or entry["version"] != module.properties["version"]:
+    if entry and (lacking := [field for field in FIELDS if field not in entry]):
+        return [f"The entry in {files.PLACE} lacks {', '.join(lacking)}. Enter it as in the other entries."]
+    if not entry or entry["version"] != module.properties["version"]:
         return [UNKNOWN_ID]
     marks = plan.upload(module)
     missing = [version for version in marks["minecraft"] if version not in entry["minecraft"]]
     if not missing:
         return []
+    if not is_built_from(module, entry["commit"]):
+        return [f"At the \"commit\" {entry['commit']} in {files.PLACE}, this jar does not have the version "
+                f"{entry['version']}. Enter the hash of the commit of main that the uploaded jar was built from."]
     if is_changed(module, entry["commit"]):
         return [changed_code(module, missing)]
     listed, errors = split(module, missing)
     return errors + (add(module, entry, marks, listed) if listed else [])
+
+
+def is_built_from(module, commit):
+    """Can the jar come from the commit? The name of a branch is none, because it moves on."""
+    is_hash = re.fullmatch(r"[0-9a-f]{7,40}", commit)
+    return is_hash and declared_at(commit, module).get("version") == module.properties["version"]
 
 
 def is_changed(module, commit):
@@ -87,7 +101,10 @@ def split(module, missing):
             listed.append(version)
         elif found:
             errors.append(f"CurseForge has several IDs for Minecraft {version}: {found}")
-        elif datetime.now(UTC) - release_time(version) < LISTED_AFTER:
+        elif (released := release_time(version)) is None:
+            errors.append(f"Neither Mojang nor CurseForge lists Minecraft {version}. Correct newestMinecraft of "
+                          f"{module.target}.")
+        elif datetime.now(UTC) - released < LISTED_AFTER:
             show("notice", module, f"CurseForge does not list Minecraft {version} yet. A later run adds it.")
         else:
             errors.append(f"CurseForge still does not list Minecraft {version}.")

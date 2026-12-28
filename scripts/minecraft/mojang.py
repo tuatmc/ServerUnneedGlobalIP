@@ -22,8 +22,9 @@ def releases():
 
 
 def release_time(minecraft):
-    """Return when Mojang released a version, with its time zone."""
-    return datetime.fromisoformat(_entry(minecraft)["releaseTime"])
+    """Return when Mojang released a version, with its time zone, or None if Mojang does not list it."""
+    entry = _entry(minecraft)
+    return entry and datetime.fromisoformat(entry["releaseTime"])
 
 
 def resource_format(minecraft):
@@ -37,4 +38,4 @@ def _server_jar(minecraft):
 
 
 def _entry(minecraft):
-    return next(entry for entry in download_json(MANIFEST)["versions"] if entry["id"] == minecraft)
+    return next((entry for entry in download_json(MANIFEST)["versions"] if entry["id"] == minecraft), None)

@@ -25,6 +25,7 @@ import files
 import history
 import keep
 import modules
+import mojang
 import plan
 import prepare
 import send
@@ -477,6 +478,31 @@ class FilesOnCurseForge(Repository, Server):
         is_green, log, sent = self.add((500, TOKEN), (200, '{"id": 9}'))
         self.assertEqual((False, 2, [["26.4"], ["26.4"]]), (is_green, len(sent), self.versions()))
         self.assertNotIn(TOKEN, log)
+
+    def test_a_commit_that_does_not_have_the_version_does_not_switch_the_guard_off(self):
+        old = self.entries["Forge/26.4"]["commit"]
+        self.declare("Forge", "1.0.1", newest="26.5")
+        for commit in (old, "f" * 40, "HEAD"):
+            self.entries["Forge/26.4"].update(version="1.0.1", commit=commit)
+            is_green, log, sent = self.add()
+            self.assertEqual((False, []), (is_green, sent))
+            self.assertRegex(log, f'1.0.1-forge.jar: At the "commit" {commit} .* does not have the version 1.0.1')
+
+    def test_a_faulty_entry_or_an_unknown_minecraft_does_not_stop_the_next_jar(self):
+        commit = self.entries["Fabric/26.4"].pop("commit")
+        self.ids["minecraft", "26.4.1"] = [41]
+        self.declare("Forge", "1.0.0", newest="26.4.1")
+        is_green, log, sent = self.add((200, '{"id": 8}'))
+        self.assertEqual((False, [8]), (is_green, [metadata["fileID"] for metadata in sent]))
+        self.assertRegex(log, "1.0.0-fabric.jar: The entry in .* lacks commit")
+        self.entries["Fabric/26.4"].update(commit=commit, minecraft=["26.4", "26.4.1", "26.5"])
+        self.declare("Fabric", "1.0.0", newest="26.9")
+        self.declare("Forge", "1.0.0", newest="26.5")
+        with mock.patch.object(add_versions, "release_time", mojang.release_time), \
+                mock.patch.object(mojang, "download_json", lambda _: {"versions": []}):
+            is_green, log, sent = self.add((200, '{"id": 8}'))
+        self.assertEqual((False, [8]), (is_green, [metadata["fileID"] for metadata in sent]))
+        self.assertIn("1.0.0-fabric.jar: Neither Mojang nor CurseForge lists Minecraft 26.9", log)
 
     def keep(self, version, file):
         self.declare("Forge", version, newest="26.5")

@@ -311,6 +311,22 @@ mise run build Forge:26.4
   - 次の実行がどのみち上げるjarは断る.`jars`を書かずに手で動かすと,何も上げない
 - やり直せるのは30日間.その後は,足りないjarを手で上げる
 
+### 公開済みのファイルにMinecraftのバージョンを足す
+
+- 6時間ごとに`.github/workflows/add-minecraft-versions.yml`が,公開済みのファイルに無いMinecraftのリリースを足す.対象は,`main`でのjarの範囲のうち,確かめた最も新しいものまでの全て.26.2.1のように後から間に出たものも,`new-loaders.yml`が確かめる前でも足す.ビルドはしない.`main`で手動でも動かせる
+- アップロード用のAPIではファイルの一覧を取れないので,どのファイルがあるかをブランチ`curseforge-files`の`files.json`に残す.このブランチは消してはいけない
+  - 範囲がまだ広がりうるjar (`newestMinecraft`があるもの) ごとに,`version`,ファイルのID (`file`),ファイルに付いているMinecraftのバージョン (`minecraft`),ビルドしたコミット (`commit`) がある.Releaseが上げた後に書く
+  - サイトでファイルのバージョンを変えたら,`minecraft`も変える.変えないと,次に足すときに元に戻ることがある
+  - バージョンを自動で外すことは無い.手で外す前に,`main`からそのバージョンを無くす.残っていると,また足される
+- 失敗したら6時間ごとにやり直す.どのjarかはログに出る
+
+| エラー | すること |
+| --- | --- |
+| The file ID is not known | Releaseがまだそのjarを上げていなければ,先に上げる.上げていれば`files.json`に書く.IDとバージョンは「Files」タブにある |
+| The code changed after the upload | そのjarの`c`を上げる.Minecraftに関係の無い変更なら,エラーのとおりに`commit`を変える |
+| CurseForge did not confirm the version | サイトにそのバージョンが出ていれば,`minecraft`に足す.エラーが続くなら,サイトでも足す |
+| CurseForge does not list the version,またはIDが複数 | 待つ.エラーが続くなら,CurseForgeのサポートに聞く |
+
 ## ライセンス
 
 - 本体は MIT License ([LICENSE](../../LICENSE)). 全てのjarの直下に同梱する
@@ -377,19 +393,3 @@ mise run build Forge:26.4
 | `CLIENT` | `<modid>-client.toml` | `config` |
 | `COMMON` | `<modid>-common.toml` | `config` |
 | `SERVER` | `<modid>-server.toml` | `config` |
-
-### 公開済みのファイルにMinecraftのバージョンを足す
-
-- 6時間ごとに`.github/workflows/add-minecraft-versions.yml`が,`main`にあって公開済みのファイルに無いMinecraftのバージョンを足す.ビルドはしない.`main`で手動でも動かせる
-- アップロード用のAPIではファイルの一覧を取れないので,どのファイルがあるかをブランチ`curseforge-files`の`files.json`に残す.このブランチは消してはいけない
-  - 範囲がまだ広がりうるjar (`newestMinecraft`があるもの) ごとに,`version`,ファイルのID (`file`),ファイルに付いているMinecraftのバージョン (`minecraft`),ビルドしたコミット (`commit`) がある.Releaseが上げた後に書く
-  - サイトでファイルのバージョンを変えたら,`minecraft`も変える.変えないと,次に足すときに元に戻ることがある
-  - バージョンを自動で外すことは無い.手で外す前に,`main`からそのバージョンを無くす.残っていると,また足される
-- 失敗したら6時間ごとにやり直す.どのjarかはログに出る
-
-| エラー | すること |
-| --- | --- |
-| The file ID is not known | Releaseがまだそのjarを上げていなければ,先に上げる.上げていれば`files.json`に書く.IDとバージョンは「Files」タブにある |
-| The code changed after the upload | そのjarの`c`を上げる.Minecraftに関係の無い変更なら,エラーのとおりに`commit`を変える |
-| CurseForge did not confirm the version | サイトにそのバージョンが出ていれば,`minecraft`に足す.エラーが続くなら,サイトでも足す |
-| CurseForge does not list the version,またはIDが複数 | 待つ.エラーが続くなら,CurseForgeのサポートに聞く |
