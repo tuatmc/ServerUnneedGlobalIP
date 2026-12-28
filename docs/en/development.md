@@ -278,6 +278,8 @@ mise run build Forge:26.4
 - Release (`.github/workflows/release.yml`) uploads the files that it built and checked itself, if all jars of the run passed
   - It goes back over the commits of `main` to the last one whose run got through the job "Plan the uploads", and uploads every jar whose version is higher than any it had up to that commit. So the jars of a run that failed earlier are not lost. If only other things changed, nothing is uploaded
   - If GitHub does not show what the run of a commit did, because it was deleted or cancelled while it waited, the jars up to that commit count as uploaded, and a warning in the run says so. GitHub deletes runs after 90 days at the latest. Only jars that a failed run had left can be missing then
+    - If one push brings several commits to `main`, such as with "Rebase and merge", only the last one gets a run. GitHub's list of pushes shows this, and that run uploads the jars of all of them
+  - It never asks CurseForge which files exist. If a jar was uploaded on the website before `main` had its version, it is uploaded again when the version is raised
   - Before the first upload, it checks that CurseForge accepts the token, that the project ID is a number, and that CurseForge has every Minecraft version and loader. If anything is wrong, nothing is sent
   - It cannot check whether the project ID is the right one, so compare it with CurseForge before the first merge. The job "Check the uploads" shows it too
   - The scripts are in `scripts/curseforge/`

@@ -70,6 +70,14 @@ def runs_at(own, commit):
     return listed(f"actions/workflows/{own['workflow_id']}/runs?{query}", "workflow_runs")
 
 
+def pushed_along(branch, commits):
+    """Return the commits that came to the branch before the last one of the same push, so that no run started for them."""
+    pushes = [(push["before"], push["after"]) for push in get(f"activity?ref=refs/heads/{branch}&per_page=100")]
+    along = {commit for before, after in pushes if before in commits and after in commits
+             for commit in commits[commits.index(after):commits.index(before)]}
+    return along - {commit for push in pushes for commit in push}
+
+
 def jobs(run_id):
     """Return the jobs of all attempts of a run. A re-run of failed jobs lists the others again, with their old result."""
     return listed(f"actions/runs/{run_id}/jobs?filter=all", "jobs")
@@ -84,15 +92,19 @@ def base_commit(own, commits):
     """Return the commit that the versions are compared with, and whether it is certain that nothing before it is missing.
 
     Go back over the commits of main, from the own one, while it is certain that their runs left their jars to a later
-    run. A deleted run is not certain. Runs that were started by hand never take over jars, so they do not count.
+    run, or that they never had one. A deleted run is not certain. Runs that were started by hand never take over jars,
+    so they do not count.
     """
     stop_if_taken_over(own)
+    along = pushed_along(own["head_branch"], commits)
     for commit in commits:
         runs = [run for run in runs_at(own, commit) if not is_by_hand(run)]
         if commit == own["head_sha"] and not is_by_hand(own):
             runs = without(own, runs)
             if not runs:
                 continue
+        if not runs and commit in along:
+            continue
         states = {state(run, jobs(run["id"])) for run in runs} or {UNKNOWN}
         if UNFINISHED in states and PLANNED not in states:
             sys.exit(f"::error::Another run of {commit} is not finished. Re-run this one after it.")
@@ -153,7 +165,8 @@ def uploads_until(attempt, run_jobs):
 def result(job):
     """Judge a finished upload job. If it stopped without a result of its steps, it can have sent the jar."""
     if not job["steps"]:
-        return NOT_STORED if job["conclusion"] in ("cancelled", "skipped") else UNCLEAR
+        never_started = job["conclusion"] in ("cancelled", "skipped") and not job["runner_id"]
+        return NOT_STORED if never_started else UNCLEAR
     steps = {step["name"]: step["conclusion"] for step in job["steps"]}
     if steps.get("Set up job") == "failure":
         return NOT_STORED
