@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload one jar to CurseForge and print whether it was stored.
+"""Upload one jar to CurseForge and print whether it was stored, and its file ID.
 
 Exits with an error if that is not clear. Tries again only if CurseForge surely did not store the jar.
 
@@ -26,12 +26,25 @@ def main():
     jar = Path(sys.argv[1])
     token, project = api.credentials()
     arguments = token, project, json.loads(os.environ["METADATA"]), jar.name, jar.read_bytes()
-    result, message = send(lambda: api.post_file(*arguments))
+    result, message, file = send_for_id(lambda: api.post_file(*arguments))
     print(message, file=sys.stderr)
     if result == UNCLEAR:
         sys.exit("::error::It is not clear whether CurseForge stored the jar. Look at the Files tab of the project "
                  "before doing anything else.")
     print(f"result={result}")
+    if result == STORED:
+        print(f"file={file}")
+
+
+def send_for_id(post):
+    """Return the result, what CurseForge answered, and the file ID if the result is stored."""
+    answers = []
+
+    def kept_post():
+        answers.append(post())
+        return answers[-1]
+    result, message = send(kept_post)
+    return result, message, json.loads(answers[-1][1])["id"] if result == STORED else None
 
 
 def send(post, tries=5, sleep=time.sleep):

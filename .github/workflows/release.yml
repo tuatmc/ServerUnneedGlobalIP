@@ -133,7 +133,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       actions: read
-      contents: read
+      contents: write
     environment:
       name: curseforge
       deployment: false
@@ -167,6 +167,17 @@ jobs:
         run: |
           echo "::error::CurseForge did not store the jar. The step before shows its answer. \"Re-run failed jobs\" sends it again."
           exit 1
+      # The jar is stored by now, so a failure here must not count as a failed upload
+      - if: steps.send.outputs.result == 'stored'
+        name: Keep the file ID
+        continue-on-error: true
+        timeout-minutes: 5
+        run: ./scripts/curseforge/keep.py "$JAR" "$FILE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JAR: ${{ matrix.jar }}
+          FILE: ${{ steps.send.outputs.file }}
+          MINECRAFT: ${{ toJSON(matrix.minecraft) }}
 
   # An unclear jar only fails its own job in the attempt that sent it, so that a re-run gets to the other jars
   unclear:

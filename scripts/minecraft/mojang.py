@@ -4,6 +4,7 @@ import io
 import json
 import sys
 import zipfile
+from datetime import datetime
 
 from download import download, download_json
 from modules import is_release
@@ -20,6 +21,11 @@ def releases():
     return found
 
 
+def release_time(minecraft):
+    """Return when Mojang released a version, with its time zone."""
+    return datetime.fromisoformat(_entry(minecraft)["releaseTime"])
+
+
 def resource_format(minecraft):
     """Return the resource pack format, which is lower than the one of data packs."""
     with zipfile.ZipFile(io.BytesIO(_server_jar(minecraft))) as jar:
@@ -27,6 +33,8 @@ def resource_format(minecraft):
 
 
 def _server_jar(minecraft):
-    entries = download_json(MANIFEST)["versions"]
-    url = next(entry["url"] for entry in entries if entry["id"] == minecraft)
-    return download(download_json(url)["downloads"]["server"]["url"])
+    return download(download_json(_entry(minecraft)["url"])["downloads"]["server"]["url"])
+
+
+def _entry(minecraft):
+    return next(entry for entry in download_json(MANIFEST)["versions"] if entry["id"] == minecraft)

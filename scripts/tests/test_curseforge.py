@@ -1,7 +1,9 @@
 """Which jars are uploaded to CurseForge, with which marks, and what happens after each answer. Uses a local server."""
 
+import base64
 import contextlib
 import io
+import json
 import os
 import re
 import subprocess
@@ -9,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import UTC, datetime, timedelta
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -16,8 +19,11 @@ from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path += [str(SCRIPTS / folder) for folder in ("curseforge", "minecraft", "compatibility")]
+import add_versions
 import api
+import files
 import history
+import keep
 import modules
 import plan
 import prepare
@@ -54,6 +60,7 @@ class Repository(unittest.TestCase):
     """A repository with a main branch and one module."""
 
     def setUp(self):
+        super().setUp()
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.addCleanup(os.chdir, os.getcwd())
@@ -308,9 +315,11 @@ class EarlierAttempts(unittest.TestCase):
         self.assertEqual(UNCLEAR, self.before(refused, None, stopped_early))
 
 
-class Answers(unittest.TestCase):
+class Server(unittest.TestCase):
+    """A local CurseForge, which gives the next of the listed answers to each POST."""
 
     def setUp(self):
+        super().setUp()
         self.answers, self.requests = [], []
         self.server = HTTPServer(("127.0.0.1", 0), self.handler())
         threading.Thread(target=self.server.serve_forever, args=[0.01], daemon=True).start()
@@ -336,15 +345,18 @@ class Answers(unittest.TestCase):
                 pass
         return Handler
 
+    def connect(self, *_, **__):
+        return HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+
+
+class Answers(Server):
+
     def send(self, *answers):
         self.answers = [(*answer, {})[:3] for answer in answers]
         self.requests.clear()
         self.pauses = []
-
-        def connect():
-            return HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
         with contextlib.redirect_stderr(io.StringIO()):
-            return send.send(lambda: api.post_file(TOKEN, "42", {"changelog": "Ä"}, "a.jar", b"\r\nPK", connect),
+            return send.send(lambda: api.post_file(TOKEN, "42", {"changelog": "Ä"}, "a.jar", b"\r\nPK", self.connect),
                              sleep=self.pauses.append)
 
     def test_a_file_id_means_stored(self):
@@ -373,6 +385,115 @@ class Answers(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.assertEqual((NOT_STORED, 4), (self.send()[0], len(self.pauses)))
+
+    def test_only_a_stored_jar_has_a_file_id(self):
+        self.assertEqual((STORED, 7), send.send_for_id(lambda: (200, '{"id": 7}', None))[::2])
+        self.assertEqual((NOT_STORED, None), send.send_for_id(lambda: (403, '{"id": 7}', None))[::2])
+
+
+class FilesOnCurseForge(Repository, Server):
+    """Two published jars, whose files are recorded, and a new Minecraft 26.5."""
+
+    IDS = {("minecraft", "26.4"): [40], ("minecraft", "26.5"): [50], ("modloader", "Fabric"): [1],
+           ("modloader", "Forge"): [2], ("environment", "Client"): [3], ("environment", "Server"): [4]}
+
+    def setUp(self):
+        super().setUp()
+        for runtime in ("Fabric", "Forge"):
+            self.declare(runtime, "1.0.0")
+        commit = self.commit()
+        self.entries = {f"{runtime}/26.4": {"version": "1.0.0", "file": file, "minecraft": ["26.4"], "commit": commit}
+                        for runtime, file in (("Fabric", 7), ("Forge", 8))}
+        self.ids = dict(self.IDS)
+        self.age = timedelta(days=1)
+        self.enterContext(mock.patch.dict(os.environ, {
+            "CURSEFORGE_TOKEN": TOKEN, "CURSEFORGE_PROJECT_ID": "42",
+            "GITHUB_SHA": commit, "MINECRAFT": '["26.4", "26.5"]'}))
+        for owner, name, value in (
+                (api, "HTTPSConnection", self.connect), (files, "request", self.github),
+                (add_versions, "curseforge_ids", lambda: self.ids),
+                (targets, "releases", lambda: ["26.5", "26.4.1", "26.4"]),
+                (add_versions, "release_time", lambda _: datetime.now(UTC) - self.age)):
+            self.enterContext(mock.patch.object(owner, name, value))
+
+    def github(self, _, *options, body=None):
+        if options:
+            self.assertEqual("abc", json.loads(body)["sha"])
+            self.entries = json.loads(base64.b64decode(json.loads(body)["content"]))
+        return {"sha": "abc", "content": base64.encodebytes(files.text(self.entries).encode()).decode()}
+
+    def add(self, *answers):
+        """Return whether the run is green, its log, and the metadata of its requests."""
+        self.answers = [(*answer, {}) for answer in answers]
+        self.requests.clear()
+        self.commit()
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            try:
+                add_versions.main()
+                is_green = True
+            except SystemExit:
+                is_green = False
+        self.assertEqual({"/api/projects/42/update-file"} if self.requests else set(), {path for path, *_ in self.requests})
+        sent = [json.loads(re.search(rb"\r\n\r\n(.*)\r\n--", body)[1]) for *_, body in self.requests]
+        return is_green, log.getvalue(), sent
+
+    def versions(self):
+        return [entry["minecraft"] for entry in self.entries.values()]
+
+    def test_a_new_version_is_sent_with_everything_else_and_recorded(self):
+        self.ids["minecraft", "26.4.1"] = [41]
+        self.declare("Forge", "1.0.0", newest="26.5")
+        Path("gradle").mkdir()
+        Path("gradle/libs.versions.toml").write_text("loom")
+        is_green, _, sent = self.add((200, '{"id": 8}'))
+        self.assertEqual((True, [{"fileID": 8, "gameVersions": [40, 41, 50, 2, 3, 4]}]), (is_green, sent))
+        self.assertEqual([["26.4"], ["26.4", "26.4.1", "26.5"]], self.versions())
+        self.assertEqual((True, "", []), self.add())
+
+    def test_nothing_is_sent_for_another_jar_than_the_one_on_curseforge(self):
+        self.declare("Forge", "1.0.1", newest="26.5")
+        self.declare("Fabric", "1.0.0", newest="26.5")
+        Path("core/java21").mkdir(parents=True)
+        Path("core/java21/Mod.java").write_text("changed")
+        is_green, log, sent = self.add()
+        self.assertEqual((False, []), (is_green, sent))
+        self.assertRegex(log, r"1\.0\.0-fabric\.jar: .* the code changed")
+        self.assertRegex(log, r"1\.0\.1-forge\.jar: The file ID is not known")
+        del self.entries["Forge/26.4"]
+        self.assertIn("forge.jar: The file ID is not known", self.add()[1])
+
+    def test_a_version_that_curseforge_does_not_list_is_an_error_only_after_some_days(self):
+        self.declare("Forge", "1.0.0", newest="26.5")
+        is_green, log, sent = self.add((200, '{"id": 8}'))
+        self.assertEqual((True, [40, 50, 2, 3, 4]), (is_green, sent[0]["gameVersions"]))
+        self.assertIn("does not list Minecraft 26.4.1 yet", log)
+        self.age = timedelta(days=4)
+        self.assertEqual((False, []), self.add()[::2])
+
+    def test_an_unconfirmed_answer_changes_no_record_and_does_not_stop_the_next_jar(self):
+        self.ids["minecraft", "26.4.1"] = [41]
+        for runtime in ("Fabric", "Forge"):
+            self.declare(runtime, "1.0.0", newest="26.5")
+        is_green, log, sent = self.add((500, TOKEN), (200, '{"id": 9}'))
+        self.assertEqual((False, 2, [["26.4"], ["26.4"]]), (is_green, len(sent), self.versions()))
+        self.assertNotIn(TOKEN, log)
+
+    def keep(self, version, file):
+        self.declare("Forge", version, newest="26.5")
+        with mock.patch.object(sys, "argv", ["keep.py", f"serverunneedglobalip-26.4-{version}-forge.jar", str(file)]):
+            keep.main()
+        return self.entries["Forge/26.4"]["file"]
+
+    def test_an_upload_replaces_the_entry_unless_that_has_a_higher_version(self):
+        self.assertEqual([9, 10], [self.keep("1.0.0", 9), self.keep("1.0.10", 10)])
+        self.assertEqual(["26.4", "26.5"], self.entries["Forge/26.4"]["minecraft"])
+        with self.assertRaisesRegex(SystemExit, "already has the version 1.0.10"):
+            self.keep("1.0.9", 11)
+        self.assertEqual(10, self.entries["Forge/26.4"]["file"])
+
+    def test_a_jar_with_a_closed_range_is_not_kept(self):
+        with mock.patch.object(Module, "newest_minecraft", None):
+            self.assertEqual(8, self.keep("1.0.0", 9))
 
 
 if __name__ == "__main__":

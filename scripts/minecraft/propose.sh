@@ -22,9 +22,7 @@ description=$(./scripts/minecraft/update.py "$runtime" "$version")
 # A leftover branch would make the next run fail to push
 url=$(gh pr create --draft --base main --head "$branch" --title "$title" --body "$description
 
-After the merge, add Minecraft $version by hand to the file of that jar on CurseForge.
-
-This is merged into \`main\` automatically when [CI]($repository/actions/runs/$GITHUB_RUN_ID) succeeds.
+This is merged into \`main\` automatically when [CI]($repository/actions/runs/$GITHUB_RUN_ID) succeeds. Minecraft $version is then added to the file of that jar on CurseForge automatically.
 
 If this pull request is still open after CI has finished, CI failed. If the jar fails in the game or its code does not compile, an issue says what to do. For anything else there is no issue, so look at the failed job: if a download failed, press \"Re-run failed jobs\". Otherwise, fix the cause on this branch, such as a Gradle plugin that is too old for Minecraft $version.") ||
     { git push origin --delete "$branch" >&2; exit 1; }
