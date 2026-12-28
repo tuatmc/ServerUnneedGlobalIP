@@ -186,7 +186,7 @@ flowchart TB
       - `status` is the same JSON that Minecraft returns for a normal query. It contains the MOTD, the player count, the names and UUIDs of the players on the server (up to 12), the version, the server icon and the mod info added by the loader
         - It is read from Minecraft on every request. Minecraft rebuilds it every 5 seconds
         - If it exceeds 32767 characters (the limit of a normal query), only the server icon is removed. If it still exceeds the limit, `status` is left out. The warning is shown only the first time
-        - It is also left out when `enable-status` in `server.properties` is `false`. If `hide-online-players` is `true`, the names and UUIDs of the players are not included
+        - It is also left out when `enable-status` in `server.properties` is `false` (Minecraft 1.16 and later). If `hide-online-players` is `true` (1.18 and later), the names and UUIDs of the players are not included
       - `server` and `server_lan` are required. `status` is optional. Unknown keys are ignored
     - The LAN IP can be set with `SERVER_IP`. If it is not set, it is detected automatically
     - During Idle too, the addresses are checked with STUN and updated every `SERVERINFO_INTERVAL`
@@ -259,7 +259,7 @@ flowchart TB
   - A request whose `<client_ip>` is not a global unicast IPv4 address is rejected without returning the address or sending HELLO packets. This prevents a third party who knows the host name from making the server send HELLO packets to the LAN or to unrelated destinations
     - The rejected ranges are private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), CGNAT (`100.64.0.0/10`), loopback, link-local, multicast, `0.0.0.0/8`, `240.0.0.0/4` (including broadcast), and the IANA special-purpose ranges such as those for documentation. STUN returns the address outside the NAT, so a correct client never sends these
     - For a client on the same LAN too, `<client_ip>` is the global IP (the same as that of the server), so it is accepted. The LAN address is used only by the client, from `server_lan` in serverinfo. The server does not use a LAN address from a request
-    - A rejection is logged as a connection failure (with the address only when `log-ips` in `server.properties` is `true`)
+    - A rejection is logged as a connection failure (from Minecraft 1.20.2, with the address only when `log-ips` in `server.properties` is `true`)
   - A request whose `<client_port>` is 0 is rejected as malformed, without logging
 - Variables
   - `HELLO_TIMEOUT` : timeout of the HELLO packet (default: `5s`)
@@ -301,13 +301,10 @@ flowchart TB
 - Overview
   - If the server address is a host name without a port and a normal connection could not be made, gets serverinfo from `https://<host name>/serverinfo`
     - `status` is passed to the same code that Minecraft uses to handle the response to a normal query. Except for the ping, the result looks the same as for a normal connection to the same server
+      - The ping icon is hidden with a mixin. Not every Forge for 1.7.10 to 1.16.1 ships Mixin, so there the icon shows how long the answer over https took
       - The player count, the player names shown when hovering over it, the MOTD and the server icon are shown
       - If `protocol` differs, the version name in red and the incompatible icon are shown instead of the player count
-      - For mod compatibility, only what the loader shows in the normal list is shown. This mod does not judge it
-        - Forge 1.21.1: a compatible or incompatible mark, and an explanation of the reason
-        - Forge 26.4, 26.3, 26.2, 26.1: only an explanation of the reason
-        - Fabric 26.4, 26.3: the version name in red and the incompatible icon when a mod declared as required does not match
-        - NeoForge, and Fabric 26.2, 26.1, 1.21.1: nothing
+      - For mod compatibility, only what the loader shows in the normal list is shown. This mod does not judge it (see the table below)
     - If `status` is missing or cannot be read, the player count is shown as `???`. Joining is still possible
     - If serverinfo cannot be obtained, the result of the normal connection is shown as it is
     - A failed NAT check is shown in red at the player count. The text shown when hovering lists the reason, the player count and the player names, in this order
@@ -315,6 +312,15 @@ flowchart TB
     - For the server list, the results of getting serverinfo and of the NAT check are reused for 10 seconds after they finish, including failures
       - They are reused only for showing the list. The NAT check for connecting is done every time
     - The name in the server list is the one the player gave it
+
+| Loader and Minecraft | Mod info in `status` | Shown in the list |
+| --- | --- | --- |
+| Forge up to 1.21.1 | List of mods and their versions | A compatible or incompatible mark, and an explanation when hovering over it |
+| Forge from 1.21.3 | The same | Only the explanation. Forge does not draw the mark |
+| NeoForge 1.20.1 to 1.20.4, before 20.4.70-beta | The same | The mark and the explanation |
+| NeoForge from 20.4.70-beta | Only that mods are installed | Nothing |
+| Fabric before 26.3 | None | Nothing |
+| Fabric from 26.3 | Mods that declare a compatibility check | The version name in red and the incompatible icon when a mod declared as required does not match |
 
 ```mermaid
 flowchart TB
@@ -353,18 +359,19 @@ flowchart TB
   - `HTTP_Relay` in the diagram is srv.us in SRV_US mode and the user's tunnel in HTTP mode
   - The server address that the Player enters is the exposed host name (without a port)
     - The client converts the host name to lowercase before using it
-    - On 26.4, values to pass to the Minecraft server can be added, as in `<ID>@<host name>?<key>=<value>`. They are passed on as they are when joining. Only the ID is used over HTTP ("Connection ID" below)
+    - On 26.4 and later, values to pass to the Minecraft server can be added, as in `<ID>@<host name>?<key>=<value>`. They are passed on as they are when joining. Only the ID is used over HTTP ("Connection ID" below)
     - The client queries `https://<host name>/` (port 443). The certificate is verified as in normal https. Redirects are not followed
     - The SRV record of `_minecraft._tcp` is used only for normal connections, not for the HTTP destination
   - In the server list, HTTP is tried only for host names without a port (not for IP addresses), when a normal connection could not be made
     - The normal connection (including `_minecraft._tcp`) starts first. If it connects within 5 seconds, the server is treated as a normal server and no HTTP is sent
     - If it could not connect, or is still connecting after 5 seconds, `GET /serverinfo` is sent. If this succeeds, the server is assumed to be a server with this mod. If it fails, the result of the normal connection is shown as it is
-    - It is not sent to addresses whose name cannot be resolved
+    - It is not sent to a host whose own name cannot be resolved
+    - If only the name in the SRV record of the host cannot be resolved, `GET /serverinfo` is sent at once. If it fails too, "Can't resolve hostname" is shown
     - The NAT check (STUN) starts after `GET /serverinfo` succeeds, so that STUN is not queried for a host that may not be a server with this mod
     - Everything except the ping is shown as for a normal server. The result is reused for 10 seconds
   - When connecting, this mod is used only for hosts that the server list assumed to be servers with this mod. Normal connections are used for all others
     - An address with a port (including `:25565`) is treated as a normal server in both the list and the connection, even if the host name is the same
-    - A transfer destination always has a port, so if it is `25565`, it is treated as having none
+    - A transfer (1.20.5 and later) destination always has a port, so if it is `25565`, it is treated as having none
   - `GET /serverinfo`: returns the serverinfo JSON with `200`
   - `POST /connect`: the body is `{"client_ip":"<client_ip>","client_port":"<client_port>"}`, with the values from the NAT check (STUN) done for each connection. The response is `200` with `{"server_ip":"<server_ip>","server_port":"<server_port>"}`
     - The server looks up its global address with STUN before it responds. If it cannot respond within `CHECK_TIMEOUT` + 5 seconds, it returns `503`
@@ -465,7 +472,6 @@ sequenceDiagram
 - When rejected, the client assumes that it is not a server with this mod and shows the result of the normal connection ("Can't connect to server")
   - Even for the same host, entries with different IDs are queried as different servers, and their results are not shared
 - Neither the client nor the server logs the ID. Minecraft and the loaders may log addresses in the list including the ID
-- A v0.1.0 server returns `status` and the address without checking the ID. A v0.1.0 client does not add the ID to HTTP, so it cannot join a server that has IDs set
 
 ## IP ban
 
@@ -473,6 +479,7 @@ sequenceDiagram
 - The mod on the server overrides how the IP address of a player is obtained, and returns the real IP (the source IP of UDP)
   - The IP in the body of the request is not used, because it is self-reported
   - `/ban-ip` and the ban check at login work on the real IP
+  - The real IP is kept until Minecraft closes the connection, so a slow server also sees it for a player who already left
 - The format of the ban list (`banned-ips.json`) is not changed from vanilla
   - Even if the mod is removed, it stays effective for normal connections
 
@@ -494,7 +501,7 @@ sequenceDiagram
 - Use one key for only one server. If there are two connections with the same key, srv.us sends requests to one of them at random
 - If a GitLab user name contains `.` or `_`, the host name with the name cannot be used
 - Players join a server from the server list
-  - Direct connections to hosts that the list has not assumed to be servers with this mod, `--quickPlayMultiplayer` and transfers use a normal connection
+  - Direct connections to hosts that the list has not assumed to be servers with this mod, `--quickPlayMultiplayer` (`--server` before 1.20) and transfers use a normal connection
   - srv.us does not respond to normal connections (port 25565), so it takes 5 seconds or more until the server appears in the list. The same applies to tunnels that do not respond
   - If the server is not connected to srv.us, "Can't connect to server" appears after the normal connection times out (30 seconds)
   - If a normal server cannot be connected to within 5 seconds (for example because it is stopped) and its address is a host name without a port, one `GET /serverinfo` is sent to port 443 of that host
@@ -510,7 +517,7 @@ sequenceDiagram
 - The sending interval is not adjusted
   - When sending is concentrated, such as right after joining, packet loss may increase on a low-bandwidth network
   - This is a future feature
-- The ping is not shown in the server list
+- The ping is not shown in the server list. On Forge 1.7.10 to 1.16.1, the icon shows how long the answer over https took
 
 ## Protocol
 
@@ -559,7 +566,7 @@ sequenceDiagram
 - Delivery of FIN is not guaranteed (there is no retransmission of FIN or of the ACK to FIN)
   - If FIN does not arrive, the TCP connection closes by Minecraft's own timeout (30 seconds)
 - Receiver
-  - If there is no gap, it sends one ACK without waiting for `ACK_DELAY`, and discards the session once everything has been passed to TCP
+  - If there is no gap, it sends one ACK without waiting for `ACK_DELAY`, and discards the session once everything has been passed to TCP and Minecraft has closed its side
   - If there is a gap, it notifies the peer with the GAP flag and waits for retransmission
     - After 5 times `RETRANSMIT_TIMEOUT`, it passes only what was received without a gap to TCP, discards the session and logs a warning
   - If it has already sent FIN too, it discards the session without waiting
@@ -593,6 +600,7 @@ sequenceDiagram
 - The payload size is chosen to fit exactly in the Path MTU
   - It starts with a payload of 1200 bytes, and DATAANDPROBE is used to find the size
   - It is sent with the DF bit set (because the size cannot be found if packets are fragmented along the route)
+  - The core for Java 8 always sends at most 1200 bytes, without DATAANDPROBE and without setting the DF bit, but it accepts DATAANDPROBE
 
 ```
 0                   2                   4
@@ -683,4 +691,4 @@ sequenceDiagram
 | `MODE` | `SRV_US` | `SERVER` | How to expose the server. `SRV_US` or `HTTP`. Case-sensitive |
 | `KEY` | `""` | `SERVER` | SSH private key file used in `SRV_US` mode. A relative path starts from the server directory. The separator is `/`. If empty, the key in `./config/ServerUnneedGlobalIP/` is used (created if there is none), and its path is written here |
 | `GITHUBLAB_USER` | `""` | `SERVER` | GitHub or GitLab user name where the public key of `KEY` is registered. May be empty |
-| `GENERATE_KEY_TYPE` | `ED25519` | `SERVER` | Type of the key to use when `KEY` is empty (created if there is none). `ED25519`, `ECDSA` or `RSA`. Case-sensitive |
+| `GENERATE_KEY_TYPE` | `ED25519` (`ECDSA` in jars for 1.20.4 and earlier) | `SERVER` | Type of the key to use when `KEY` is empty (created if there is none). `ED25519` (Minecraft 1.17 and later), `ECDSA` or `RSA`. Case-sensitive |

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "dev.sugawa.serverunneedglobalip.minecraft.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ConnectScreenMixin",
+    "ConnectionMixin",
+    "OnlineServerEntryMixin",
+    "ServerNameResolverAccessor",
+    "ServerStatusPingerMixin",
+    "StatusIconAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

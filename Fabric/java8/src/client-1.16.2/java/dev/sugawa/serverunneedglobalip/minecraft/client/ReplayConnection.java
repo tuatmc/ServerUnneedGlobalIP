@@ -1,0 +1,27 @@
+package dev.sugawa.serverunneedglobalip.minecraft.client;
+
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketListener;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.status.ClientStatusPacketListener;
+import net.minecraft.network.protocol.status.ClientboundStatusResponsePacket;
+
+/**
+ * Connection that only returns the prepared response, without connecting. Sent packets are
+ * discarded. The method that starts the status ping differs between Minecraft versions.
+ */
+final class ReplayConnection extends Connection {
+    /** Response to return. */
+    private final ClientboundStatusResponsePacket response;
+
+    ReplayConnection(ClientboundStatusResponsePacket response) {
+        super(PacketFlow.CLIENTBOUND);
+        this.response = response;
+    }
+
+    /** Passes the response at once to the listener of the status ping. */
+    @Override
+    public void setListener(PacketListener listener) {
+        ((ClientStatusPacketListener) listener).handleStatusResponse(response);
+    }
+}

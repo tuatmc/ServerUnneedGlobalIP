@@ -1,32 +1,45 @@
 [tools]
-java = ["temurin-25", "temurin-21"]
+java = ["temurin-25", "temurin-21", "zulu-8", "temurin-17", "zulu-16"]
 
 [env]
 JDK21 = { value = "{% if tools.java %}{{ tools.java[1].path }}{% endif %}", tools = true }
+JDK8 = { value = "{% if tools.java is defined and tools.java | length == 5 %}{{ tools.java[2].path }}{% endif %}", tools = true }
+JDK17 = { value = "{% if tools.java is defined and tools.java | length == 5 %}{{ tools.java[3].path }}{% endif %}", tools = true }
+JDK16 = { value = "{% if tools.java is defined and tools.java | length == 5 %}{{ tools.java[4].path }}{% endif %}", tools = true }
 
 [tasks.setup]
-run = './gradlew :core:testClasses'
-run_windows = '.\gradlew.bat :core:testClasses'
+run = './gradlew -p core testClasses'
+run_windows = '.\gradlew.bat -p core testClasses'
 
 [tasks.client]
-usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
-run = './gradlew ":${usage_target?}:runClient"'
-run_windows = '.\gradlew.bat ":%usage_target%:runClient"'
+usage = '''
+arg "<target>" help="runtime:version (e.g. Fabric:26.2)"
+arg "[end]" help="oldest or newest version of its range" default="oldest"
+'''
+run = './gradlew ":${usage_target?}:runClient" "-Pend=${usage_end?}"'
+run_windows = '.\gradlew.bat ":%usage_target%:runClient" "-Pend=%usage_end%"'
 
 [tasks.server]
-usage = 'arg "<target>" help="runtime:version (e.g. Fabric:26.3)"'
-run = './gradlew ":${usage_target?}:runServer"'
-run_windows = '.\gradlew.bat ":%usage_target%:runServer"'
+usage = '''
+arg "<target>" help="runtime:version (e.g. Fabric:26.2)"
+arg "[end]" help="oldest or newest version of its range" default="oldest"
+'''
+run = './gradlew ":${usage_target?}:runServer" "-Pend=${usage_end?}"'
+run_windows = '.\gradlew.bat ":%usage_target%:runServer" "-Pend=%usage_end%"'
 
 [tasks.format]
 run = './gradlew spotlessApply'
 run_windows = '.\gradlew.bat spotlessApply'
 
 [tasks.build]
-usage = 'arg "[target]" help="runtime:version (e.g. Fabric:26.3). All if omitted"'
+usage = 'arg "[target]" help="runtime:version (e.g. Fabric:26.2). All if omitted"'
 run = './gradlew "${usage_target:+:$usage_target:}build"'
 run_windows = 'if defined usage_target (.\gradlew.bat ":%usage_target%:build") else (.\gradlew.bat build)'
 
 [tasks.test]
-run = './gradlew test'
-run_windows = '.\gradlew.bat test'
+run = './gradlew -p core test'
+run_windows = '.\gradlew.bat -p core test'
+
+[tasks.raise]
+run = './scripts/minecraft/raise.py'
+run_windows = 'python scripts\minecraft\raise.py'

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.sugawa.serverunneedglobalip.minecraft.client.mixin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": [
+    "ConnectScreenMixin",
+    "ConnectionMixin",
+    "OnlineServerEntryMixin",
+    "ServerNameResolverAccessor",
+    "ServerStatusPingerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

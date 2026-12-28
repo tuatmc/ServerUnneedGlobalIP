@@ -1,0 +1,13 @@
+{
+  "serverunneedglobalip.connect.checking": "接続を確認中…",
+  "serverunneedglobalip.status.nat_failed": "NATチェック失敗",
+  "serverunneedglobalip.error.unsupported_nat": "コーンNATでないため、接続できません。\n別の回線で試してください。",
+  "serverunneedglobalip.error.stun": "STUNサーバーから応答がなく、回線を確認できませんでした。\nインターネットに接続しているか、UDPが使えるかを確認してください。",
+  "serverunneedglobalip.error.hello": "サーバーと直接通信できませんでした。\n自分かサーバーの回線やファイアウォールが、UDPを遮断している可能性があります。",
+  "serverunneedglobalip.error.server_not_found": "サーバーの情報が見つかりませんでした。\nアドレスが正しいか、サーバーが起動中か確認してください。",
+  "serverunneedglobalip.error.no_response": "サーバーから応答がありませんでした。\nサーバーが起動中か確認して、もう一度試してください。",
+  "serverunneedglobalip.error.http_limit": "サーバーへの参加の要求が多すぎます。\n時間をおいて試してください。",
+  "serverunneedglobalip.error.http": "HTTPSでサーバーから正しい情報を得られませんでした。\nサーバーとトンネルが動いているか確認してください。",
+  "serverunneedglobalip.error.config": "設定ファイルの値が正しくありません。\n%s",
+  "serverunneedglobalip.error.unexpected": "予期しないエラーが起きました。\n詳しくはログを確認してください。"
+}

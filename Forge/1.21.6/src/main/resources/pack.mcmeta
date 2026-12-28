@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "description": "ServerUnneedGlobalIP resources",
+    "pack_format": 63,
+    "supported_formats": [63, 88],
+    "min_format": 63,
+    "max_format": 88
+  }
+}

@@ -1,12 +1,31 @@
 """Downloads from the sources. Failures raise an exception."""
 
 import functools
+import http.client
 import json
+import subprocess
+import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ElementTree
 
 # The Forge source rejects Python's default user agent
 HEADERS = {"User-Agent": "minecraft-version-check"}
+# Installers download too, and an answer that broke off cannot be read
+DOWNLOAD_ERRORS = (OSError, http.client.HTTPException, subprocess.SubprocessError, ValueError, ElementTree.ParseError)
+
+
+def retried(action, *arguments, tries=3, pause=20):
+    """Return the result of an action that downloads. Raise its error if every try fails."""
+    for remaining in reversed(range(tries)):
+        try:
+            return action(*arguments)
+        except DOWNLOAD_ERRORS as error:
+            if not remaining:
+                raise
+            print(f"Trying again after an error: {error}", file=sys.stderr, flush=True)
+            download.cache_clear()
+            time.sleep(pause)
 
 
 @functools.cache

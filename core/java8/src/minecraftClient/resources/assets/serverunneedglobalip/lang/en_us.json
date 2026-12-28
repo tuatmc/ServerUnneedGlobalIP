@@ -1,0 +1,13 @@
+{
+  "serverunneedglobalip.connect.checking": "Checking the connection...",
+  "serverunneedglobalip.status.nat_failed": "NAT check failed",
+  "serverunneedglobalip.error.unsupported_nat": "Can't connect because your network doesn't use a cone NAT.\nTry a different network.",
+  "serverunneedglobalip.error.stun": "Couldn't check your network: no response from STUN.\nCheck your internet connection and UDP access.",
+  "serverunneedglobalip.error.hello": "Couldn't reach the server directly.\nA firewall or network on either side may be blocking UDP.",
+  "serverunneedglobalip.error.server_not_found": "Couldn't find the server's information.\nCheck the address and that the server is running.",
+  "serverunneedglobalip.error.no_response": "The server didn't respond.\nCheck that the server is running, then try again.",
+  "serverunneedglobalip.error.http_limit": "The server is receiving too many join requests.\nTry again later.",
+  "serverunneedglobalip.error.http": "Couldn't get valid information from the server over HTTPS.\nCheck that the server and its tunnel are running.",
+  "serverunneedglobalip.error.config": "The config file has an invalid value.\n%s",
+  "serverunneedglobalip.error.unexpected": "An unexpected error occurred.\nSee the log for details."
+}

@@ -1,0 +1,35 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "serverunneedglobalip"
+version = "${version}"
+displayName = "ServerUnneedGlobalIP"
+authors = "tuatmc"
+description = "Host a Minecraft server without a global IP or port forwarding."
+logoFile = "serverunneedglobalip.png"
+# Not required on the server or on the client
+displayTest = "IGNORE_SERVER_VERSION"
+
+[[mixins]]
+config = "serverunneedglobalip.mixins.json"
+
+[[mixins]]
+config = "serverunneedglobalip.client.mixins.json"
+
+[[dependencies.serverunneedglobalip]]
+modId = "neoforge"
+mandatory = true
+type = "required"
+versionRange = "${neoforge}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.serverunneedglobalip]]
+modId = "minecraft"
+mandatory = true
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

@@ -7,7 +7,7 @@
   "automergeStrategy": "merge-commit",
   "rebaseWhen": "conflicted",
   "groupSingleUpdates": true,
-  "group": { "commitMessageTopic": "Raise the {{{groupName}}} build version" },
+  "group": { "commitMessageTopic": "Raise the newest checked {{{groupName}}}" },
   "commitMessageAction": "",
   "prBodyTemplate": "{{{table}}}{{{warnings}}}{{{controls}}}",
   "suppressNotifications": ["prEditedNotification"],
@@ -15,8 +15,8 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
-      "matchStrings": ["\\nfabric-loader-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "managerFilePatterns": ["/^Fabric/[^/]+/gradle\\.properties$/"],
+      "matchStrings": ["\\nnewestLoader=(?<currentValue>\\S+)"],
       "depNameTemplate": "net.fabricmc:fabric-loader",
       "datasourceTemplate": "maven",
       "registryUrlTemplate": "https://maven.fabricmc.net/"
@@ -24,8 +24,8 @@
     {
       "description": "Only offer versions with the same Minecraft version after +",
       "customType": "regex",
-      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
-      "matchStrings": ["\\nfabric-api-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "managerFilePatterns": ["/^Fabric/[^/]+/gradle\\.properties$/"],
+      "matchStrings": ["\\nnewestFabricApi=(?<currentValue>\\S+)"],
       "depNameTemplate": "net.fabricmc.fabric-api:fabric-api",
       "datasourceTemplate": "maven",
       "registryUrlTemplate": "https://maven.fabricmc.net/",
@@ -33,8 +33,8 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
-      "matchStrings": ["\\nforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "managerFilePatterns": ["/^Forge/[^/]+/gradle\\.properties$/"],
+      "matchStrings": ["\\nnewestLoader=(?<currentValue>\\S+)"],
       "depNameTemplate": "net.minecraftforge:forge",
       "datasourceTemplate": "maven",
       "registryUrlTemplate": "https://maven.minecraftforge.net/",
@@ -43,8 +43,8 @@
     {
       "description": "Only offer versions for the same Minecraft version. Betas only if the current version is also a beta",
       "customType": "regex",
-      "managerFilePatterns": ["/^gradle/libs\\.versions\\.toml$/"],
-      "matchStrings": ["\\nneoforge-mc\\d+ = \"(?<currentValue>[^\"]+)\""],
+      "managerFilePatterns": ["/^NeoForge/[^/]+/gradle\\.properties$/"],
+      "matchStrings": ["\\nnewestLoader=(?<currentValue>\\S+)"],
       "depNameTemplate": "net.neoforged:neoforge",
       "datasourceTemplate": "maven",
       "registryUrlTemplate": "https://maven.neoforged.net/releases/",
