@@ -1,0 +1,11 @@
+{
+  "Fabric/26.1": {"version": "2.0.0", "file": 10667510, "minecraft": ["26.1", "26.1.1", "26.1.2"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "Fabric/26.2": {"version": "2.0.0", "file": 10667527, "minecraft": ["26.2", "26.3"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "Fabric/26.4": {"version": "2.0.0", "file": 10667540, "minecraft": ["26.4", "26.4.1"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "Forge/1.21.11": {"version": "2.0.0", "file": 10667496, "minecraft": ["1.21.11", "26.1", "26.1.1", "26.1.2"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "Forge/26.2": {"version": "2.0.0", "file": 10667534, "minecraft": ["26.2", "26.3"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "Forge/26.4": {"version": "2.0.0", "file": 10667546, "minecraft": ["26.4", "26.4.1"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "NeoForge/1.21.11": {"version": "2.0.0", "file": 10667499, "minecraft": ["1.21.11", "26.1", "26.1.1", "26.1.2"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "NeoForge/26.2": {"version": "2.0.0", "file": 10667538, "minecraft": ["26.2", "26.3"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"},
+  "NeoForge/26.4": {"version": "2.0.0", "file": 10667551, "minecraft": ["26.4", "26.4.1"], "commit": "7db7f9238ad1b3ecd92a069173b503778fd028c1"}
+}
