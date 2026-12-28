@@ -65,18 +65,28 @@ def get(token, path, connect=connect):
 
 def post_file(token, project, metadata, name, content, connect=connect):
     """Send a jar once."""
+    jar = part(f'name="file"; filename="{name}"', "application/java-archive", content)
+    return post(token, f"/api/projects/{project}/upload-file", [metadata_part(metadata), jar], connect)
+
+
+def post_metadata(token, project, metadata, connect=connect):
+    """Change a file once. CurseForge keeps what the metadata does not name."""
+    return post(token, f"/api/projects/{project}/update-file", [metadata_part(metadata)], connect)
+
+
+def post(token, path, parts, connect):
     boundary = secrets.token_hex(16)
-    parts = [
-        part(boundary, 'name="metadata"', "application/json", json.dumps(metadata).encode()),
-        part(boundary, f'name="file"; filename="{name}"', "application/java-archive", content),
-        f"--{boundary}--\r\n".encode(),
-    ]
+    body = b"".join(f"--{boundary}\r\n".encode() + part for part in parts) + f"--{boundary}--\r\n".encode()
     headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
-    return request(token, "POST", f"/api/projects/{project}/upload-file", b"".join(parts), headers, connect)
+    return request(token, "POST", path, body, headers, connect)
 
 
-def part(boundary, disposition, content_type, content):
-    head = f"--{boundary}\r\nContent-Disposition: form-data; {disposition}\r\nContent-Type: {content_type}\r\n\r\n"
+def metadata_part(metadata):
+    return part('name="metadata"', "application/json", json.dumps(metadata).encode())
+
+
+def part(disposition, content_type, content):
+    head = f"Content-Disposition: form-data; {disposition}\r\nContent-Type: {content_type}\r\n\r\n"
     return head.encode() + content + b"\r\n"
 
 

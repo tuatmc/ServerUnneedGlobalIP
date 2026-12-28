@@ -130,7 +130,7 @@ mise run raise b Forge:1.20.6 Fabric:26.4 "Add a button to copy the address."
 
 ## Adding a new Minecraft version
 
-- The newest jar has no upper limit, so it already starts on a new Minecraft. Check whether it works. If it does, nothing is published. Add a module only if it does not
+- The newest jar has no upper limit, so it already starts on a new Minecraft. Check whether it works. If it does, no jar is published, and only the version is added to its file on CurseForge. Add a module only if it does not
   - Never choose code by the version at run time. The compiler and linters cannot check such code
 - When a loader supports a new official release, GitHub Actions (`.github/workflows/new-minecraft.yml`) does this check. It opens a PR for that loader only, from the branch `minecraft/<runtime>/<version>` to `main`
   - What counts as support, and the loader version used, depend on the loader
@@ -284,7 +284,7 @@ mise run build Forge:26.4
   - It cannot check whether the project ID is the right one, so compare it with CurseForge before the first merge. The job "Check the uploads" shows it too
   - The scripts are in `scripts/curseforge/`
 - A file is marked with every Minecraft release in the range of the jar up to the newest checked one, its loader, `Client` and `Server`. `Forge/1.20` also gets NeoForge. Fabric jars require Fabric API
-- When a published jar passes the check on a new Minecraft version, a person adds that version to its file on CurseForge. The PR of `new-minecraft.yml` reminds of it
+- When a published jar passes the check on a new Minecraft version, that version is added to its file automatically (see "[Adding Minecraft versions to a published file](#adding-minecraft-versions-to-a-published-file)")
 - If a version is raised again before it was published, its `changelog` has to cover everything since the last published one
 - A version that `main` had before is not uploaded again, such as after a revert. Raise `c` instead
 
@@ -303,13 +303,29 @@ mise run build Forge:26.4
 
 - The first jar that is not stored stops the others. Look at the answer of CurseForge in the log of "Send the jar", fix the cause and press "Re-run failed jobs". Only the missing jars are sent
 - If it is not clear whether CurseForge stored a jar, such as after a time-out, no re-run sends it again, and the job "Look for unclear uploads" stays red. Look at the "Files" tab of the project on CurseForge
-  - If the jar is there, do nothing
+  - If the jar is there and belongs in `files.json`, enter its file ID there (see "[Adding Minecraft versions to a published file](#adding-minecraft-versions-to-a-published-file)"). For another jar, do nothing
   - If it is not there after some minutes, upload it by hand as below
 - If the build or the check failed, re-run the run of the newest commit of `main`, or push the fix. Older runs then upload nothing
 - To upload a missing jar by hand, run Release on `main` with its module in `jars`, such as `Forge:1.20 Fabric:26.4`. This builds, checks and uploads just these jars
   - It does not know whether they were uploaded before, so look at the "Files" tab first. Do not re-run the failed uploads of an earlier run for the same jar after that
   - It refuses a jar that the next run uploads anyway. Without `jars`, a run that was started by hand uploads nothing
 - A re-run is possible for 30 days. After that, upload the missing jars by hand
+
+### Adding Minecraft versions to a published file
+
+- Every 6 hours, `.github/workflows/add-minecraft-versions.yml` adds the Minecraft releases that a published file lacks: all in the range of the jar on `main`, up to the newest checked one. This includes a late one in between, such as 26.2.1, even before `new-loaders.yml` has checked it. It builds nothing. It can also be run by hand on `main`
+- The upload API cannot list files, so `files.json` on the branch `curseforge-files` says which files there are. Never delete this branch
+  - It has the jars whose range can still grow (those with `newestMinecraft`), each with its `version`, the ID of its `file`, the `minecraft` versions of the file, and the `commit` that it was built from. Release writes the entry after an upload
+  - After changing the versions of a file on the website, change `minecraft` too. Otherwise the next addition can undo it
+  - No version is ever removed automatically. Before removing one by hand, make sure that `main` does not declare it any more, or it is added again
+- After a failure, it is tried again every 6 hours. The log names the jar
+
+| Error | What to do |
+| --- | --- |
+| The file ID is not known | If Release has not uploaded the jar yet, finish that. Otherwise enter the jar in `files.json`. The ID and the versions are in the "Files" tab |
+| The code changed after the upload | Raise `c` of the jar. If the change does not matter for Minecraft, set `commit` as the error says |
+| CurseForge did not confirm the version | If the website shows the version, add it to `minecraft`. If the error stays, add it on the website, too |
+| CurseForge does not list the version, or has several IDs | Wait. If the error stays, ask the support of CurseForge |
 
 ## License
 

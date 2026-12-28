@@ -1,0 +1,37 @@
+name: Add Minecraft versions
+
+on:
+  schedule:
+    - cron: "11 3,9,15,21 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Wait for Release, which writes the same file. The default would cancel a Release that waits
+concurrency:
+  group: release
+  queue: max
+
+jobs:
+  add:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    environment:
+      name: curseforge
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      # A job that reaches its limit counts as cancelled, and GitHub notifies only of failures
+      - run: ./scripts/curseforge/add_versions.py
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
