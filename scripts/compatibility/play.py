@@ -27,6 +27,8 @@ MOD_ERROR = re.compile(rf"([/\t](WARN|ERROR|FATAL)[\]\t]|^(log_raw)?\s+at ).*{MO
 
 # Forge for 1.14.4 to 1.20.1 can crash on its own config before it loads any mod
 FORGE_CONFIG_CRASH = "FMLConfig.loadFrom("
+# Forge 26.0.52 to 27.0.47 crashes on a click before this, also without the mod
+GAME_LOADED = "Sound engine started"
 
 
 class Program:
@@ -133,6 +135,8 @@ class Play:
             return "The client did not start, or the mod did not ask for the status over https"
 
     def _ask_for_status(self):
+        if not self.client.has(GAME_LOADED):
+            return False
         self.screen.click(*MULTIPLAYER_BUTTON)
         return self.network.requested.wait(2)
 

@@ -375,6 +375,7 @@ These also happen without this mod.
 | Minecraft before 1.20 | In rare cases, you still join the server after you press "Cancel" while connecting. On Forge for 1.16.1 and earlier, this happens only with normal servers | Disconnect from the server |
 | Forge before 12.16.0.1803 (1.9) | The server crashes when a villager harvests beetroots | Use 12.16.0.1803 or later |
 | Forge for 1.13.2 and 1.14.2 | A normal server stays at "Pinging...", then "Can't connect to server" appears | Press "Refresh" |
+| Forge 26.0.52 to 27.0.47 (1.14.2, 1.14.3) | The game crashes if you click in its window while it is loading | Do not click until the title screen appears. On 1.14.3, use Forge 27.0.49 or later |
 | Forge for 1.17.1 | The game may not start on a current Java 17 | Use Java 16 |
 | Forge 49.0.1 to 49.0.3 (1.20.3, 1.20.4) | The client stops with "Library directory: `libraries` does not exist" if the launcher uses a separate game folder | On 1.20.4, use Forge 49.0.4 or later. On 1.20.3, use the default game folder of the launcher |
 
