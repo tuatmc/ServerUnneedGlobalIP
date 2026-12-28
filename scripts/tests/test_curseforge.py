@@ -121,7 +121,7 @@ class EarlierRuns(Repository):
 
     def setUp(self):
         super().setUp()
-        self.runs, self.jobs = [], {}
+        self.runs, self.jobs, self.pushes = [], {}, []
         self.enterContext(mock.patch.object(history, "request", self.answer))
         self.enterContext(mock.patch.object(history, "retried", lambda action, *arguments: action(*arguments)))
         for event, actor, attempt in OLD_RUNS:
@@ -133,6 +133,7 @@ class EarlierRuns(Repository):
     def add(self, commit, plan="success", event="push", actor="person", attempt=1):
         """Add a finished run. The plan is the result of its plan job, or None if it has no such job."""
         number = len(self.runs) + 1
+        self.pushes.append({"before": self.pushes[-1]["after"] if self.pushes else "0" * 40, "after": commit})
         self.runs.append({"id": number, "workflow_id": 9, "head_branch": "main", "head_sha": commit, "event": event,
                           "actor": {"login": actor}, "status": "completed", "run_attempt": attempt})
         names = {"build": "success", **({history.PLAN_JOB: plan} if plan else {})}
@@ -143,6 +144,8 @@ class EarlierRuns(Repository):
     def answer(self, path):
         if path.startswith("git/ref"):
             return {"object": {"sha": self.runs[-1]["head_sha"]}}
+        if path.startswith("activity"):
+            return self.pushes
         if found := re.match(r"actions/runs/(\d+)/jobs", path):
             return {"total_count": len(self.jobs[int(found[1])]), "jobs": self.jobs[int(found[1])]}
         commit = re.search(r"head_sha=(\w+)", path)[1]
@@ -184,6 +187,17 @@ class EarlierRuns(Repository):
                 self.runs.pop()
             self.git("reset", "-q", "--hard", self.first["head_sha"])
 
+    def test_jars_of_earlier_commits_in_the_same_push_are_uploaded(self):
+        self.declare("Forge", "1.0.1")
+        self.commit()
+        self.declare("Fabric", "1.0.1")
+        self.commit()
+        self.assertEqual((["Fabric", "Forge"], 0), self.uploads(self.push(plan="skipped")))
+        later = self.push()
+        self.assertEqual((["Fabric", "Forge"], 0), self.uploads(later))
+        self.pushes.clear()
+        self.assertEqual(([], 1), self.uploads(later))
+
     def test_a_run_without_the_jobs_of_an_attempt_counts_as_uploaded(self):
         self.first["run_attempt"] = 2
         self.jobs[self.first["id"]][1]["conclusion"] = "skipped"
@@ -195,8 +209,8 @@ class EarlierRuns(Repository):
 
     def test_an_incomplete_answer_stops(self):
         own = self.push("1.0.1")
-        with mock.patch.object(history, "request", lambda path: {**self.answer(path), "total_count": 40}):
-            self.assertRaises(ValueError, self.uploads, own)
+        self.runs.append(own)
+        self.assertRaises(ValueError, self.uploads, own)
 
     def test_a_re_run_uploads_only_if_no_later_run_can_have_taken_over(self):
         failed = self.push("1.0.1", plan="skipped", attempt=2)
@@ -263,12 +277,13 @@ class Marks(unittest.TestCase):
 class EarlierAttempts(unittest.TestCase):
 
     def before(self, *attempts):
-        """Return the result for a jar after attempts, each with the result of its upload job and of its steps."""
+        """Return the result for a jar after attempts: the result of the upload job, of its steps, and its runner."""
         shown = [(number, *attempt) for number, attempt in enumerate(attempts, 1) if attempt]
         return uploads_until(len(attempts), [
             {"name": name, "run_attempt": number, "conclusion": conclusion, "status": "completed",
-             "steps": [{"name": step, "conclusion": result} for step, result in steps.items()]}
-            for number, conclusion, steps in shown for name in (history.PLAN_JOB, "Upload a.jar")])["a.jar"]
+             "steps": [{"name": step, "conclusion": result} for step, result in steps.items()],
+             "runner_id": runner[0] if runner else 0}
+            for number, conclusion, steps, *runner in shown for name in (history.PLAN_JOB, "Upload a.jar")])["a.jar"]
 
     def steps(self, sent, refused):
         return {"Send the jar": sent, "Fail if CurseForge refused the jar": refused}
@@ -279,13 +294,15 @@ class EarlierAttempts(unittest.TestCase):
         unclear = ("failure", self.steps("failure", "skipped"))
         stopped_early = ("failure", self.steps("skipped", "skipped"))
         never_started = ("cancelled", {})
+        lost_steps = ("cancelled", {}, 7)
         lost_runner = ("failure", {})
         no_setup = ("failure", {"Set up job": "failure"})
         cancelled = ("cancelled", self.steps("cancelled", "skipped"))
         cancelled_after_sending = ("cancelled", self.steps("success", "skipped"))
         for attempts in ([refused], [stopped_early], [never_started], [no_setup]):
             self.assertEqual(NOT_STORED, self.before(*attempts))
-        for attempts in ([unclear], [lost_runner], [cancelled], [cancelled_after_sending], [unclear, stopped_early]):
+        for attempts in ([unclear], [lost_steps], [lost_runner], [cancelled], [cancelled_after_sending],
+                         [unclear, stopped_early]):
             self.assertEqual(UNCLEAR, self.before(*attempts))
         self.assertEqual(STORED, self.before(refused, stored))
         self.assertEqual(UNCLEAR, self.before(refused, None, stopped_early))
